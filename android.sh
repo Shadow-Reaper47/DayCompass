@@ -1,15 +1,15 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
 tools=${TOOLS:-/workspace/daycompass-tools}
 bt="$tools/android-15"
 api="$tools/android-35/android.jar"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-mkdir "$out/classes"
-java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$api:$bt/core-lambda-stubs.jar" -d "$out/classes" android/MainActivity.java
+mkdir "$out/classes" "$out/generated"
+"$bt/aapt" package -f -m -M android/AndroidManifest.xml -S android/res -A web -I "$api" -J "$out/generated" -F "$out/raw.apk"
+java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$api:$bt/core-lambda-stubs.jar" -d "$out/classes" android/*.java "$out"/generated/org/daycompass/planner/R.java
 "$bt/d8" --min-api 26 --lib "$api" --output "$out" "$out"/classes/org/daycompass/planner/*.class
-"$bt/aapt" package -f -M android/AndroidManifest.xml -S android/res -A web -I "$api" -F "$out/raw.apk"
 (cd "$out" && zip -q raw.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/raw.apk" "$out/app.apk"
 if [ -z "${KEYSTORE:-}" ]; then
@@ -19,5 +19,15 @@ if [ -z "${KEYSTORE:-}" ]; then
 fi
 "$bt/apksigner" sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --out DayCompass.apk "$out/app.apk"
 "$bt/apksigner" verify --verbose DayCompass.apk
-"$bt/aapt" dump badging DayCompass.apk | grep -E '^(package:|launchable-activity:|targetSdkVersion:)'
+"$bt/zipalign" -c 4 DayCompass.apk
+"$bt/dexdump" -c DayCompass.apk
+"$bt/aapt" dump badging DayCompass.apk | grep -E '^(package:|launchable-activity:|sdkVersion:|targetSdkVersion:)'
 unzip -p DayCompass.apk assets/index.html | cmp - web/index.html
+
+# Check the actual JavaScript surface in the packaged bytecode.
+"$bt/dexdump" -a DayCompass.apk | awk -F"'" '
+  /Annotations on method/ {method=$2}
+  /VISIBILITY_RUNTIME Landroid\/webkit\/JavascriptInterface;/ {print method}
+' | LC_ALL=C sort > "$out/exposed"
+printf '%s\n' listen notificationsEnabled requestNotifications requestUsageAccess save saveAs saveBinary \
+  schedule speak stopListening stopSpeaking unlock usageToday | diff -u - "$out/exposed"

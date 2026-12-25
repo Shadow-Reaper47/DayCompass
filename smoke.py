@@ -1,7 +1,7 @@
 """Exercise the packaged page with disposable, isolated browser profiles."""
-from pathlib import Path
-from playwright.sync_api import sync_playwright
+import os
 from datetime import date, timedelta
+from playwright.sync_api import sync_playwright
 import json
 
 with sync_playwright() as p:
@@ -12,7 +12,7 @@ with sync_playwright() as p:
         page.set_default_timeout(3000)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
-        page.goto('http://127.0.0.1:17349/')
+        page.goto(os.environ.get('DAYCOMPASS_URL','http://127.0.0.1:17349/'))
         def click(name):
             page.get_by_role('button',name=name,exact=True).first.click()
         def field(name):
@@ -28,7 +28,9 @@ with sync_playwright() as p:
         field('name').fill('Alex')
         field('matters').fill('learning piano and reading')
         page.locator('#ideas input[value="Creative practice"]').check()
+        page.get_by_text('Tracking categories',exact=True).click()
         page.locator('input[value=Leisure]').uncheck()
+        page.get_by_text('Daily care',exact=True).last.click()
         page.locator('input[value="Clean shoes"]').uncheck()
         click('Save settings')
         has('Alex')

@@ -1,0 +1,337 @@
+// Win32 owns the UI thread. WebView2 callbacks, hotkeys, tray commands and
+// usage samples all run on this same thread.
+package main
+
+import (
+	_ "embed"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"unsafe"
+
+	"github.com/lxn/win"
+	"golang.org/x/sys/windows"
+)
+
+//go:embed windows/Third-Party-Notices.txt
+var notices []byte
+
+const (
+	mainClass   = "DayCompass.Main"
+	widgetClass = "DayCompass.Widget"
+	trayEvent   = win.WM_APP + 1
+	openEvent   = win.WM_APP + 2
+	searchEvent = win.WM_APP + 3
+	speechEvent = win.WM_APP + 4
+	openApp     = 1
+	quickLog    = 2
+	timer       = 3
+	reminders   = 4
+	exitApp     = 5
+)
+
+var (
+	user32     = windows.NewLazySystemDLL("user32.dll")
+	appendMenu = user32.NewProc("AppendMenuW")
+	setTitle   = user32.NewProc("SetWindowTextW")
+)
+
+type desktop struct {
+	warning          string
+	widgetTitle      string
+	usageWriteFailed bool
+	window, widget   win.HWND
+	icon             win.HICON
+	taskbarCreated   uint32
+	inTray, ready    bool
+	pending          int
+	browser
+	preferences
+	usageToday
+	speechSession
+}
+
+func utf16(s string) *uint16 {
+	p, _ := windows.UTF16PtrFromString(strings.ReplaceAll(s, "\x00", ""))
+	return p
+}
+
+func fail(message string) {
+	win.MessageBox(0, utf16(message), utf16("DayCompass"), win.MB_ICONERROR)
+	os.Exit(1)
+}
+
+func main() {
+	runtime.LockOSThread()
+	mutex, err := windows.CreateMutex(nil, false, utf16(`Local\DayCompass.Main`))
+	if err == windows.ERROR_ALREADY_EXISTS {
+		if h := win.FindWindow(utf16(mainClass), nil); h != 0 {
+			win.PostMessage(h, openEvent, 0, 0)
+		}
+		return
+	}
+	if err != nil {
+		fail("Could not start DayCompass. " + err.Error())
+	}
+	defer windows.CloseHandle(mutex)
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		fail("Windows could not locate Local AppData.")
+	}
+	dir = filepath.Join(dir, "DayCompass")
+	if os.MkdirAll(dir, 0700) != nil {
+		fail("Windows could not create your local DayCompass folder.")
+	}
+
+	// Make bundled notices accessible for both portable and installed copies.
+	_ = os.WriteFile(filepath.Join(dir, "Third-Party-Notices.txt"), notices, 0600)
+	d := &desktop{taskbarCreated: win.RegisterWindowMessage(utf16("TaskbarCreated"))}
+	instance := win.GetModuleHandle(nil)
+	d.icon = win.LoadIcon(instance, win.MAKEINTRESOURCE(1))
+	if d.icon == 0 {
+		d.icon = win.LoadIcon(0, win.MAKEINTRESOURCE(32512))
+	}
+	for _, name := range []string{mainClass, widgetClass} {
+		c := win.WNDCLASSEX{HInstance: instance, LpfnWndProc: windows.NewCallback(d.windowProc),
+			HIcon: d.icon, HIconSm: d.icon, HCursor: win.LoadCursor(0, win.MAKEINTRESOURCE(win.IDC_ARROW)),
+			HbrBackground: win.COLOR_WINDOW + 1, LpszClassName: utf16(name)}
+		c.CbSize = uint32(unsafe.Sizeof(c))
+		if win.RegisterClassEx(&c) == 0 {
+			fail("Could not register the DayCompass window.")
+		}
+	}
+	r := workArea()
+	width, height := r.Right-r.Left, r.Bottom-r.Top
+	w, h := min(scale(1250), width), min(scale(850), height)
+	d.window = win.CreateWindowEx(0, utf16(mainClass), utf16("DayCompass"), win.WS_OVERLAPPEDWINDOW|win.WS_CLIPCHILDREN,
+		r.Left+(width-w)/2, r.Top+(height-h)/2, w, h, 0, 0, instance, nil)
+	if d.window == 0 {
+		fail("Could not create the DayCompass window.")
+	}
+	d.attach(filepath.Join(dir, "WebView2"))
+	d.loadSettings(dir)
+	d.addTray()
+	if !d.inTray || len(os.Args) < 2 || os.Args[1] != "--tray" {
+		d.open(openApp)
+	} else {
+		d.view.Hide()
+	}
+	d.view.Navigate(appURL)
+	var msg win.MSG
+	for win.GetMessage(&msg, 0, 0, 0) > 0 {
+		if d.widget != 0 && win.GetAncestor(msg.HWnd, win.GA_ROOT) == d.widget && win.IsDialogMessage(d.widget, &msg) {
+			continue
+		}
+		win.TranslateMessage(&msg)
+		win.DispatchMessage(&msg)
+	}
+	d.stopVoice()
+	d.saveUsage()
+	win.Shell_NotifyIcon(win.NIM_DELETE, d.trayData())
+	d.closeBrowser()
+	win.DestroyWindow(d.window)
+	runtime.KeepAlive(d)
+}
+
+func workArea() win.RECT {
+	var r win.RECT
+	const spiGetWorkArea = 0x30
+	if !win.SystemParametersInfo(spiGetWorkArea, 0, unsafe.Pointer(&r), 0) {
+		r.Right = win.GetSystemMetrics(win.SM_CXSCREEN)
+		r.Bottom = win.GetSystemMetrics(win.SM_CYSCREEN)
+	}
+	return r
+}
+
+func scale(px int32) int32 {
+	dc := win.GetDC(0)
+	defer win.ReleaseDC(0, dc)
+	return px * win.GetDeviceCaps(dc, win.LOGPIXELSX) / 96
+}
+
+func (d *desktop) open(id int) {
+	if id == exitApp {
+		win.PostQuitMessage(0)
+		return
+	}
+	if id < openApp || id > reminders || d.view == nil || d.view.GetController() == nil {
+		return
+	}
+	if win.IsIconic(d.window) {
+		win.ShowWindow(d.window, win.SW_RESTORE)
+	} else {
+		win.ShowWindow(d.window, win.SW_SHOW)
+	}
+	d.view.Show()
+	win.SetForegroundWindow(d.window)
+	d.view.Focus()
+	if id != openApp {
+		if !d.ready {
+			d.pending = id
+			return
+		}
+		d.action(map[int]string{quickLog: "log", timer: "timer", reminders: "reminders"}[id], nil)
+	}
+}
+
+func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr {
+	switch {
+	case hwnd == d.widget:
+		switch msg {
+		case win.WM_CLOSE:
+			p := d.preferences
+			p.Widget = false
+			d.apply(p)
+			return 0
+		case win.WM_COMMAND:
+			d.open(int(wp & 0xffff))
+			return 0
+		}
+	case hwnd == d.window:
+		switch msg {
+		case win.WM_CLOSE:
+			if !d.inTray {
+				win.PostQuitMessage(0)
+				return 0
+			}
+			d.stopVoice()
+			d.action("hide", nil)
+			win.ShowWindow(hwnd, win.SW_HIDE)
+			d.view.Hide()
+			return 0
+		case win.WM_ENDSESSION:
+			if wp != 0 {
+				d.saveUsage()
+			}
+		case win.WM_SIZE:
+			if d.view != nil && d.view.GetController() != nil && !win.IsIconic(hwnd) {
+				d.view.Resize()
+			}
+		case win.WM_MOVE:
+			if d.view != nil && d.view.GetController() != nil {
+				d.view.NotifyParentWindowPositionChanged()
+			}
+		case win.WM_SETFOCUS:
+			if d.view != nil && d.view.GetController() != nil {
+				d.view.Focus()
+			}
+		case win.WM_HOTKEY:
+			d.open(quickLog)
+		case win.WM_TIMER:
+			if wp == usageTimer && d.Usage {
+				d.sample()
+			}
+		case openEvent:
+			d.open(openApp)
+		case speechEvent:
+			d.finishVoice()
+		case searchEvent:
+			win.ShellExecute(hwnd, utf16("open"), utf16(searchURL), nil, nil, win.SW_SHOWNORMAL)
+		case trayEvent:
+			switch lp {
+			case win.WM_LBUTTONUP, win.NIN_SELECT, win.NIN_KEYSELECT:
+				d.open(openApp)
+			case win.NIN_BALLOONUSERCLICK:
+				d.open(reminders)
+			case win.WM_RBUTTONUP, win.WM_CONTEXTMENU:
+				d.menu()
+			}
+		case d.taskbarCreated:
+			if msg != 0 {
+				d.addTray()
+				if !d.inTray {
+					d.open(openApp)
+				}
+			}
+		}
+	}
+	return win.DefWindowProc(hwnd, msg, wp, lp)
+}
+
+func (d *desktop) trayData() *win.NOTIFYICONDATA {
+	data := &win.NOTIFYICONDATA{HWnd: d.window, UID: 1, HIcon: d.icon,
+		UFlags: win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE, UCallbackMessage: trayEvent}
+	data.CbSize = uint32(unsafe.Sizeof(*data))
+	copy(data.SzTip[:], windows.StringToUTF16("DayCompass"))
+	return data
+}
+func (d *desktop) addTray() { d.inTray = win.Shell_NotifyIcon(win.NIM_ADD, d.trayData()) }
+
+func (d *desktop) notify(title, body string, sound bool) {
+	data := d.trayData()
+	data.UFlags = win.NIF_INFO
+	data.DwInfoFlags = win.NIIF_INFO | win.NIIF_RESPECT_QUIET_TIME
+	if !sound {
+		data.DwInfoFlags |= win.NIIF_NOSOUND
+	}
+	copy(data.SzInfoTitle[:len(data.SzInfoTitle)-1], windows.StringToUTF16(strings.ReplaceAll(title, "\x00", "")))
+	copy(data.SzInfo[:len(data.SzInfo)-1], windows.StringToUTF16(strings.ReplaceAll(body, "\x00", "")))
+	win.Shell_NotifyIcon(win.NIM_MODIFY, data)
+}
+
+var labels = []string{"Open DayCompass", "Quick log", "Timer", "Reminders", "Exit"}
+
+func (d *desktop) menu() {
+	menu := win.CreatePopupMenu()
+	defer win.DestroyMenu(menu)
+	for i, label := range labels {
+		if i+1 == exitApp {
+			appendMenu.Call(uintptr(menu), 0x800, 0, 0)
+		}
+		appendMenu.Call(uintptr(menu), 0, uintptr(i+1), uintptr(unsafe.Pointer(utf16(label))))
+	}
+	var p win.POINT
+	win.GetCursorPos(&p)
+	win.SetForegroundWindow(d.window)
+	id := win.TrackPopupMenu(menu, win.TPM_RETURNCMD|win.TPM_RIGHTBUTTON, p.X, p.Y, 0, d.window, nil)
+	win.PostMessage(d.window, win.WM_NULL, 0, 0)
+	if id != 0 {
+		d.open(int(id))
+	}
+}
+
+func (d *desktop) showWidget(show bool) {
+	if !show {
+		if d.widget != 0 {
+			win.ShowWindow(d.widget, win.SW_HIDE)
+		}
+		return
+	}
+	if d.widget == 0 {
+		instance := win.GetModuleHandle(nil)
+		r := workArea()
+		width, height := scale(300), scale(80)
+		d.widget = win.CreateWindowEx(win.WS_EX_TOOLWINDOW|win.WS_EX_TOPMOST, utf16(widgetClass), utf16("DayCompass"),
+			win.WS_CAPTION|win.WS_SYSMENU|win.WS_POPUP, r.Right-width-scale(16), r.Bottom-height-scale(16),
+			width, height, 0, 0, instance, nil)
+		if d.widget == 0 {
+			return
+		}
+		var box win.RECT
+		win.GetClientRect(d.widget, &box)
+		gap := scale(5)
+		w := (box.Right - 4*gap) / 3
+		for id := quickLog; id <= reminders; id++ {
+			btn := win.CreateWindowEx(0, utf16("BUTTON"), utf16(labels[id-1]), win.WS_CHILD|win.WS_VISIBLE|win.WS_TABSTOP,
+				gap+int32(id-quickLog)*(w+gap), gap, w, box.Bottom-2*gap, d.widget, win.HMENU(id), instance, nil)
+			win.SendMessage(btn, win.WM_SETFONT, uintptr(win.GetStockObject(win.DEFAULT_GUI_FONT)), 1)
+		}
+	}
+	win.ShowWindow(d.widget, win.SW_SHOWNOACTIVATE)
+}
+
+func (d *desktop) status(text string) {
+	if d.widget == 0 {
+		return
+	}
+	title := "DayCompass"
+	if text != "" && text != title {
+		title += "  ·  " + text
+	}
+	if d.widgetTitle == title {
+		return
+	}
+	d.widgetTitle = title
+	setTitle.Call(uintptr(d.widget), uintptr(unsafe.Pointer(utf16(title))))
+}

@@ -1,0 +1,16 @@
+# Changelog
+
+## [0.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2) · Desktop & daily life
+
+- Added a standalone Windows tray app, quick logging, a portable EXE and a per-user installer.
+- Added Android background reminders, device authentication and optional local speech.
+- Introduced life trackers, a stopwatch, recurring weekday groups, calendar views, missed-task options and file attachments.
+- Expanded goals with date ranges, quantities, checkable milestones, rest days and rewards. Weekly reports include a 12-week activity heatmap.
+- Added local Nova chat and approved suggestions for tomorrow, profiles, themes and local file transfer.
+
+[Upgrade guide and known limitations](docs/releases/v0.2.md) · [Compare with 0.1](https://github.com/Shadow-Reaper47/DayCompass/compare/v0.1...v0.2)
+
+## [0.1](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.1) · First preview
+
+- Introduced the daily journal, weekly goals, adaptive routines, daily care and JSON backups.
+- Included the first Android test package and Windows browser launcher.

@@ -1,0 +1,137 @@
+package org.daycompass.planner;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Set;
+
+/** Only use installed TTS voices and Android's dedicated on-device recognizer. */
+final class NativeVoice {
+    static final int MICROPHONE = 21;
+    private final MainActivity activity;
+    private TextToSpeech engine;
+    private boolean ready;
+    private String pending;
+    private SpeechRecognizer recognizer;
+
+    NativeVoice(MainActivity activity) { this.activity = activity; }
+
+    void speak(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        pending = text;
+        if (engine == null) {
+            engine = new TextToSpeech(activity, status -> new Handler(activity.getMainLooper()).post(() -> {
+                if (engine == null) return;
+                ready = status == TextToSpeech.SUCCESS && selectLocalVoice();
+                if (!ready) {
+                    stopSpeaking();
+                    engine.shutdown();
+                    engine = null;
+                    activity.notice("Install an offline text-to-speech voice in Android settings.");
+                } else if (pending != null) speak(pending);
+            }));
+        } else if (ready) {
+            pending = null;
+            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nova") == TextToSpeech.ERROR)
+                activity.notice("Could not speak this response.");
+        }
+    }
+
+    private boolean selectLocalVoice() {
+        Set<Voice> voices = engine.getVoices();
+        if (voices == null) return false;
+        for (Locale locale : new Locale[]{Locale.getDefault(), Locale.ENGLISH}) {
+            for (Voice voice : voices) {
+                if (!voice.isNetworkConnectionRequired()
+                    && (voice.getFeatures() == null
+                        || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
+                    && voice.getLocale().getLanguage().equals(locale.getLanguage())
+                    && engine.setVoice(voice) == TextToSpeech.SUCCESS) return true;
+            }
+        }
+        return false;
+    }
+
+    void stopSpeaking() {
+        pending = null;
+        if (engine != null) engine.stop();
+    }
+
+    void listen() {
+        cancelListening();
+        stopSpeaking();
+        if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
+            activity.dispatch("voiceError", "On-device recognition requires Android 12+ and a local speech service.");
+            return;
+        }
+        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE);
+            return;
+        }
+        try {
+            recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
+            recognizer.setRecognitionListener(new Listener(recognizer));
+            recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true));
+        } catch (RuntimeException ex) {
+            cancelListening();
+            activity.dispatch("voiceError", "Could not start on-device speech recognition.");
+        }
+    }
+
+    void cancelListening() {
+        SpeechRecognizer previous = recognizer;
+        recognizer = null;
+        if (previous != null) {
+            previous.cancel();
+            previous.destroy();
+        }
+    }
+
+    void destroy() {
+        cancelListening();
+        stopSpeaking();
+        if (engine != null) engine.shutdown();
+        engine = null;
+    }
+
+    private final class Listener implements RecognitionListener {
+        private final SpeechRecognizer session;
+        Listener(SpeechRecognizer session) { this.session = session; }
+        public void onResults(Bundle result) {
+            if (session != recognizer) return;
+            ArrayList<String> matches = result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (matches == null || matches.isEmpty()) {
+                onError(SpeechRecognizer.ERROR_NO_MATCH);
+                return;
+            }
+            cancelListening();
+            activity.dispatch("voice", matches.get(0));
+        }
+        public void onError(int error) {
+            if (session != recognizer) return;
+            cancelListening();
+            activity.dispatch("voiceError", error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                ? "Install the offline voice model for your language in Android settings."
+                : "Could not hear a command. Try again or use the keyboard.");
+        }
+        public void onReadyForSpeech(Bundle params) {}
+        public void onBeginningOfSpeech() {}
+        public void onRmsChanged(float rms) {}
+        public void onBufferReceived(byte[] buffer) {}
+        public void onEndOfSpeech() {}
+        public void onPartialResults(Bundle result) {}
+        public void onEvent(int event, Bundle params) {}
+    }
+}

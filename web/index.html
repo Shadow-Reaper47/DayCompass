@@ -1,123 +1,1111 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f7f8f4">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'">
-<title>DayCompass</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#173e36;--green:#186450;--dim:#61736b;--line:#e4e9e3;--mint:#e6f3e9;--paper:#f6f7f2}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-header{background:white;border-bottom:1px solid var(--line)}
-.wrap,main{width:min(1130px,92%);margin:auto}
-.wrap,.row,nav,.group,button,.brand,.symbol,.item{display:flex;align-items:center;gap:12px}
-.wrap,.row{justify-content:space-between}
-.wrap{height:78px}
-.brand{font: bold 26px Georgia;letter-spacing:-1px;gap:9px}
-svg{display:block;flex-shrink:0}
-button,a,input,select,textarea{font:inherit;color:inherit}
-button,a{cursor:pointer}
-button{background:none;padding:10px 15px;justify-content:center;font-size:14px;font-weight:600;gap:8px;border:0;border-radius:12px;transition:.15s}
-button:hover,.active,.soft{background:var(--mint);color:var(--green)}
-.primary{background:var(--green);color:white}
-.primary:hover{background:#104836;color:white}
-button:active{transform:scale(.98)}
-nav{gap:4px;color:var(--dim)}
-.icon{padding:9px;border:1px solid var(--line);background:#fff}
-main{padding:28px 0 70px}
-.hero{overflow:hidden;position:relative;border-radius:24px;background:linear-gradient(105deg,#e2f1e6 20%,#ffebc7);padding:32px 36px;isolation:isolate}
-.art{position:absolute;right:0;bottom:0;height:100%;z-index:-2}
-.hero:after{position:absolute;content:'';inset:0;background:linear-gradient(90deg,#e2f1e6 40%,transparent 72%);z-index:-1}
-h1,h2,h3,p{margin:0}
-h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.14;letter-spacing:-.03em}
-h1{font-size:clamp(34px,4vw,48px);margin:9px 0}
-h2{font-size:26px}
-h3{font-size:16px}
-.hero p{color:#385e52;margin-bottom:19px;max-width:48%}
-.eyebrow{font-weight:700;font-size:12px;letter-spacing:1.55px;text-transform:uppercase;color:var(--green)}
-.columns{display:grid;grid-template-columns:1.62fr 1fr;gap:22px;margin-top:22px;align-items:start}
-.stack{display:grid;gap:18px;min-width:0}
-.card,dialog{background:#fff;border:1px solid var(--line);border-radius:21px;padding:24px;min-width:0}
-.card>.row:first-child{margin-bottom:16px}
-.muted,small,.time{color:var(--dim);font-size:13px}
-small{display:block}
-.item{border-top:1px solid var(--line);padding:15px 0;width:100%;text-align:left;font-size:15px;font-weight:400;border-radius:0;justify-content:flex-start;min-width:0}
-.item:last-child{padding-bottom:5px}
-.item:hover{background:#f8faf7}
-.time{min-width:46px;font-variant-numeric:tabular-nums}
-.symbol{height:40px;width:40px;border-radius:14px;justify-content:center;background:var(--mint);color:var(--green);flex-shrink:0}
-.grow{flex:1;min-width:0;overflow-wrap:anywhere}
-.pill{font-size:12px;color:var(--green);background:var(--mint);border-radius:25px;padding:5px 10px;white-space:nowrap;font-weight:600}
-.hint{background:#fff1d8;color:#8a4c10}
-.note{background:#e5f0ea;border:none}
-.note p,.empty{margin-top:12px;color:#426358;overflow-wrap:anywhere}
-.plain{padding:6px;color:var(--green)}
-.done{text-decoration:line-through;color:var(--dim)}
-.check{width:23px;height:23px;border-radius:50%;border:1.5px solid #a1b8ae;display:grid;place-items:center}
-.checked{background:var(--green);color:white;border-color:var(--green)}
-progress{height:8px;width:100%;display:block;appearance:none;margin:12px 0 14px;border:none}
-progress::-webkit-progress-bar{background:#edf1ec;border-radius:10px}
-progress::-webkit-progress-value{background:#479678;border-radius:10px}
-.bar{height:130px;display:flex;align-items:end;justify-content:center}
-.bar div{background:#80b99f;border-radius:8px 8px 2px 2px;width:65%;min-height:3px}
-.chart{display:grid;grid-template-columns:repeat(7,1fr);margin-top:20px}
-.chart button{display:block;padding:4px;font-size:12px}
-dialog{width:min(490px,94%);max-height:90dvh;color:inherit;padding:24px}
-dialog::backdrop{background:#14382e66;backdrop-filter:blur(4px)}
-form,.fields{display:grid;gap:16px}
-label{display:block;font-size:14px;font-weight:600;min-width:0}
-input,select,textarea{display:block;width:100%;padding:11px 9px;background:#fafbf9;border:1px solid #cdd9d1;border-radius:10px;margin-top:5px;min-width:0;min-height:43px;font-size:16px;font-weight:400}
-input[type=checkbox]{width:19px;height:19px;min-height:auto;margin:0;accent-color:var(--green)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.danger{color:#a73a2e}
-details{border-top:1px solid var(--line);padding-top:14px}
-summary{cursor:pointer;font-weight:600}
-details .fields{margin-top:14px}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;max-width:90%;padding:12px 20px;z-index:3}
-#toast:empty{display:none}
-:focus-visible{outline:3px solid #e89944;outline-offset:2px}
-@media(max-width:880px){
-nav{position:fixed;bottom:0;left:0;right:0;z-index:2;justify-content:space-around;background:white;padding:7px 0;border-top:1px solid var(--line)}
-nav button{flex-direction:column;font-size:12px;gap:4px;padding:6px 9px}
-.wrap{height:64px}.brand{font-size:23px}
-main{padding:15px 0 105px}.columns{grid-template-columns:1fr;gap:15px;margin-top:15px}
-.hero{padding:24px}.card{padding:19px}.art{right:-105px}
-}
-@media(max-width:600px){
-.hero{padding:21px 18px 114px}.hero p{max-width:100%;margin-bottom:12px;font-size:14px}
-.hero:after{background:linear-gradient(#e2f1e6 36%,transparent 80%)}
-.art{height:154px;right:-25px}.item{gap:9px;font-size:14px}.item .symbol{width:33px;height:34px;border-radius:11px}
-h2{font-size:23px}.group,.row{gap:7px}.card{padding:16px}
-.time{min-width:40px;font-size:12px}.pill{font-size:11px;padding:5px 7px}
-dialog{padding:17px}.icon{padding:7px}button{padding:10px 12px}
-}
-</style>
-<header><div class="wrap"><div class="brand" id="brand"></div><nav></nav><div class="group" id="actions"></div></div></header>
-<main></main><div id="toast" role="status"></div>
-<dialog><form></form></dialog>
-<script>
-'use strict';
-const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),form=$('form')
-const paths={
-today:'M3 10L12 3 21 10V21H15V14H9V21H3Z',
-calendar:'M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M8 15H10 M14 15H16',
-week:'M4 20V13 M12 20V4 M20 20V9',
-goal:'M20 12A8 8 0 1 1 12 4 M16 12A4 4 0 1 1 12 8 M12 12L21 3 M17 3V7H21',
-plus:'M5 12H19 M12 5V19',close:'M6 6L18 18 M6 18L18 6',right:'M9 5L16 12 9 19',left:'M15 5L8 12 15 19',
-edit:'M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20 3 21Z M14 6L18 10',
-settings:'M3 7H7 M11 7H21 M3 17H13 M17 17H21 M7 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M13 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
-spark:'M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4Z M19 2V8 M16 5H22',
-check:'M5 12l5 5L20 6',Sleep:'M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14Z',
-Meals:'M4 3V9Q7 14 10 9V3M7 3V21 M19 3Q13 5 15 14H19 M19 3V21',
-Exercise:'M3 12H7L10 4L14 20L17 12H21',
-Focus:'M3 6H21V18H3Z M8 21H16',Home:'M3 11L12 3 21 11 M5 10V21H19V10 M10 21V15H14V21',
-Leisure:'M12 21L3 12C-1 5 7 1 12 7C17 1 25 5 21 12Z',
-Other:'M21 12a9 9 0 1 0 -18 0a9 9 0 1 0 18 0 M12 7V12L16 14'}
-const icon=(n,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[n]||paths.Other)+'"/></svg>'
-const logo='<svg width="36" height="36" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#19634f"/><path d="M30 8L24 24 16 16" fill="#ffbb68"/><path d="M10 32L24 24 16 16" fill="white"/></svg>'
-$('#brand').innerHTML=logo+'DayCompass'
-const scene=`<svg class="art" viewBox="0 0 820 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#f7f8f4" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+  />
+  <title>DayCompass</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #173e36;
+      --green: #186450;
+      --dim: #61736b;
+      --line: #e4e9e3;
+      --mint: #e6f3e9;
+      --paper: #f6f7f2;
+    }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    .wrap,
+    main {
+      width: min(1130px, 92%);
+      margin: auto;
+    }
+    .wrap,
+    .row,
+    nav,
+    .group,
+    button,
+    .brand,
+    .symbol,
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .wrap,
+    .row {
+      justify-content: space-between;
+    }
+    .wrap {
+      height: 78px;
+    }
+    .brand {
+      font: bold 26px Georgia;
+      letter-spacing: -1px;
+      gap: 9px;
+    }
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+    button,
+    a,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    a {
+      cursor: pointer;
+    }
+    button {
+      background: none;
+      padding: 10px 15px;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      gap: 8px;
+      border: 0;
+      border-radius: 12px;
+      transition: 0.15s;
+    }
+    button:hover,
+    .active,
+    .soft {
+      background: var(--mint);
+      color: var(--green);
+    }
+    .primary {
+      background: var(--green);
+      color: white;
+    }
+    .primary:hover {
+      background: #104836;
+      color: white;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    nav {
+      gap: 4px;
+      color: var(--dim);
+    }
+    .icon {
+      padding: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    main {
+      padding: 28px 0 70px;
+    }
+    .hero {
+      overflow: hidden;
+      position: relative;
+      border-radius: 24px;
+      background: linear-gradient(105deg, #e2f1e6 20%, #ffebc7);
+      padding: 32px 36px;
+      isolation: isolate;
+    }
+    .art {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      height: 100%;
+      z-index: -2;
+    }
+    .hero:after {
+      position: absolute;
+      content: "";
+      inset: 0;
+      background: linear-gradient(90deg, #e2f1e6 40%, transparent 72%);
+      z-index: -1;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-family: Georgia, serif;
+      font-weight: 500;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+    }
+    h1 {
+      font-size: clamp(34px, 4vw, 48px);
+      margin: 9px 0;
+    }
+    h2 {
+      font-size: 26px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    .hero p {
+      color: #385e52;
+      margin-bottom: 19px;
+      max-width: 48%;
+    }
+    .eyebrow {
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 1.55px;
+      text-transform: uppercase;
+      color: var(--green);
+    }
+    .columns {
+      display: grid;
+      grid-template-columns: 1.62fr 1fr;
+      gap: 22px;
+      margin-top: 22px;
+      align-items: start;
+    }
+    .stack {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+    .card,
+    dialog {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 21px;
+      padding: 24px;
+      min-width: 0;
+    }
+    .card > .row:first-child {
+      margin-bottom: 16px;
+    }
+    .muted,
+    small,
+    .time {
+      color: var(--dim);
+      font-size: 13px;
+    }
+    small {
+      display: block;
+    }
+    .item {
+      border-top: 1px solid var(--line);
+      padding: 15px 0;
+      width: 100%;
+      text-align: left;
+      font-size: 15px;
+      font-weight: 400;
+      border-radius: 0;
+      justify-content: flex-start;
+      min-width: 0;
+    }
+    .item:last-child {
+      padding-bottom: 5px;
+    }
+    .item:hover {
+      background: #f8faf7;
+    }
+    .time {
+      min-width: 46px;
+      font-variant-numeric: tabular-nums;
+    }
+    .symbol {
+      height: 40px;
+      width: 40px;
+      border-radius: 14px;
+      justify-content: center;
+      background: var(--mint);
+      color: var(--green);
+      flex-shrink: 0;
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .pill {
+      font-size: 12px;
+      color: var(--green);
+      background: var(--mint);
+      border-radius: 25px;
+      padding: 5px 10px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .hint {
+      background: #fff1d8;
+      color: #8a4c10;
+    }
+    .note {
+      background: #e5f0ea;
+      border: none;
+    }
+    .note p,
+    .empty {
+      margin-top: 12px;
+      color: #426358;
+      overflow-wrap: anywhere;
+    }
+    .plain {
+      padding: 6px;
+      color: var(--green);
+    }
+    .done {
+      text-decoration: line-through;
+      color: var(--dim);
+    }
+    .check {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      border: 1.5px solid #a1b8ae;
+      display: grid;
+      place-items: center;
+    }
+    .checked {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+    }
+    progress {
+      height: 8px;
+      width: 100%;
+      display: block;
+      appearance: none;
+      margin: 12px 0 14px;
+      border: none;
+    }
+    progress::-webkit-progress-bar {
+      background: #edf1ec;
+      border-radius: 10px;
+    }
+    progress::-webkit-progress-value {
+      background: #479678;
+      border-radius: 10px;
+    }
+    .bar {
+      height: 130px;
+      display: flex;
+      align-items: end;
+      justify-content: center;
+    }
+    .bar div {
+      background: #80b99f;
+      border-radius: 8px 8px 2px 2px;
+      width: 65%;
+      min-height: 3px;
+    }
+    .chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      margin-top: 20px;
+    }
+    .chart button {
+      display: block;
+      padding: 4px;
+      font-size: 12px;
+    }
+    dialog {
+      width: min(490px, 94%);
+      max-height: 90dvh;
+      color: inherit;
+      padding: 24px;
+    }
+    dialog::backdrop {
+      background: #14382e66;
+      backdrop-filter: blur(4px);
+    }
+    form,
+    .fields {
+      display: grid;
+      gap: 16px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      min-width: 0;
+    }
+    input,
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      padding: 11px 9px;
+      background: #fafbf9;
+      border: 1px solid #cdd9d1;
+      border-radius: 10px;
+      margin-top: 5px;
+      min-width: 0;
+      min-height: 43px;
+      font-size: 16px;
+      font-weight: 400;
+    }
+    input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      min-height: auto;
+      margin: 0;
+      accent-color: var(--green);
+    }
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .danger {
+      color: #a73a2e;
+    }
+    details {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details .fields {
+      margin-top: 14px;
+    }
+    #toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: white;
+      border-radius: 14px;
+      max-width: 90%;
+      padding: 12px 20px;
+      z-index: 3;
+    }
+    #toast:empty {
+      display: none;
+    }
+    :focus-visible {
+      outline: 3px solid #e89944;
+      outline-offset: 2px;
+    }
+    @media (max-width: 880px) {
+      nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 2;
+        justify-content: space-around;
+        background: white;
+        padding: 7px 0;
+        border-top: 1px solid var(--line);
+      }
+      nav button {
+        flex-direction: column;
+        font-size: 12px;
+        gap: 4px;
+        padding: 6px 9px;
+      }
+      .wrap {
+        height: 64px;
+      }
+      .brand {
+        font-size: 23px;
+      }
+      main {
+        padding: 15px 0 105px;
+      }
+      .columns {
+        grid-template-columns: 1fr;
+        gap: 15px;
+        margin-top: 15px;
+      }
+      .hero {
+        padding: 24px;
+      }
+      .card {
+        padding: 19px;
+      }
+      .art {
+        right: -105px;
+      }
+    }
+    @media (max-width: 600px) {
+      .hero {
+        padding: 21px 18px 114px;
+      }
+      .hero p {
+        max-width: 100%;
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+      .hero:after {
+        background: linear-gradient(#e2f1e6 36%, transparent 80%);
+      }
+      .art {
+        height: 154px;
+        right: -25px;
+      }
+      .item {
+        gap: 9px;
+        font-size: 14px;
+      }
+      .item .symbol {
+        width: 33px;
+        height: 34px;
+        border-radius: 11px;
+      }
+      h2 {
+        font-size: 23px;
+      }
+      .group,
+      .row {
+        gap: 7px;
+      }
+      .card {
+        padding: 16px;
+      }
+      .time {
+        min-width: 40px;
+        font-size: 12px;
+      }
+      .pill {
+        font-size: 11px;
+        padding: 5px 7px;
+      }
+      dialog {
+        padding: 17px;
+      }
+      .icon {
+        padding: 7px;
+      }
+      button {
+        padding: 10px 12px;
+      }
+    }
+
+    :root {
+      --surface: white;
+      --accent: #19634f;
+      --panel: var(--surface);
+      --rail: 224px;
+      --muted: var(--dim);
+    }
+    body {
+      background: var(--paper);
+    }
+    button,
+    input,
+    textarea,
+    summary,
+    select {
+      touch-action: manipulation;
+    }
+    button,
+    .hero h1,
+    nav {
+      overflow-wrap: anywhere;
+    }
+    nav button {
+      white-space: nowrap;
+    }
+    header,
+    .card,
+    dialog,
+    .icon,
+    nav {
+      background: var(--surface);
+    }
+    .item:hover,
+    input,
+    textarea,
+    select,
+    progress::-webkit-progress-bar {
+      background: var(--paper);
+      border-color: var(--line);
+    }
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+    .primary,
+    .checked,
+    progress::-webkit-progress-value {
+      background: var(--accent);
+    }
+    .primary:hover {
+      background: var(--accent);
+      filter: brightness(0.91);
+    }
+    .note {
+      background: var(--mint);
+    }
+    .note p,
+    .empty {
+      color: var(--ink);
+    }
+    .hero {
+      color: #173e36;
+    }
+    .hero .plain,
+    .hero .eyebrow {
+      color: #155541;
+    }
+    .hero .plain {
+      background: #ffffffae;
+    }
+    #toast {
+      background: var(--ink);
+      color: var(--surface);
+      pointer-events: none;
+    }
+    details[open] {
+      padding-bottom: 10px;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    button:focus-visible {
+      outline-offset: -2px;
+    }
+    .flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .compact {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .fields {
+      min-width: 0;
+    }
+    #tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    #tools button {
+      font-size: 13px;
+      padding: 9px 13px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    #tools button.running {
+      background: var(--mint);
+    }
+    .meters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+      gap: 10px;
+    }
+    .meters button {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 14px 12px;
+      text-align: left;
+      display: grid;
+      justify-content: stretch;
+    }
+    .meters button:hover {
+      background: var(--mint);
+      border-color: var(--green);
+    }
+    #chat {
+      max-height: 45vh;
+      overflow: auto;
+    }
+    .message {
+      margin: 8px 0;
+      max-width: 94%;
+      padding: 12px 16px;
+      background: var(--mint);
+      border-radius: 4px 16px 16px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .mine {
+      margin-left: auto;
+      background: var(--paper);
+      border-radius: 16px 4px 16px 16px;
+    }
+    #clock {
+      font-size: 38px;
+      font-variant-numeric: tabular-nums;
+    }
+    .card .item {
+      min-width: 0;
+    }
+    [data-motion="full"] main > *,
+    [data-motion="full"] dialog[open] {
+      animation: rise 0.32s ease-out;
+    }
+    [data-motion="full"] .card,
+    .meters button {
+      transition: transform 0.25s;
+    }
+    [data-motion="full"] .meters button:hover {
+      transform: translateY(-3px);
+    }
+    [data-motion="off"] * {
+      transition: none !important;
+      animation: none !important;
+    }
+    @keyframes rise {
+      from {
+        transform: translateY(10px);
+        opacity: 0.5;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+    @media (min-width: 1000px) {
+      body {
+        padding-left: var(--rail);
+      }
+      body.narrow {
+        --rail: 78px;
+      }
+      header {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--rail);
+        z-index: 3;
+        border-right: 1px solid var(--line);
+      }
+      .wrap {
+        height: 100%;
+        width: 100%;
+        padding: 26px 13px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow-y: auto;
+      }
+      .brand {
+        font-size: 23px;
+        padding: 0 6px;
+        margin-bottom: 23px;
+      }
+      nav {
+        flex-direction: column;
+        align-items: stretch;
+        flex: 1;
+        gap: 6px;
+      }
+      nav button {
+        justify-content: flex-start;
+        padding: 13px 15px;
+        gap: 15px;
+      }
+      #actions {
+        margin-top: auto;
+        flex-wrap: wrap;
+        gap: 9px;
+        justify-content: center;
+      }
+      .narrow nav button,
+      .narrow .brand {
+        font-size: 0;
+        gap: 0;
+        justify-content: center;
+        padding-inline: 0;
+      }
+      .narrow nav button svg {
+        width: 21px;
+      }
+      main {
+        width: min(1150px, 94%);
+        padding-top: 32px;
+      }
+      .hero .art {
+        mask-image: linear-gradient(to right, transparent 0%, #000 40%);
+      }
+    }
+    @media (max-width: 999px) {
+      #collapse {
+        display: none;
+      }
+      nav {
+        overflow-x: auto;
+        max-width: 100%;
+        justify-content: safe center;
+      }
+    }
+    @media (min-width: 881px) and (max-width: 999px) {
+      nav button {
+        padding: 8px 6px;
+        font-size: 13px;
+        gap: 4px;
+      }
+    }
+    @media (max-width: 880px) {
+      nav {
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+        position: fixed;
+        justify-content: space-evenly;
+      }
+      nav button {
+        font-size: 11px;
+        padding: 7px 6px;
+        gap: 5px;
+      }
+      #tools {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      #tools button {
+        padding: 9px 4px;
+      }
+      .hero .art {
+        mask-image: none;
+      }
+    }
+    @media (max-width: 420px) {
+      nav button {
+        font-size: 10px;
+        padding: 7px 4px;
+      }
+      .brand {
+        font-size: 21px;
+      }
+      .hero .group {
+        flex-wrap: wrap;
+      }
+      .hero button {
+        font-size: 12px;
+        padding: 10px 8px;
+        gap: 5px;
+      }
+      #actions {
+        gap: 5px;
+      }
+      #actions button {
+        padding: 7px;
+      }
+    }
+
+    .goal-fields {
+      padding: 0;
+      border: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    .goal-fields[hidden] {
+      display: none;
+    }
+    .goal-block {
+      border-top: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+    .goal-block .item {
+      border: 0;
+      padding: 14px 0 8px;
+    }
+    .goal-block b {
+      display: block;
+      font-size: 17px;
+      line-height: 1.4;
+      margin: 4px 0;
+    }
+    .goal-block progress {
+      margin: 9px 0 4px;
+    }
+    .goal-step,
+    .goal-earned {
+      justify-content: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 8px;
+      width: 100%;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .goal-step:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+    .goal-earned {
+      background: var(--mint);
+      color: var(--green);
+      font-size: 13px;
+      border-radius: 10px;
+    }
+    .goal-chart {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .goal-chart button {
+      font-size: clamp(10px, 2.8vw, 13px);
+      padding: 6px 0;
+      line-height: 1.3;
+    }
+    .goal-chart .bar {
+      margin: 6px auto;
+      height: 108px;
+    }
+    .goal-chart .bar div {
+      background: var(--green);
+      opacity: 0.75;
+    }
+    .goal-chart button:hover .bar div {
+      opacity: 1;
+    }
+    .goal-heat {
+      display: grid;
+      grid-template-rows: repeat(7, 1fr);
+      grid-template-columns: 30px repeat(12, minmax(0, 1fr));
+      grid-auto-flow: column;
+      gap: 4px;
+      margin: 18px 0 12px;
+    }
+    .goal-heat span {
+      align-self: center;
+      color: var(--dim);
+      font-size: 12px;
+    }
+    .goal-heat button,
+    .heat-key i {
+      padding: 0;
+      border-radius: 4px;
+      aspect-ratio: 1;
+      min-width: 0;
+      width: 100%;
+    }
+    .goal-heat button:disabled {
+      background: transparent;
+      border: 1px solid var(--line);
+      cursor: default;
+    }
+    .goal-heat button:enabled:hover {
+      outline: 2px solid var(--ink);
+    }
+    .heat-key {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .heat-key i {
+      width: 14px;
+    }
+    .heat-0 {
+      background: var(--line);
+    }
+    .heat-1 {
+      background: #bad8c2;
+    }
+    .heat-2 {
+      background: #83bc9b;
+    }
+    .heat-3 {
+      background: #498d70;
+    }
+    .heat-4 {
+      background: #20644f;
+    }
+    .cal-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--paper);
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .cal-switch button {
+      padding: 8px 4px;
+      color: var(--dim);
+    }
+    .cal-switch [aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--green);
+      box-shadow: 0 1px 3px #14282019;
+    }
+    .cal-nav {
+      margin: 18px 0;
+      font-size: 17px;
+      text-align: center;
+    }
+    .cal-total {
+      margin-top: 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+      text-align: center;
+    }
+    .cal-grid button {
+      min-height: 63px;
+      background: var(--paper);
+      border-radius: 11px;
+      display: block;
+      padding: 6px 0;
+      font-size: 16px;
+    }
+    .cal-grid button small {
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.2;
+    }
+    .cal-grid button[aria-current] {
+      box-shadow: inset 0 0 0 2px var(--green);
+    }
+    .cal-grid button:hover {
+      background: var(--mint);
+    }
+    .cal-grid button[aria-pressed="true"],
+    .cal-grid button[aria-pressed="true"] small {
+      background: var(--green);
+      color: var(--surface);
+    }
+    @media (max-width: 600px) {
+      .cal-grid {
+        gap: 3px;
+      }
+      .cal-grid button {
+        min-height: 56px;
+        font-size: 14px;
+        border-radius: 8px;
+      }
+      .cal-grid button small {
+        font-size: 10px;
+      }
+      .week-heading .row {
+        flex-wrap: wrap;
+      }
+      .goal-heat {
+        gap: 3px;
+      }
+    }
+
+    .primary,
+    .primary:hover,
+    .checked {
+      color: var(--buttonText);
+    }
+    #actions #collapse {
+      padding: 8px;
+    }
+    .hero {
+      overflow-wrap: anywhere;
+    }
+    @media (min-width: 1000px) {
+      .hero .art {
+        mask-image: linear-gradient(to right, transparent 15%, #000 46%);
+      }
+    }
+    @media (max-width: 360px) {
+      .brand {
+        font-size: 18px;
+      }
+      .wrap {
+        gap: 2px;
+      }
+      #actions button {
+        padding: 5px;
+      }
+      .hero .group {
+        gap: 4px;
+      }
+      .hero button {
+        padding: 10px 5px;
+      }
+      nav button {
+        padding-inline: 2px;
+      }
+    }
+    dialog .fields {
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <header>
+    <div class="wrap">
+      <div class="brand" id="brand"></div>
+      <nav></nav>
+      <div class="group" id="actions"></div>
+    </div>
+  </header>
+  <main></main>
+  <div id="toast" role="status"></div>
+  <dialog><form></form></dialog>
+  <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s),
+      main = $("main"),
+      modal = $("dialog"),
+      form = $("form");
+    const paths = {
+      today: "M3 10L12 3 21 10V21H15V14H9V21H3Z",
+      calendar: "M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M8 15H10 M14 15H16",
+      week: "M4 20V13 M12 20V4 M20 20V9",
+      goal: "M20 12A8 8 0 1 1 12 4 M16 12A4 4 0 1 1 12 8 M12 12L21 3 M17 3V7H21",
+      plus: "M5 12H19 M12 5V19",
+      close: "M6 6L18 18 M6 18L18 6",
+      right: "M9 5L16 12 9 19",
+      left: "M15 5L8 12 15 19",
+      edit: "M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20 3 21Z M14 6L18 10",
+      settings:
+        "M3 7H7 M11 7H21 M3 17H13 M17 17H21 M7 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M13 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+      spark: "M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4Z M19 2V8 M16 5H22",
+      check: "M5 12l5 5L20 6",
+      Sleep: "M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14Z",
+      Meals: "M4 3V9Q7 14 10 9V3M7 3V21 M19 3Q13 5 15 14H19 M19 3V21",
+      Exercise: "M3 12H7L10 4L14 20L17 12H21",
+      Focus: "M3 6H21V18H3Z M8 21H16",
+      Home: "M3 11L12 3 21 11 M5 10V21H19V10 M10 21V15H14V21",
+      Leisure: "M12 21L3 12C-1 5 7 1 12 7C17 1 25 5 21 12Z",
+      Other: "M21 12a9 9 0 1 0 -18 0a9 9 0 1 0 18 0 M12 7V12L16 14",
+    };
+    Object.assign(paths, {
+      timer: "M20 14a8 8 0 1 1-16 0a8 8 0 1 1 16 0 M9 2h6M12 10v5M18 8l2-2",
+      bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4Z M10 20q2 3 4 0",
+      list: "M9 6h12M9 12h12M9 18h12 M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4",
+      Water: "M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2Z",
+      Mood: "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0 M8 14q4 6 8 0M9 9v1M15 9v1",
+      Journal: "M5 3h14v18H5ZM9 3v18M12 8h4M12 12h4",
+      Energy: "M14 2L4 14h7l-1 8 10-12h-7Z",
+      Reflection: paths.spark,
+      Study: paths.Focus,
+      "Screen time": paths.Focus,
+      Social: paths.Leisure,
+      Hygiene: paths.Home,
+    });
+    const icon = (n, size = 19) =>
+      '<svg aria-hidden="true" width="' +
+      size +
+      '" height="' +
+      size +
+      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      (Object.hasOwn(paths, n) ? paths[n] : paths.Other) +
+      '"/></svg>';
+    const logo =
+      '<svg width="36" height="36" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#19634f"/><path d="M30 8L24 24 16 16" fill="#ffbb68"/><path d="M10 32L24 24 16 16" fill="white"/></svg>';
+    $("#brand").innerHTML = logo + "DayCompass";
+    const scene = `<svg class="art" viewBox="0 0 820 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
 <linearGradient id="sky" x2=".25" y2="1"><stop stop-color="#d7e9e3"/><stop offset=".67" stop-color="#ffe8bf"/></linearGradient>
 <g id="pine"><path d="M0 0l-8 22h4l-10 18h7l-11 22H18L7 40h7L4 22h4Z"/><path d="M-2 50H2V76H-2Z"/></g>
@@ -137,314 +1125,2484 @@ const scene=`<svg class="art" viewBox="0 0 820 260" xmlns="http://www.w3.org/200
 <path fill="#34745a" d="M820 165Q703 163 598 260H820ZM110 179Q315 175 424 260H110Z"/>
 <g fill="#205846"><use href="#pine" transform="translate(732 107) scale(1.5)"/><use href="#pine" transform="translate(786 47) scale(2.5)"/><use href="#pine" transform="translate(345 133) scale(1.45)"/><use href="#pine" transform="translate(386 163)"/></g>
 <path fill="#194b40" d="M820 186Q702 190 658 260H820Z"/>
-${Array.from({length:28},(_,i)=>'<circle fill="#ffdc86" cx="'+(645+i*51%175)+'" cy="'+(250-i*43%Math.min(48,9+i*2))+'" r="'+(2+i%2)+'"/>').join('')}</svg>`
+${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((i * 51) % 175)) + '" cy="' + (250 - ((i * 43) % Math.min(48, 9 + i * 2))) + '" r="' + (2 + (i % 2)) + '"/>').join("")}</svg>`;
 
-const key='daycompass.1', categories=['Sleep','Meals','Exercise','Focus','Home','Leisure','Other']
-const basics=['Make the bed','Check and wear clean clothes','Tidy the room','Clean shoes']
-const initial={
- name:'',matters:'',budget:45,enabled:categories,chores:basics,complete:{},logs:[],goals:[],plan:[
- ['Wake up & make the bed','07:00',10,'Home'],['Breakfast','07:30',20,'Meals'],['Morning walk','08:00',30,'Exercise'],
- ['Focus time','09:00',60,'Focus'],['Lunch','12:30',30,'Meals'],['Dinner','19:00',30,'Meals'],['Sleep','22:30',510,'Sleep']
- ].map(([title,time,min,cat],i)=>({id:'r'+i,title,time,min,cat,days:'1234560',adapt:true}))
-}
-let db=JSON.parse(localStorage.getItem(key)||'null')||initial
-const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const pad=n=>String(n).padStart(2,'0'),local=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
-const today=()=>local(new Date()),asDate=d=>new Date(d+'T12:00:00')
-function shift(d,n){let t=asDate(d);t.setDate(t.getDate()+n);return local(t)}
-const fmt=(d,args={month:'short',day:'numeric'})=>asDate(d).toLocaleDateString('en-US',args)
-const duration=n=>[n>=60?Math.floor(n/60)+'h':'',n%60?n%60+'m':''].filter(Boolean).join(' ')||'0m'
-const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(-2)),clock=n=>pad(Math.floor(n/60)%24)+':'+pad(n%60)
-let day=today(),view='Today',timer
-function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',4200)}
-function save(){
- try{localStorage.setItem(key,JSON.stringify(db))}
- catch(e){db=JSON.parse(localStorage.getItem(key)||'null')||initial;modal.close();draw();toast('Storage full. Change not saved. Export a backup.');return false}
- modal.close();draw();return true
-}
-const btn=(action,label,ic='',cls='plain',value='',title=label)=>`<button type="button" data-act="${action}" data-val="${esc(value)}" class="${cls}" aria-label="${esc(title)}">${ic?icon(ic):''}${label}</button>`
-const sym=c=>{const color={Sleep:'#eeeafa',Meals:'#fff0da',Focus:'#e5f0fa',Leisure:'#fee8e0'}[c]
- return `<span class="symbol" style="background:${color||'var(--mint)'};color:${({Sleep:'#755da4',Meals:'#b26b26',Focus:'#416994',Leisure:'#a05339'})[c]||'var(--green)'}">${icon(c,21)}</span>`}
-const head=(title,extra='')=>`<div class="row"><h2>${title}</h2>${extra}</div>`
-const card=inner=>`<section class="card">${inner}</section>`
-const empty=msg=>`<p class="empty">${msg}</p>`
-const dateNav=(label,step)=>`<div class="group">${btn('move','','left','icon',-step,'Previous')}<b>${label}</b>${btn('move','','right','icon',step,'Next')}</div>`
-const goalOf=x=>db.goals.find(g=>g.id===x.goal)
-const sum=ls=>ls.reduce((a,b)=>a+b.min,0)
-const start=()=>shift(day,-((asDate(day).getDay()+6)%7))
-const weekLogs=()=>db.logs.filter(x=>x.date>=start()&&x.date<shift(start(),7))
-const ordered=ls=>ls.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
-const matches=(x,r)=>x.routine===r.id||(!x.routine&&x.cat===r.cat&&x.title.toLowerCase()===r.title.toLowerCase())
-// Estimate the usual start from recent observations, treating midnight as circular.
-function learned(r){
- if(!r.adapt)return r
- const samples=ordered(db.logs.filter(x=>matches(x,r)&&x.date<=today())).slice(-9)
- if(samples.length<3)return r
- const base=minutes(r.time)
- const offsets=samples.map(x=>(minutes(x.time)-base+2160)%1440-720).sort((a,b)=>a-b)
- return {...r,time:clock(base+offsets[Math.floor(offsets.length/2)]+1440),learned:true}
-}
-// Nearest neighbours by words and category estimate value from earlier ratings.
-function words(s){return new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1&&!['the','and','my','to','for','of','in','with'].includes(w)))}
-function similarity(a,b){let n=0;for(let w of a)if(b.has(w))n++;return n/Math.max(1,a.size+b.size-n)}
-function insight(x){
- let tokens=words(x.title),g=goalOf(x)
- let related=db.goals.find(t=>similarity(tokens,words(t.title))>0)
- const aligned=!!(g||related||similarity(tokens,words(db.matters)))
- const essential=['Sleep','Meals','Exercise','Home'].includes(x.cat)
- const nearest=db.logs.filter(y=>y.date+y.time<x.date+x.time&&y.cat===x.cat)
- .map(y=>({y,s:similarity(tokens,words(y.title))})).filter(z=>z.s>0)
- .sort((a,b)=>b.s-a.s||b.y.date.localeCompare(a.y.date)).slice(0,5)
- const avg=nearest.length?nearest.reduce((v,z)=>v+z.y.rating,0)/nearest.length:x.rating
- const extra=x.min>db.budget
- const low=!aligned&&!essential&&x.rating<=2&&(extra||avg<2.5&&nearest.length>=2)
- const label=low?'Time drain?':aligned?'On track':essential?'Self-care':x.rating>=4?'Worthwhile':'Reflect'
- const reason=low?'This may be wasting your time. Try a shorter session or swap it for something you value.':
- essential?'Care and recovery count. If this felt difficult, consider a different time or approach.':
- aligned?'This connects to '+(g?.title||related?.title||'your priorities')+'. '+(x.rating<=2?'Try another way to work toward it.':'Keep the parts that work for you.'):
- x.rating>=4?'You valued this time. Enjoyment and rest count too.':'Did this leave you feeling better or move you toward a goal?'
- return {label,low,reason:reason+' '+duration(x.min)+' · '+x.rating+'/5.'+(!aligned&&!essential&&extra?' Over your '+duration(db.budget)+' reflection threshold.':'')+(nearest.length?' Similar past entries averaged '+avg.toFixed(1)+'/5.':'')}
-}
-function logRow(x){
- const a=insight(x)
- return `<button class="item" data-act="edit" data-val="${x.id}"><span class="time">${x.time}</span>${sym(x.cat)}<span class="grow"><b>${esc(x.title)}</b><small>${duration(x.min)} · ${x.rating}/5 ${goalOf(x)?'· '+esc(goalOf(x).title):''}</small></span><span class="pill ${a.low?'hint':''}">${a.label}</span></button>`
-}
-function routineRow(r,edit=false){
- return `<button class="item" data-act="${edit?'routine':'record'}" data-val="${r.id}"><span class="time">${r.time}</span>${sym(r.cat)}<span class="grow"><b>${esc(r.title)}</b><small>${duration(r.min)} · ${esc(r.cat)}${r.learned?' · Adapted':''}${edit?' · '+(r.days.length===7?'Daily':r.days.split('').map(i=>['Su','M','Tu','W','Th','F','Sa'][i]).join(' ')):''}</small></span>${edit?icon('edit'):icon('plus')}</button>`
-}
-function checklist(){
- const done=db.complete[day]||[],n=db.chores.filter(c=>done.includes(c)).length
- return card(head('Daily care',`<span class="pill">${n} / ${db.chores.length}</span>`)+
- `<progress max="${db.chores.length||1}" value="${n}"></progress>`+db.chores.map((c,i)=>`<button class="item" data-act="check" data-val="${i}" aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c)?'checked':''}">${done.includes(c)?icon('check',16):''}</span><span class="${done.includes(c)?'done':''}">${esc(c)}</span></button>`).join('')+btn('settings','Customize','settings'))
-}
-function home(){
- const logs=ordered(db.logs.filter(x=>x.date===day))
- const plan=db.plan.filter(r=>r.days.includes(asDate(day).getDay())&&db.enabled.includes(r.cat)&&!logs.some(x=>matches(x,r))).map(learned).sort((a,b)=>a.time.localeCompare(b.time))
- const h=new Date().getHours(),greeting=day===today()?'Good '+(h<12?'morning':h<18?'afternoon':'evening')+(db.name?', '+esc(db.name):'')+'.':fmt(day,{weekday:'long',month:'short',day:'numeric'})
- const latest=logs.at(-1)
- const hero=`<section class="hero">${scene}<div class="eyebrow">${fmt(day,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${greeting}</h1><p>${logs.length?duration(sum(logs))+' logged across '+logs.length+' '+(logs.length===1?'activity.':'activities.'):'A little structure for a calmer day.'}</p><div class="group">${btn('log','Log activity','plus','primary')}${!db.matters?btn('settings','Set priorities','spark'):''}</div></section>`
- const note=`<section class="card note"><div class="group">${icon('spark',23)}<h2>Compass insight</h2></div>${latest?`<p><b>${esc(latest.title)}</b> · ${insight(latest).label}</p><p>${esc(insight(latest).reason)}</p>`:empty(db.matters?'Your priorities today: '+esc(db.matters):'Tell me what matters to you. I’ll use your ratings, goals and time to help you spot patterns.')}${btn('settings','Calibrate','settings')}</section>`
- return hero+`<div class="columns"><div class="stack">${card(head('Day log',dateNav(day===today()?'Today':fmt(day),1))+(logs.map(logRow).join('')||empty('Nothing logged yet. Tap a planned activity below or log your own.')))}
- ${card(head('Planned',btn('nav','Timetable','calendar','plain','Timetable'))+(plan.map(r=>routineRow(r)).join('')||empty('No more activities planned.')))}</div><div class="stack">${checklist()}${note}</div></div>`
-}
-function progressCard(ls){
- return db.goals.map(g=>{
- const n=sum(ls.filter(x=>x.goal===g.id))
- return `<button class="item" data-act="goal" data-val="${g.id}">${sym('goal')}<span class="grow"><b>${esc(g.title)}</b><small>${duration(n)} of ${duration(g.min)} · ${Math.floor(n*100/g.min)}%</small><progress max="${g.min}" value="${n}"></progress></span>${icon('edit')}</button>`
- }).join('')||empty('Give one priority a weekly time target, then link activities to it.')
-}
-function week(){
- const ls=ordered(weekLogs()),days=Array.from({length:7},(_,i)=>shift(start(),i))
- const values=days.map(d=>sum(ls.filter(x=>x.date===d))),max=Math.max(1,...values)
- const chart=`<div class="chart">${days.map((d,i)=>`<button data-act="jump" data-val="${d}">${duration(values[i])}<div class="bar"><div style="height:${values[i]*100/max}%"></div></div>${fmt(d,{weekday:'short'})}</button>`).join('')}</div>`
- const groups=categories.map(c=>[c,sum(ls.filter(x=>x.cat===c))]).filter(a=>a[1])
- return head('Week',dateNav(fmt(start())+' – '+fmt(days[6]),7))+`<div class="columns"><div class="stack">${card(head(duration(sum(ls))+' logged')+chart)}
- ${card(head('Activities')+days.map(d=>{let entries=ls.filter(x=>x.date===d);return entries.length?`<h3>${fmt(d,{weekday:'long',day:'numeric',month:'short'})}</h3>`+entries.map(logRow).join(''):''}).join('')+(!ls.length?empty('Select a day above to add activities.') :''))}</div><div class="stack">${card(head('Goals',btn('goal','Add','plus'))+progressCard(ls))}
- ${card(head('Time by category')+groups.map(([c,n])=>`<div class="item">${sym(c)}<span class="grow">${c}</span>${duration(n)}</div>`).join('')+empty('Daily care tasks checked: '+days.reduce((n,d)=>n+(db.complete[d]||[]).length,0)))}</div></div>`
-}
-function draw(){
- $('nav').innerHTML=['Today','Timetable','Week','Goals'].map((n,i)=>btn('nav',n,['today','calendar','week','goal'][i],n===view?'active':'',n)).join('')
- $('#actions').innerHTML=btn('settings','','settings','icon','','Settings')+btn('log','','plus','primary','','Add activity')
- const ls=weekLogs()
- main.innerHTML=view==='Today'?home():view==='Week'?week():view==='Goals'?
- head('Goals',btn('goal','New goal','plus','primary'))+`<div class="columns">${card(head('Week of '+fmt(start()))+progressCard(ls))}${card(head('What matters')+empty(esc(db.matters)||'Add your priorities to shape offline guidance.')+btn('settings','Calibrate','spark'))}</div>`:
- head('Timetable',btn('routine','Add routine','plus','primary'))+`<div class="columns">${card(head('Recurring activities')+db.plan.filter(r=>db.enabled.includes(r.cat)).map(learned).sort((a,b)=>a.time.localeCompare(b.time)).map(r=>routineRow(r,true)).join(''))}${card(head('Your rhythm')+empty('Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.')+btn('settings','Tracking options','settings'))}</div>`
-}
+    const android = window.AndroidBackup,
+      win = window.chrome?.webview;
+    const post = (payload) => win?.postMessage(JSON.stringify(payload));
+    let preferences = { startup: false, widget: false, usage: false, hotkey: "" },
+      usage = {},
+      pending = [],
+      locked = false;
+    let profile = localStorage.getItem("activeProfile") || "main";
+    let key = profile === "main" ? "daycompass.1" : "profile." + profile;
+    const baseCategories = ["Sleep", "Meals", "Exercise", "Focus", "Home", "Leisure", "Other"];
+    const wellness = {
+      Sleep: ["hours", "Sleep quality"],
+      Water: ["cups", "Hydration"],
+      Meals: ["meals", "Meal notes"],
+      Exercise: ["minutes", "Workout"],
+      Hygiene: ["sessions", "Personal care"],
+      Home: ["tasks", "Household chores"],
+      Mood: ["1–5", "How do you feel?"],
+      Energy: ["1–5", "Energy & concentration"],
+      "Screen time": ["minutes", "Device use"],
+      Study: ["minutes", "Study & learning"],
+      Leisure: ["minutes", "Hobbies & entertainment"],
+      Social: ["minutes", "Family & friends"],
+      Reflection: ["minutes", "Prayer or meditation"],
+      Journal: ["entries", "Daily journal"],
+    };
+    const presets = [...new Set([...baseCategories, ...Object.keys(wellness)])];
+    let categories = presets.slice();
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    const fresh = () => clone({ ...initial, enabled: presets });
+    function readData() {
+      const value = JSON.parse(localStorage.getItem(key) || "null") || fresh();
+      categories = [...new Set([...presets, ...(value.custom || [])])];
+      return value;
+    }
+    function persist() {
+      const json = JSON.stringify(db);
+      try {
+        localStorage.setItem(key, json);
+      } catch (e) {
+        db = readData();
+        toast("Storage is full. Change not saved. Export your data or remove large attachments.");
+        return false;
+      }
+      snapshots(json);
+      return true;
+    }
+    function save() {
+      if (!persist()) {
+        modal.close();
+        draw();
+        return false;
+      }
+      modal.close();
+      draw();
+      schedulePhone();
+      return true;
+    }
+    // Keep one recent recovery copy and the previous day's snapshot outside the active store.
+    function snapshotStore() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("DayCompassBackups", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("copies");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function snapshots(json) {
+      const name = key;
+      try {
+        const storage = await snapshotStore();
+        const store = storage.transaction("copies", "readwrite").objectStore("copies");
+        const req = store.get(name);
+        req.onsuccess = () => {
+          const old = req.result;
+          if (old && old.date !== today()) store.put(old, name + ".previous");
+          store.put({ date: today(), json }, name);
+        };
+        store.transaction.onabort = () => toast("Could not save a recovery copy. Export a backup.");
+        storage.close();
+      } catch {
+        toast("No local snapshot available. Export a backup.");
+      }
+    }
+    async function recover() {
+      const name = key;
+      try {
+        const storage = await snapshotStore();
+        const req = storage
+          .transaction("copies")
+          .objectStore("copies")
+          .get(name + ".previous");
+        req.onsuccess = () => {
+          if (req.result) download(req.result.json, "Recovery-" + req.result.date + ".daycompass");
+          else error("No earlier day saved yet. A second snapshot appears after your next day of use.");
+        };
+        storage.close();
+      } catch {
+        error("Could not open recovery storage.");
+      }
+    }
+    function download(text, filename, kind = "application/octet-stream") {
+      if (android) return android.saveAs(text, filename);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([text], { type: kind }));
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+    function backup() {
+      const format = form.elements.format.value;
+      const data = clone(db);
+      delete data.androidUsage;
+      delete data.remind;
+      delete data.voice;
+      delete data.running;
+      download(
+        JSON.stringify({ ...data, version: 2 }),
+        "DayCompass-" + today() + "." + format,
+        format === "json" ? "application/json" : "application/octet-stream",
+      );
+    }
+    const profiles = () => JSON.parse(localStorage.getItem("profiles") || '{"main":"Personal"}');
+    const pinKey = () => "lock." + profile;
+    const hasPin = () => !!localStorage.getItem(pinKey());
+    async function digest(pin, salt) {
+      const bytes = new TextEncoder();
+      const material = await crypto.subtle.importKey("raw", bytes.encode(pin), "PBKDF2", false, [
+        "deriveBits",
+      ]);
+      const result = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", hash: "SHA-256", salt: bytes.encode(salt), iterations: 600000 },
+        material,
+        256,
+      );
+      return Array.from(new Uint8Array(result)).join("-");
+    }
+    async function checkPin(pin) {
+      const raw = localStorage.getItem(pinKey());
+      if (!raw) return true;
+      const { salt, hash } = JSON.parse(raw);
+      return hash === (await digest(pin, salt));
+    }
+    const pinField = (text, n) =>
+      input(text, n, "", "password", 'inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="off" required');
+    function changePin() {
+      dialog(
+        "Profile lock",
+        "<small>This lock hides the interface. Your device stores data and backups in plain text. Keep your device protected. There is no PIN recovery.</small>" +
+          (hasPin() ? pinField("Current PIN", "old") + check("remove", "yes", "Remove lock", false) : "") +
+          input(
+            "New PIN (4–12 digits)",
+            "pin",
+            "",
+            "password",
+            'inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="off"',
+          ) +
+          input("Repeat new PIN", "repeat", "", "password", 'inputmode="numeric" autocomplete="off"') +
+          (android ? check("bio", "yes", "Allow Android device unlock for this profile", false) : ""),
+        async (f) => {
+          if (!(await checkPin(f.get("old")))) return error("Incorrect PIN.");
+          const pin = f.get("pin");
+          if (f.has("remove")) localStorage.removeItem(pinKey());
+          else {
+            if (!pin || pin !== f.get("repeat")) return error("Enter matching PINs.");
+            const salt = id(),
+              hash = await digest(pin, salt);
+            localStorage.setItem(pinKey(), JSON.stringify({ salt, hash, bio: f.has("bio") }));
+          }
+          modal.close();
+          draw();
+          schedulePhone();
+        },
+      );
+    }
+    function lock() {
+      if (locked || !hasPin()) return;
+      locked = true;
+      modal.close();
+      main.innerHTML = "";
+      $("nav").innerHTML = "";
+      $("#actions").innerHTML = "";
+      $("#toast").textContent = "";
+      stopVoice();
+      const bio = JSON.parse(localStorage.getItem(pinKey())).bio;
+      dialog(
+        "Unlock " + esc(profiles()[profile]),
+        pinField("PIN", "pin") +
+          (android && bio ? btn("bio", "Use device unlock", "", "soft") : "") +
+          select("Switch profile", "switch", profile, Object.entries(profiles())) +
+          btn("switch", "Open selected profile"),
+        async (f) => {
+          if (await checkPin(f.get("pin"))) unlock();
+          else error("Incorrect PIN.");
+        },
+        "Unlock",
+      );
+      form.querySelector("[data-act=close]").remove();
+    }
+    function unlock() {
+      locked = false;
+      modal.close();
+      draw();
+      const queue = pending.splice(0);
+      for (const args of queue) nativeAction(...args);
+    }
+    function changeProfile(next) {
+      if (!Object.hasOwn(profiles(), next) || next === profile) return;
+      localStorage.setItem("activeProfile", next);
+      stopVoice();
+      android?.schedule("[]");
+      location.reload();
+    }
+    function manageProfiles() {
+      dialog(
+        "Profiles",
+        select("Open a profile", "switch", profile, Object.entries(profiles())) +
+          btn("switch", "Switch profile", "", "soft") +
+          input("New profile name", "newName", "", "text", 'required maxlength="36" pattern=".*\\S.*"') +
+          "<small>Profiles keep separate data. A backup contains the active profile only. Windows tray settings apply to this device.</small>",
+        (f) => {
+          const next = id();
+          localStorage.setItem(
+            "profiles",
+            JSON.stringify({ ...profiles(), [next]: f.get("newName").trim() }),
+          );
+          changeProfile(next);
+        },
+        "Create & open",
+      );
+    }
 
+    const basics = ["Make the bed", "Check and wear clean clothes", "Tidy the room", "Clean shoes"];
+    const initial = {
+      name: "",
+      matters: "",
+      budget: 45,
+      enabled: categories,
+      chores: basics,
+      complete: {},
+      logs: [],
+      goals: [],
+      plan: [
+        ["Wake up & make the bed", "07:00", 10, "Home"],
+        ["Breakfast", "07:30", 20, "Meals"],
+        ["Morning walk", "08:00", 30, "Exercise"],
+        ["Focus time", "09:00", 60, "Focus"],
+        ["Lunch", "12:30", 30, "Meals"],
+        ["Dinner", "19:00", 30, "Meals"],
+        ["Sleep", "22:30", 510, "Sleep"],
+      ].map(([title, time, min, cat], i) => ({
+        id: "r" + i,
+        title,
+        time,
+        min,
+        cat,
+        days: "1234560",
+        adapt: true,
+      })),
+    };
+    let db = readData();
+    const id = () => Array.from(crypto.getRandomValues(new Uint32Array(3))).join("-");
+    const esc = (v) =>
+      String(v ?? "").replace(
+        /[&<>"']/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+      );
+    const pad = (n) => String(n).padStart(2, "0"),
+      local = (d) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
+    const today = () => local(new Date()),
+      asDate = (d) => new Date(d + "T12:00:00");
+    function shift(d, n) {
+      let t = asDate(d);
+      t.setDate(t.getDate() + n);
+      return local(t);
+    }
+    const fmt = (d, args = { month: "short", day: "numeric" }) => asDate(d).toLocaleDateString("en-US", args);
+    const duration = (n) =>
+      [n >= 60 ? Math.floor(n / 60) + "h" : "", n % 60 ? (n % 60) + "m" : ""].filter(Boolean).join(" ") ||
+      "0m";
+    const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(-2)),
+      clock = (n) => pad(Math.floor(n / 60) % 24) + ":" + pad(n % 60);
+    let day = today(),
+      view = "Today",
+      timer;
+    function toast(msg) {
+      $("#toast").textContent = msg;
+      clearTimeout(timer);
+      timer = setTimeout(() => ($("#toast").textContent = ""), 4200);
+    }
 
-function dialog(title,content,submit,label='Save',remove){
- form.innerHTML=head(title,btn('close','','close','icon','','Close'))+content+'<div role="alert" class="danger"></div><div class="row">'+(remove?btn('delete','Delete','','danger'):'<span></span>')+'<button class="primary">'+label+'</button></div>'
- form.onsubmit=e=>{e.preventDefault();submit(new FormData(form))}
- if(remove)$('[data-act=delete]').onclick=e=>{
- if(e.currentTarget.textContent==='Confirm delete'){remove();save()}else {e.currentTarget.textContent='Confirm delete';e.currentTarget.setAttribute('aria-label','Confirm delete')}
- }
- if(!modal.open)modal.showModal()
- modal.scrollTop=0
-}
-function error(msg){const el=$('[role=alert]');el.textContent=msg;el.scrollIntoView({block:'nearest'})}
-const input=(title,n,v,type='text',opts='required')=>`<label>${title}<input type="${type}" name="${n}" value="${esc(v)}" ${opts}></label>`
-const select=(title,n,v,options)=>`<label>${title}<select name="${n}">${options.map(([val,name])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(name)}</option>`).join('')}</select></label>`
-const check=(name,v,label,on)=>`<label class="group"><input type="checkbox" name="${name}" value="${esc(v)}" ${on?'checked':''}>${esc(label)}</label>`
-const two=(a,b)=>`<div class="two">${a}${b}</div>`
-const titleField=(label,v)=>input(label,'title',v,'text','required maxlength="80" pattern=".*\\S.*"')
-const minuteField=(n,max=1440)=>input('Minutes','min',n,'number',`required min="1" max="${max}"`)
-function goalEditor(g){
- dialog(g?'Edit goal':'New goal',titleField('Goal',g?.title)+minuteField(g?.min||150,10080)+'<small>Weekly target in minutes. Link entries while logging them to count toward this goal.</small>',f=>{
- const value={title:f.get('title').trim(),min:+f.get('min')}
- if(g)Object.assign(g,value);else db.goals.push({id:id(),...value})
- save()
- },'Save goal',g&&(()=>{db.goals=db.goals.filter(x=>x!==g);for(let x of [...db.logs,...db.plan])if(x.goal===g.id)x.goal=''}))
-}
-function editor(mode,item){
- const planning=mode==='routine',editing=mode==='edit'||planning&&item
- const x=item||{},now=new Date(),time=x.time||clock(now.getHours()*60+now.getMinutes())
- const cat=x.cat||(db.enabled.includes('Other')?'Other':db.enabled[0])
- const days=`<div class="two">${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((n,i)=>check('days',(i+1)%7,n,(x.days||'1234560').includes((i+1)%7))).join('')}</div>`+check('adapt','yes','Adapt to logged start times',x.adapt??true)
- const feedback=select('How worthwhile was it?','rating',x.rating||3,[[1,'1 · Not worth it'],[2,'2 · Not much'],[3,'3 · Neutral'],[4,'4 · Worthwhile'],[5,'5 · Very worthwhile']])
- const info=mode==='edit'?`<div class="card note"><b>${insight(x).label}</b><p>${esc(insight(x).reason)}</p></div>`:''
- dialog(planning?item?'Edit routine':'New routine':editing?'Edit activity':'Log activity',
- titleField('Activity',x.title)+select('Category','cat',cat,[...new Set([...db.enabled,cat])].map(c=>[c,c]))+
- (!planning?input('Start date','date',x.date||day,'date','required max="'+today()+'"'):'')+
- two(input(planning?'Base start':'Start time','time',time,'time'),minuteField(x.min||30))+
- select('Linked goal','goal',x.goal,[['','No linked goal'],...db.goals.map(g=>[g.id,g.title])])+
- (planning?days:feedback+input('Notes (optional)','notes',x.notes,'text','maxlength="500"')+info),f=>{
- let v={title:f.get('title').trim(),time:f.get('time'),min:+f.get('min'),cat:f.get('cat'),goal:f.get('goal')}
- if(planning){
- if(!f.has('days'))return error('Choose at least one day.')
- Object.assign(v,{days:f.getAll('days').join(''),adapt:f.has('adapt')})
- }else{
- day=f.get('date')
- Object.assign(v,{date:day,rating:+f.get('rating'),notes:f.get('notes'),routine:mode==='record'?x.id:x.routine||''})
- }
- const list=planning?db.plan:db.logs
- if(editing)Object.assign(x,v);else list.push({id:id(),...v})
- if(save()&&!planning){const a=insight(v);toast(a.low?'This may be wasting your time. See the entry for details.':a.label+' · '+duration(v.min)+' saved')}
- },planning?'Save routine':'Save activity',editing&&(()=>{let list=planning?db.plan:db.logs;list.splice(list.indexOf(x),1)}))
-}
-// A nearest-prototype classifier maps priority text to editable routine suggestions.
-// All examples and inference stay on this device.
-const examples=[
- ['health healthy fit fitness strength gym run running walk walking cardio sports movement exercise','Exercise','Take a walk',20,'08:00'],
- ['focus study studying homework school learn learning exams work career skills coding education','Focus','Focused practice',30,'09:00'],
- ['friends friend family relationships social connection kids parents','Leisure','Catch up with family or friends',20,'18:00'],
- ['clean home organized organisation organization organise organize tidy cleaning chores room','Home','Reset the room',10,'18:30'],
- ['calm rest stress relaxation relax peace peaceful balance mindfulness mental health quiet journal journaling','Leisure','Quiet reflection',10,'20:30'],
- ['read books reading book literature','Leisure','Read a chapter',20,'20:00'],
- ['creativity music guitar piano instrument art painting drawing writing creative hobby hobbies','Focus','Creative practice',25,'17:00'],
- ['meals cooking breakfast lunch dinner food cook kitchen','Meals','Prepare a meal',30,'18:00'],
- ['sleep bedtime sleeping night evenings evening','Leisure','Wind down for bed',15,'21:30']
-]
-function suggestions(text,enabled){
- const query=words(text+' '+db.goals.map(g=>g.title).join(' '))
- const candidates=examples.map(([terms,cat,title,min,time])=>({cat,title,min,time,score:similarity(query,words(terms))}))
- return candidates.filter(x=>x.score>0&&enabled.includes(x.cat)&&!db.plan.some(r=>r.title===x.title))
- .sort((a,b)=>b.score-a.score).slice(0,3)
-}
-function showSuggestions(){
- const f=new FormData(form)
- const rows=suggestions(f.get('matters'),f.getAll('enabled'))
- $('#ideas').innerHTML=rows.length?'<b>Suggested daily routines</b><small>Select any to add to your timetable when you save.</small>'+rows.map(x=>check('ideas',x.title,x.time+' · '+x.title+' ('+duration(x.min)+')',f.getAll('ideas').includes(x.title))).join(''):''
-}
-function settings(){
- dialog('Calibrate DayCompass',
- input('Your name (optional)','name',db.name,'text','maxlength="36"')+
- `<label>What matters to you?<textarea name="matters" maxlength="500" rows="3" placeholder="Family, learning piano, quiet evenings…">${esc(db.matters)}</textarea></label>`+
- input('Reflect on low-rated time over (minutes)','budget',db.budget,'number','required min="1" max="1440"')+
- '<small>The offline model compares similar activities and ratings. Your goals and priorities help it interpret your time.</small>'+
- `<div id="ideas" class="fields"></div><details><summary>Personalize with AI or search</summary><div class="fields">
- <p class="muted">Try your browser’s free on-device AI. It may need an initial model download. You can also connect a trusted, free chat completions endpoint. No key is bundled.</p>
+    const btn = (action, label, ic = "", cls = "plain", value = "", title = label) =>
+      `<button type="button" data-act="${action}" data-val="${esc(value)}" class="${cls}" aria-label="${esc(title)}">${ic ? icon(ic) : ""}${label}</button>`;
+    const sym = (c) => {
+      const color = { Sleep: "#eeeafa", Meals: "#fff0da", Focus: "#e5f0fa", Leisure: "#fee8e0" }[c];
+      return `<span class="symbol" style="background:${color || "var(--mint)"};color:${{ Sleep: "#755da4", Meals: "#b26b26", Focus: "#416994", Leisure: "#a05339" }[c] || "var(--green)"}">${icon(c, 21)}</span>`;
+    };
+    const head = (title, extra = "") => `<div class="row"><h2>${title}</h2>${extra}</div>`;
+    const card = (inner) => `<section class="card">${inner}</section>`;
+    const empty = (msg) => `<p class="empty">${msg}</p>`;
+    const dateNav = (label, step) =>
+      `<div class="group">${btn("move", "", "left", "icon", -step, "Previous")}<b>${label}</b>${btn("move", "", "right", "icon", step, "Next")}</div>`;
+    const goalOf = (x) => db.goals.find((g) => g.id === x.goal);
+    const sum = (ls) => ls.reduce((a, b) => a + b.min, 0);
+    const start = () => shift(day, -((asDate(day).getDay() + 6) % 7));
+    const weekLogs = () => db.logs.filter((x) => x.date >= start() && x.date < shift(start(), 7));
+    const ordered = (ls) => ls.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const matches = (x, r) =>
+      x.routine === r.id ||
+      (!x.routine && x.cat === r.cat && x.title.toLowerCase() === r.title.toLowerCase());
+    // Estimate the usual start from recent observations, treating midnight as circular.
+    function learned(r) {
+      if (!r.adapt) return r;
+      const samples = ordered(db.logs.filter((x) => matches(x, r) && x.date <= today())).slice(-9);
+      if (samples.length < 3) return r;
+      const base = minutes(r.time);
+      const offsets = samples
+        .map((x) => ((minutes(x.time) - base + 2160) % 1440) - 720)
+        .sort((a, b) => a - b);
+      return { ...r, time: clock(base + offsets[Math.floor(offsets.length / 2)] + 1440), learned: true };
+    }
+    // Nearest neighbours by words and category estimate value from earlier ratings.
+    function words(s) {
+      return new Set(
+        s
+          .toLowerCase()
+          .split(/[^\p{L}\p{N}]+/u)
+          .filter((w) => w.length > 1 && !["the", "and", "my", "to", "for", "of", "in", "with"].includes(w)),
+      );
+    }
+    function similarity(a, b) {
+      let n = 0;
+      for (let w of a) if (b.has(w)) n++;
+      return n / Math.max(1, a.size + b.size - n);
+    }
+    function insight(x) {
+      let tokens = words(x.title),
+        g = goalOf(x);
+      let related = db.goals.find((t) => similarity(tokens, words(t.title)) > 0);
+      const aligned = !!(g || related || similarity(tokens, words(db.matters)));
+      const essential = [
+        "Sleep",
+        "Meals",
+        "Exercise",
+        "Home",
+        "Hygiene",
+        "Water",
+        "Mood",
+        "Energy",
+        "Reflection",
+        "Journal",
+      ].includes(x.cat);
+      const nearest = db.logs
+        .filter((y) => y.date + y.time < x.date + x.time && y.cat === x.cat)
+        .map((y) => ({ y, s: similarity(tokens, words(y.title)) }))
+        .filter((z) => z.s > 0)
+        .sort((a, b) => b.s - a.s || b.y.date.localeCompare(a.y.date))
+        .slice(0, 5);
+      const avg = nearest.length ? nearest.reduce((v, z) => v + z.y.rating, 0) / nearest.length : x.rating;
+      const extra = x.min > db.budget;
+      const low =
+        !aligned &&
+        !essential &&
+        x.rating <= 2 &&
+        (x.satisfaction || 3) <= 3 &&
+        (extra || (avg < 2.5 && nearest.length >= 2));
+      const label = low
+        ? "Time drain?"
+        : aligned
+          ? "On track"
+          : essential
+            ? "Self-care"
+            : x.rating >= 4
+              ? "Worthwhile"
+              : "Reflect";
+      const reason = low
+        ? "This may be wasting your time. Try a shorter session or swap it for something you value."
+        : essential
+          ? "Care and recovery count. If this felt difficult, consider a different time or approach."
+          : aligned
+            ? "This connects to " +
+              (g?.title || related?.title || "your priorities") +
+              ". " +
+              (x.rating <= 2 ? "Try another way to work toward it." : "Keep the parts that work for you.")
+            : x.rating >= 4
+              ? "You valued this time. Enjoyment and rest count too."
+              : "Did this leave you feeling better or move you toward a goal?";
+      return {
+        label,
+        low,
+        reason:
+          reason +
+          " " +
+          duration(x.min) +
+          " · " +
+          x.rating +
+          "/5 " +
+          (x.cat === "Sleep" ? "quality." : "usefulness.") +
+          (x.energy <= 2 ? " Your energy was low. Consider a break." : "") +
+          (!aligned && !essential && extra
+            ? " Over your " + duration(db.budget) + " reflection threshold."
+            : "") +
+          (nearest.length ? " Similar past entries averaged " + avg.toFixed(1) + "/5." : ""),
+      };
+    }
+    function logRow(x) {
+      const a = insight(x);
+      return `<button class="item" data-act="edit" data-val="${x.id}"><span class="time">${x.time}</span>${sym(x.cat)}<span class="grow"><b>${esc(x.title)}</b><small>${duration(x.min)} · ${x.rating}/5 ${goalOf(x) ? "· " + esc(goalOf(x).title) : ""}</small></span><span class="pill ${a.low ? "hint" : ""}">${a.label}</span></button>`;
+    }
+    function routineRow(r, edit = false) {
+      return `<button class="item" data-act="${edit ? "routine" : "record"}" data-val="${r.id}"><span class="time">${r.time}</span>${sym(r.cat)}<span class="grow"><b>${esc(r.title)}</b><small>${duration(r.min)} · ${esc(r.cat)}${r.learned ? " · Adapted" : ""}${
+        r.once
+          ? " · " + fmt(r.once)
+          : edit
+            ? " · " +
+              (r.days.length === 7
+                ? "Daily"
+                : r.days
+                    .split("")
+                    .map((i) => ["Su", "M", "Tu", "W", "Th", "F", "Sa"][i])
+                    .join(" "))
+            : ""
+      }</small></span>${edit ? icon("edit") : icon("plus")}</button>`;
+    }
+    function checklist() {
+      const done = db.complete[day] || [],
+        n = db.chores.filter((c) => done.includes(c)).length;
+      return card(
+        head("Daily care", `<span class="pill">${n} / ${db.chores.length}</span>`) +
+          `<progress max="${db.chores.length || 1}" value="${n}"></progress>` +
+          db.chores
+            .map(
+              (c, i) =>
+                `<button class="item" data-act="check" data-val="${i}" aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c) ? "checked" : ""}">${done.includes(c) ? icon("check", 16) : ""}</span><span class="${done.includes(c) ? "done" : ""}">${esc(c)}</span></button>`,
+            )
+            .join("") +
+          btn("settings", "Customize", "settings"),
+      );
+    }
+    function home() {
+      const logs = ordered(db.logs.filter((x) => x.date === day));
+      const plan = remaining(day);
+      const h = new Date().getHours(),
+        greeting =
+          day === today()
+            ? "Good " +
+              (h < 12 ? "morning" : h < 18 ? "afternoon" : "evening") +
+              (db.name ? ", " + esc(db.name) : "") +
+              "."
+            : fmt(day, { weekday: "long", month: "short", day: "numeric" });
+      const latest = logs.at(-1);
+      const hero = `<section class="hero">${scene}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1>${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : "A little structure for a calmer day."}</p><div class="group">${btn("log", "Log activity", "plus", "primary")}${!db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
+      const note = `<section class="card note"><div class="group">${icon("spark", 23)}<h2>Nova’s insight</h2></div>${latest ? `<p><b>${esc(latest.title)}</b> · ${insight(latest).label}</p><p>${esc(insight(latest).reason)}</p>` : empty(db.matters ? "Your priorities today: " + esc(db.matters) : "Tell me what matters to you. I’ll use your ratings, goals and time to help you spot patterns.")}${btn("settings", "Calibrate", "settings")}</section>`;
+      const welcome =
+        win && !db.configured
+          ? `<div class="card row" style="margin-top:16px;padding:14px 18px"><span class="grow">Run at sign-in or show a floating widget?<small>Both are off. Closing DayCompass keeps it in the tray.</small></span>${btn("settings", "Choose", "settings", "soft")}</div>`
+          : "";
+      return (
+        hero +
+        welcome +
+        `<div id="tools">${btn("timer", "<span>" + (db.running ? displayTime() : "Stopwatch") + "</span>", "timer", db.running ? "running" : "", "", "Stopwatch")}${btn("nav", "Life log", "Exercise", "", "Life")}${btn("nav", "Reminders", "bell", "", "Reminders")}${btn("nav", "Ask Nova", "spark", "", "Nova")}</div><div class="columns"><div class="stack">${card(head("Day log", dateNav(day === today() ? "Today" : fmt(day), 1)) + (logs.map(logRow).join("") || empty("Nothing logged yet. Tap a planned activity below or log your own.")) + gapPrompt(logs))}
+ ${card(head("Planned", btn("nav", "Timetable", "calendar", "plain", "Timetable")) + (plan.map((r) => routineRow(r)).join("") || empty("No more activities planned.")))}</div><div class="stack">${checklist()}${note}</div></div>`
+      );
+    }
+    // Calendar periods use inclusive local dates. Version 0.1 goals are weekly time goals.
+    const goalPeriods = [
+      ["daily", "Daily"],
+      ["weekly", "Weekly"],
+      ["monthly", "Monthly"],
+      ["yearly", "Yearly"],
+      ["custom", "Custom dates"],
+    ];
+    const goalTypes = [
+      ["time", "Time"],
+      ["quantity", "Quantity"],
+      ["count", "Activity count"],
+      ["milestones", "Milestones"],
+    ];
+    const goalWeekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const goalDate = (d) => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && local(asDate(d)) === d;
+    function validGoal(g) {
+      const title = (s, len) => typeof s === "string" && s.trim().length > 0 && s.length <= len;
+      const type = g?.type ?? "time",
+        period = g?.period ?? "weekly";
+      if (
+        !g ||
+        typeof g.id !== "string" ||
+        !/^[a-zA-Z0-9-]{1,60}$/.test(g.id) ||
+        !title(g.title, 80) ||
+        !Number.isInteger(g.min) ||
+        g.min < 1 ||
+        g.min > 1e6 ||
+        !goalTypes.some(([t]) => type === t) ||
+        !goalPeriods.some(([p]) => period === p)
+      )
+        return false;
+      if (period === "custom" && (!goalDate(g.from) || !goalDate(g.to) || g.to < g.from)) return false;
+      if (g.rest != null && (typeof g.rest !== "string" || !/^[0-6]{0,6}$/.test(g.rest))) return false;
+      if (g.reward != null && (typeof g.reward !== "string" || g.reward.length > 100)) return false;
+      if (type === "quantity" || type === "count")
+        return (
+          Number.isFinite(g.target) &&
+          g.target > 0 &&
+          g.target <= 1e9 &&
+          (type === "quantity" ? title(g.unit, 32) : Number.isInteger(g.target))
+        );
+      if (type === "milestones")
+        return (
+          Array.isArray(g.milestones) &&
+          g.milestones.length > 0 &&
+          g.milestones.length <= 50 &&
+          g.milestones.every(
+            (m) => m && title(m.title, 100) && Array.isArray(m.dates) && m.dates.every(goalDate),
+          ) &&
+          new Set(g.milestones.map((m) => m.title)).size === g.milestones.length
+        );
+      return true;
+    }
+    const goalMonday = (d) => shift(d, -((asDate(d).getDay() + 6) % 7));
+    function monthStep(d, n) {
+      const t = asDate(d);
+      t.setMonth(t.getMonth() + n, 1);
+      return local(t);
+    }
+    function goalWindow(g, d) {
+      switch (g.period) {
+        case "daily":
+          return [d, d];
+        case "monthly":
+          return [monthStep(d, 0), shift(monthStep(d, 1), -1)];
+        case "yearly":
+          return [d.slice(0, 4) + "-01-01", d.slice(0, 4) + "-12-31"];
+        case "custom":
+          return [g.from, g.to];
+        default: {
+          const a = goalMonday(d);
+          return [a, shift(a, 6)];
+        }
+      }
+    }
+    function rangeLabel(a, b) {
+      const opts = { month: "short", day: "numeric" };
+      if (a.slice(0, 4) !== b.slice(0, 4) || b.slice(0, 4) !== today().slice(0, 4)) opts.year = "numeric";
+      return a === b ? fmt(a, opts) : fmt(a, opts) + " – " + fmt(b, opts);
+    }
+    function goalStats(g, d) {
+      const [a, b] = goalWindow(g, d),
+        within = (date) => date >= a && date <= b;
+      let value = 0,
+        target = g.min;
+      if (g.type === "milestones") {
+        target = g.milestones.length;
+        value = g.milestones.filter((m) => m.dates.some(within)).length;
+      } else {
+        const logs = db.logs.filter((x) => x.goal === g.id && within(x.date));
+        if (g.type === "quantity") {
+          target = g.target;
+          value = Number(logs.reduce((n, x) => n + (x.quantity || 0), 0).toFixed(6));
+        } else if (g.type === "count") {
+          target = g.target;
+          value = logs.length;
+        } else value = sum(logs);
+      }
+      // Round away floating point noise before truncating fractional percentage points.
+      const percent = Math.floor(Number(((value / target) * 100).toFixed(8)));
+      return {
+        a,
+        b,
+        value,
+        target,
+        pct: value < target ? Math.min(99, percent) : percent,
+        done: value >= target,
+        within,
+      };
+    }
+    function goalAmount(g, n) {
+      if (g.type === "quantity") return n + " " + g.unit;
+      if (g.type === "count") return n + (n === 1 ? " entry" : " entries");
+      if (g.type === "milestones") return n + (n === 1 ? " step" : " steps");
+      return duration(n);
+    }
+    // A streak counts days of participation. Today stays open and scheduled breaks are neutral.
+    function goalStreak(g, d) {
+      const dates = new Set(
+        g.type === "milestones"
+          ? g.milestones.flatMap((m) => m.dates)
+          : db.logs.filter((x) => x.goal === g.id).map((x) => x.date),
+      );
+      const rests = g.rest || "";
+      let n = 0;
+      for (
+        let t = d;
+        t >= "1000-01-01" && (g.period !== "custom" || (t >= g.from && t <= g.to));
+        t = shift(t, -1)
+      ) {
+        if (rests.includes(asDate(t).getDay())) continue;
+        if (dates.has(t)) n++;
+        else if (t !== today()) break;
+      }
+      return n;
+    }
+    function progressCard(ls) {
+      return (
+        db.goals
+          .map((g) => {
+            const { a, b, value, target, pct, done, within } = goalStats(g, day);
+            const period = goalPeriods.find(([k]) => k === (g.period || "weekly"))[1];
+            const streak = db.streaks && day <= today() && within(day) ? goalStreak(g, day) : 0;
+            const steps =
+              g.type === "milestones"
+                ? g.milestones
+                    .map((m, i) => {
+                      const checked = m.dates.some(within);
+                      return `<button type="button" class="goal-step" data-step-id="${esc(g.id)}" data-step-index="${i}" aria-pressed="${checked}" ${!within(day) || day > today() ? "disabled" : ""}><span class="check ${checked ? "checked" : ""}">${checked ? icon("check", 15) : ""}</span><span class="grow ${checked ? "done" : ""}">${esc(m.title)}</span></button>`;
+                    })
+                    .join("")
+                : "";
+            const status = day < a ? "Upcoming" : day > b ? "Ended" : done ? "Complete" : null;
+            const reward =
+              db.rewards && done
+                ? `<div class="goal-earned">${icon("spark", 16)}${esc(g.reward || "Target reached · " + period + " badge")}</div>`
+                : "";
+            return `<article class="goal-block">
+    <button type="button" class="item" data-act="goal" data-val="${esc(g.id)}">
+     <span class="grow"><small>${period} · ${rangeLabel(a, b)}</small><b>${esc(g.title)}</b>
+     <small>${esc(goalAmount(g, value))} of ${esc(goalAmount(g, target))} · ${pct}%${status ? " · " + status : ""}</small>
+     <progress aria-label="${esc(g.title)}" max="${target}" value="${Math.min(value, target)}"></progress>
+     ${streak ? `<small>${streak}-day streak</small>` : ""}</span>${icon("edit", 17)}</button>
+    ${steps}${reward}</article>`;
+          })
+          .join("") || empty("Set a goal, then link your activities or check off milestones here.")
+      );
+    }
+    function goalsPage() {
+      return (
+        head("Goals", btn("goal", "New goal", "plus", "primary")) +
+        `<div class="columns">
+  ${card(head("Progress", dateNav(fmt(day), 1)) + progressCard())}
+  <div class="stack">${card(head("What matters") + empty(esc(db.matters) || "Add priorities to guide your choices.") + btn("settings", "Calibrate", "spark"))}
+  ${card(
+    head("How progress works") +
+      empty(
+        "Link an activity to add its time, quantity or one entry to your goal. Check off milestones on the date you complete them. Each period starts fresh.",
+      ) +
+      empty(
+        db.streaks
+          ? "A streak counts consecutive days you participate. Rest days pause the count."
+          : "Turn on streaks in Settings to count consecutive days you participate.",
+      ) +
+      (db.rewards ? empty("Reach a target to reveal its reward or badge.") : "") +
+      btn("nav", "Review week", "week", "plain", "Week"),
+  )}</div></div>`
+      );
+    }
+    function goalEditor(g) {
+      const type = g?.type || "time",
+        period = g?.period || "weekly";
+      const steps = g?.type === "milestones" ? g.milestones : [];
+      const section = (key, content) =>
+        `<fieldset class="goal-fields" data-goal-field="${key}">${content}</fieldset>`;
+      const rest = goalWeekdays
+        .map((name, i) => check("rest", (i + 1) % 7, name, g?.rest?.includes((i + 1) % 7)))
+        .join("");
+      dialog(
+        g ? "Edit goal" : "New goal",
+        titleField("Goal", g?.title) +
+          two(select("Period", "period", period, goalPeriods), select("Measure", "type", type, goalTypes)) +
+          section(
+            "custom",
+            two(
+              input("Start date", "from", period === "custom" ? g.from : day, "date"),
+              input("End date", "to", period === "custom" ? g.to : shift(day, 29), "date"),
+            ),
+          ) +
+          section("time", minuteField(type === "time" ? g?.min || 150 : 150, 1e6)) +
+          section(
+            "quantity count",
+            input(
+              "Target",
+              "target",
+              ["quantity", "count"].includes(type) ? g.target : 1,
+              "number",
+              'required min="0.000001" max="1000000000" step="any"',
+            ),
+          ) +
+          section(
+            "quantity",
+            input(
+              "Unit",
+              "unit",
+              type === "quantity" ? g.unit : "",
+              "text",
+              'required maxlength="32" placeholder="Pages, kilometres, pieces…"',
+            ),
+          ) +
+          section(
+            "milestones",
+            `<label>Milestones, one per line<textarea name="steps" rows="4" required placeholder="Choose a topic&#10;Draft the outline&#10;Write the first chapter">${esc(steps.map((m) => m.title).join("\n"))}</textarea></label><small>Keep labels unchanged to preserve their completion history.</small>`,
+          ) +
+          '<small id="goal-help"></small>' +
+          `<details><summary>Rest days</summary><div class="fields"><small>Rest days pause a streak. Any activities still count toward your target.</small><div class="two">${rest}</div></div></details>` +
+          (db.rewards
+            ? input(
+                "Reward (optional)",
+                "reward",
+                g?.reward,
+                "text",
+                'maxlength="100" placeholder="A favourite film or a picnic"',
+              )
+            : ""),
+        (f) => {
+          const v = {
+            id: g?.id || id(),
+            title: f.get("title").trim(),
+            period: f.get("period"),
+            type: f.get("type"),
+            min: +f.get("min") || 1,
+            rest: f.getAll("rest").join(""),
+            reward: (f.get("reward") ?? g?.reward ?? "").trim(),
+          };
+          if (v.rest.length === 7) return error("Leave at least one active day.");
+          if (v.period === "custom") {
+            v.from = f.get("from");
+            v.to = f.get("to");
+            if (v.to < v.from) return error("End date must be on or after the start date.");
+          }
+          if (f.has("target")) v.target = +f.get("target");
+          if (v.type === "quantity") v.unit = f.get("unit").trim();
+          if (v.type === "milestones") {
+            const labels = f
+              .get("steps")
+              .split(/\r?\n/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+            if (
+              labels.length < 1 ||
+              labels.length > 50 ||
+              new Set(labels).size !== labels.length ||
+              labels.some((s) => s.length > 100)
+            )
+              return error("Enter 1 to 50 distinct steps, each up to 100 characters.");
+            v.milestones = labels.map(
+              (title) => steps.find((m) => m.title === title) || { title, dates: [] },
+            );
+          }
+          if (!validGoal(v)) return error("Check the goal name, target, dates and unit.");
+          if (g) db.goals[db.goals.indexOf(g)] = v;
+          else db.goals.push(v);
+          save();
+        },
+        "Save goal",
+        g &&
+          (() => {
+            db.goals = db.goals.filter((x) => x !== g);
+            for (const x of [...db.logs, ...db.plan]) if (x.goal === g.id) x.goal = "";
+          }),
+      );
+      function updateGoalFields() {
+        const t = form.elements.type.value,
+          p = form.elements.period.value;
+        for (const group of form.querySelectorAll("[data-goal-field]")) {
+          group.hidden = group.disabled = !(
+            group.dataset.goalField.split(" ").includes(t) ||
+            (p === "custom" && group.dataset.goalField === "custom")
+          );
+        }
+        form.elements.target.step = t === "count" ? "1" : "any";
+        form.elements.target.min = t === "count" ? "1" : "0.000001";
+        $("#goal-help").textContent = {
+          time: "Linked activities contribute their duration.",
+          quantity: "Enter a quantity on each linked activity.",
+          count: "Each linked activity counts once.",
+          milestones: "Check off steps in Goals as you complete them.",
+        }[t];
+      }
+      form.elements.type.onchange = form.elements.period.onchange = updateGoalFields;
+      updateGoalFields();
+    }
+
+    // Compare the same weekdays in a partial week. The review stays local and follows log edits.
+    function weeklySummary(d = today()) {
+      const a = goalMonday(d),
+        last = shift(a, 6),
+        end = last > today() ? today() : last;
+      if (a > today()) return "This week is ahead. Choose a routine to make time for a priority.";
+      const ls = db.logs.filter((x) => x.date >= a && x.date <= end);
+      if (!ls.length)
+        return "No entries for " + rangeLabel(a, end) + ". Start with one activity and rate how it felt.";
+      const prev = sum(db.logs.filter((x) => x.date >= shift(a, -7) && x.date <= shift(end, -7)));
+      const delta = sum(ls) - prev,
+        days = new Set(ls.map((x) => x.date)).size;
+      const lines = [
+        rangeLabel(a, end) +
+          " · " +
+          duration(sum(ls)) +
+          " logged on " +
+          days +
+          (days === 1 ? " day." : " days.") +
+          (prev
+            ? " " +
+              (delta ? duration(Math.abs(delta)) + (delta < 0 ? " less" : " more") : "The same time") +
+              " compared with the same days last week."
+            : ""),
+      ];
+      const rated = ls.filter((x) => x.rating >= 4).sort((x, y) => y.rating - x.rating || y.min - x.min)[0];
+      if (rated)
+        lines.push(
+          "You rated “" +
+            rated.title +
+            "” " +
+            rated.rating +
+            "/5. Try another session around " +
+            rated.time +
+            ".",
+        );
+      const drain = ls.filter((x) => x.rating <= 2 && insight(x).low).sort((x, y) => y.min - x.min)[0];
+      if (drain)
+        lines.push(
+          "“" +
+            drain.title +
+            "” took " +
+            duration(drain.min) +
+            " and felt low-value. Try setting a stopping point after " +
+            duration(Math.max(1, Math.floor(drain.min * 0.75))) +
+            ".",
+        );
+      const weekly = db.goals
+        .filter((g) => (g.period || "weekly") === "weekly")
+        .map((g) => ({ g, ...goalStats(g, d) }));
+      if (weekly.length) {
+        const reached = weekly.filter((s) => s.done).length;
+        lines.push(reached + " of " + weekly.length + " weekly targets reached.");
+        const open = weekly.filter((s) => !s.done).sort((x, y) => y.pct - x.pct)[0];
+        if (open) {
+          const { g, value, target, within } = open,
+            remaining = Number((target - value).toFixed(6));
+          const next =
+            g.type === "milestones"
+              ? "start “" + g.milestones.find((m) => !m.dates.some(within)).title + "”"
+              : g.type === "count"
+                ? "plan one more activity"
+                : g.type === "quantity"
+                  ? "aim for " + goalAmount(g, Math.min(remaining, Math.ceil(remaining / 2)))
+                  : "set aside " + duration(Math.min(20, remaining));
+          lines.push(
+            "For “" + g.title + "”, " + next + (last < today() ? " next week." : " in your next session."),
+          );
+        }
+      } else if (!rated && !drain)
+        lines.push("Pick one activity to repeat and set a small weekly target for it.");
+      return lines.join("\n");
+    }
+    function weekHeatmap(last) {
+      const first = shift(last, -83),
+        totals = new Map();
+      for (const x of db.logs)
+        if (x.date >= first && x.date <= last) totals.set(x.date, (totals.get(x.date) || 0) + x.min);
+      const cells = Array.from({ length: 84 }, (_, i) => {
+        const d = shift(first, i),
+          n = totals.get(d) || 0,
+          label = fmt(d, { weekday: "long", month: "short", day: "numeric" }) + " · " + duration(n);
+        const level = n >= 180 ? 4 : n >= 60 ? 3 : n >= 30 ? 2 : n ? 1 : 0;
+        return `<button class="heat-${level}" data-act="jump" data-val="${d}" aria-label="${label}" title="${label}" ${d > today() ? "disabled" : ""}></button>`;
+      }).join("");
+      return card(
+        head("Activity heatmap") +
+          `<small>12 weeks · ${rangeLabel(first, last)}</small><div class="goal-heat">
+  ${goalWeekdays.map((s, i) => "<span>" + (i % 2 ? "" : s.slice(0, 3)) + "</span>").join("")}${cells}</div>
+  <div class="heat-key muted"><span>0m</span>${[0, 1, 2, 3, 4].map((n) => '<i class="heat-' + n + '"></i>').join("")}<span>3h+</span></div>`,
+      );
+    }
+    function week() {
+      const ls = ordered(weekLogs()),
+        days = Array.from({ length: 7 }, (_, i) => shift(start(), i));
+      const values = days.map((d) => sum(ls.filter((x) => x.date === d))),
+        max = Math.max(1, ...values);
+      const chart = `<div class="chart goal-chart">${days.map((d, i) => `<button data-act="jump" data-val="${d}" aria-label="${fmt(d)}, ${duration(values[i])}">${duration(values[i])}<div class="bar"><div style="height:${(values[i] * 100) / max}%"></div></div>${fmt(d, { weekday: "short" })}</button>`).join("")}</div>`;
+      const groups = [...new Set(ls.map((x) => x.cat))]
+        .map((c) => [c, sum(ls.filter((x) => x.cat === c))])
+        .sort((x, y) => y[1] - x[1]);
+      const coverage = groups
+        .map(
+          ([c, n]) =>
+            `<div class="item">${sym(c)}<span class="grow">${esc(c)}<progress aria-label="${esc(c)}" max="${sum(ls)}" value="${n}"></progress></span>${duration(n)}</div>`,
+        )
+        .join("");
+      const entries = days
+        .map((d) => {
+          const rows = ls.filter((x) => x.date === d);
+          return rows.length
+            ? `<h3>${fmt(d, { weekday: "long", day: "numeric", month: "short" })}</h3>` +
+                rows.map(logRow).join("")
+            : "";
+        })
+        .join("");
+      return `<div class="week-heading">${head("Week", dateNav(rangeLabel(days[0], days[6]), 7))}</div>
+ <div class="columns"><div class="stack">
+ ${card(head(duration(sum(ls)) + " logged") + chart)}
+ <section class="card note goal-review">${head("Weekly review", icon("spark", 22))}${weeklySummary(day)
+   .split("\n")
+   .map((s) => "<p>" + esc(s) + "</p>")
+   .join("")}</section>
+ ${card(head("Activities") + (entries || empty("Select a day above to add activities.")))}
+ </div><div class="stack">
+ ${card(head("Goals", btn("goal", "Add", "plus")) + progressCard(ls))}
+ ${card(head("Time by category") + coverage + empty("Daily care tasks checked · " + days.reduce((n, d) => n + (db.complete[d] || []).length, 0)))}
+ ${weekHeatmap(days[6])}</div></div>`;
+    }
+
+    let calendarMode = "monthly";
+    function calendarPage() {
+      const [a, b] = goalWindow({ period: calendarMode }, day);
+      const daily = calendarMode === "daily",
+        monthly = calendarMode === "monthly";
+      const days = Array.from({ length: monthly ? asDate(b).getDate() : daily ? 1 : 7 }, (_, i) =>
+        shift(a, i),
+      );
+      const ls = ordered(db.logs.filter((x) => x.date >= a && x.date <= b));
+      const selected = ls.filter((x) => x.date === day);
+      const plan = remaining(day);
+      const label = monthly ? fmt(a, { month: "long", year: "numeric" }) : rangeLabel(a, b);
+      const nav = `<div class="row cal-nav"><button class="icon" data-cal-move="-1" aria-label="Previous">${icon("left")}</button><b>${label}</b><button class="icon" data-cal-move="1" aria-label="Next">${icon("right")}</button></div>`;
+      const mode = `<div class="cal-switch">${goalPeriods
+        .slice(0, 3)
+        .map(
+          ([key, name]) =>
+            `<button data-cal-mode="${key}" aria-pressed="${key === calendarMode}">${name}</button>`,
+        )
+        .join("")}</div>`;
+      const overview = daily
+        ? ""
+        : `<div class="cal-grid">${goalWeekdays.map((w) => "<small>" + w.slice(0, 3) + "</small>").join("")}
+  ${days
+    .map((d, i) => {
+      const n = sum(ls.filter((x) => x.date === d));
+      return `<button data-cal-date="${d}" style="grid-column:${((asDate(d).getDay() + 6) % 7) + 1}" aria-pressed="${d === day}" aria-label="${fmt(d)}, ${duration(n)} logged" ${d === today() ? 'aria-current="date"' : ""}>${asDate(d).getDate()}<small>${n ? duration(n) : "·"}</small></button>`;
+    })
+    .join("")}</div>`;
+      const logTitle = fmt(day, { weekday: "short", month: "short", day: "numeric" });
+      const log = card(
+        head(logTitle, day <= today() ? btn("log", "Log", "plus", "soft") : "") +
+          (selected.map(logRow).join("") || empty(day > today() ? "Upcoming day." : "No activities logged.")),
+      );
+      return (
+        head("Calendar", `<button class="soft" data-cal-date="${today()}">Go to today</button>`) +
+        `
+  <div class="columns"><div class="stack">
+  ${card(mode + nav + overview + `<div class="row cal-total"><b>${duration(sum(ls))} logged</b><small>${ls.length} ${ls.length === 1 ? "entry" : "entries"}</small></div>`)}
+  ${log}</div><div class="stack">
+  ${card(head("Planned", btn("nav", "Timetable", "calendar", "plain", "Timetable")) + `<small>${logTitle}</small>` + (plan.map((r) => routineRow(r)).join("") || empty("No more activities planned.")))}
+  ${card(head("Goals", btn("nav", "View goals", "goal", "plain", "Goals")) + progressCard())}</div></div>`
+      );
+    }
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-step-id],[data-cal-move],[data-cal-mode],[data-cal-date]");
+      if (!b) return;
+      const { stepId, stepIndex, calMove, calMode, calDate } = b.dataset;
+      if (stepId) {
+        const g = db.goals.find((x) => x.id === stepId),
+          m = g?.milestones?.[+stepIndex];
+        if (!m || day > today()) return;
+        const { within } = goalStats(g, day);
+        if (!within(day)) return;
+        if (m.dates.some(within)) m.dates = m.dates.filter((d) => !within(d));
+        else m.dates.push(day);
+        save();
+        return;
+      }
+      if (calMode) calendarMode = calMode;
+      if (calDate) day = calDate;
+      if (calMove) {
+        if (calendarMode === "monthly") {
+          const a = monthStep(day, +calMove),
+            b = shift(monthStep(a, 1), -1);
+          day = shift(a, Math.min(asDate(day).getDate(), asDate(b).getDate()) - 1);
+        } else day = shift(day, +calMove * (calendarMode === "daily" ? 1 : 7));
+      }
+      draw();
+    });
+
+    function draw() {
+      if (locked) return;
+      applyTheme();
+      $("nav").innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
+        .map((n, i) =>
+          btn(
+            "nav",
+            n,
+            ["today", "list", "calendar", "week", "goal", "spark"][i],
+            n === view ? "active" : "",
+            n,
+          ),
+        )
+        .join("");
+      $("#actions").innerHTML =
+        '<div id="collapse">' +
+        btn("collapse", "", db.narrow ? "right" : "left", "icon", "", "Toggle sidebar") +
+        "</div>" +
+        btn("settings", "", "settings", "icon", "", "Settings") +
+        btn("log", "", "plus", "primary", "", "Add activity") +
+        (hasPin() ? btn("lock", "Lock", "", "plain") : "");
+      main.innerHTML =
+        view === "Today"
+          ? home()
+          : view === "Week"
+            ? week()
+            : view === "Goals"
+              ? goalsPage()
+              : view === "Calendar"
+                ? calendarPage()
+                : view === "Life"
+                  ? healthPage()
+                  : view === "Nova"
+                    ? novaPage()
+                    : view === "Reminders"
+                      ? reminders()
+                      : head("Timetable", btn("routine", "Add routine", "plus", "primary")) +
+                        `<div class="columns">${card(
+                          head("Your routines") +
+                            db.plan
+                              .filter((r) => db.enabled.includes(r.cat))
+                              .map(learned)
+                              .sort((a, b) => a.time.localeCompare(b.time))
+                              .map((r) => routineRow(r, true))
+                              .join(""),
+                        )}${card(head("Your rhythm") + empty("Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.") + btn("settings", "Tracking options", "settings"))}</div>`;
+    }
+
+    function dialog(title, content, submit, label = "Save", remove) {
+      form.innerHTML =
+        head(title, btn("close", "", "close", "icon", "", "Close")) +
+        content +
+        '<div role="alert" class="danger"></div><div class="row">' +
+        (remove ? btn("delete", "Delete", "", "danger") : "<span></span>") +
+        '<button class="primary">' +
+        label +
+        "</button></div>";
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        submit(new FormData(form));
+      };
+      if (remove)
+        $("[data-act=delete]").onclick = (e) => {
+          if (e.currentTarget.textContent === "Confirm delete") {
+            remove();
+            save();
+          } else {
+            e.currentTarget.textContent = "Confirm delete";
+            e.currentTarget.setAttribute("aria-label", "Confirm delete");
+          }
+        };
+      if (!modal.open) modal.showModal();
+      modal.scrollTop = 0;
+    }
+    function error(msg) {
+      const el = $("[role=alert]");
+      el.textContent = msg;
+      el.scrollIntoView({ block: "nearest" });
+    }
+    const input = (title, n, v, type = "text", opts = "required") =>
+      `<label>${title}<input type="${type}" name="${n}" value="${esc(v)}" ${opts}></label>`;
+    const select = (title, n, v, options) =>
+      `<label>${title}<select name="${n}">${options.map(([val, name]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></label>`;
+    const check = (name, v, label, on) =>
+      `<label class="group"><input type="checkbox" name="${name}" value="${esc(v)}" ${on ? "checked" : ""}>${esc(label)}</label>`;
+    const two = (a, b) => `<div class="two">${a}${b}</div>`;
+    const titleField = (label, v) =>
+      input(label, "title", v, "text", 'required maxlength="80" pattern=".*\\S.*"');
+    const minuteField = (n, max = 1440) =>
+      input("Minutes", "min", n, "number", `required min="1" max="${max}"`);
+
+    const palettes = {
+      Meadow: ["#f6f7f2", "#ffffff", "#19634f", "#e6f3e9"],
+      Fjord: ["#eff5fa", "#ffffff", "#245f92", "#dcecfb"],
+      Iris: ["#f5f2fb", "#ffffff", "#6e4c98", "#ece4fb"],
+      Apricot: ["#fff5ed", "#fffbf8", "#a3462b", "#f9e4d3"],
+      Rose: ["#fff2f6", "#fffafb", "#993354", "#fae3ed"],
+      Sand: ["#f9f4e8", "#fffdf6", "#755529", "#f4eacb"],
+      Slate: ["#eaeef2", "#fafcff", "#3d5066", "#dce5ef"],
+      Pine: ["#0f211d", "#182f29", "#28795c", "#24473e", true],
+      Midnight: ["#101725", "#1b2539", "#3566ac", "#223855", true],
+      Plum: ["#20182a", "#30243f", "#8154ae", "#433458", true],
+      Graphite: ["#141517", "#24262a", "#596273", "#32353a", true],
+      Ink: ["#000000", "#101010", "#346956", "#1e312c", true],
+    };
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", applyTheme);
+    function applyTheme() {
+      const [paper, surface, primary, mint, dark] =
+        palettes[Object.hasOwn(palettes, db.theme) ? db.theme : media.matches ? "Midnight" : "Meadow"];
+      const c = typeof db.color === "string" && /^#[a-f0-9]{6}$/i.test(db.color) ? db.color : primary;
+      const accent = [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16));
+      const luminance = accent.reduce((total, n, i) => total + n * [0.299, 0.587, 0.114][i], 0);
+      const variables = {
+        paper,
+        surface,
+        mint,
+        accent: c,
+        buttonText: luminance > 155 ? "#132321" : "#fff",
+        green: dark ? "#b4e8d5" : primary,
+        ink: dark ? "#f2f6f8" : "#1c3334",
+        line: dark ? "#ffffff21" : "#203a381a",
+        dim: dark ? "#bdcbd3" : "#5c6d70",
+      };
+      for (const [k, v] of Object.entries(variables)) document.documentElement.style.setProperty("--" + k, v);
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      document.body.dataset.motion = db.motion || "subtle";
+      document.body.classList.toggle("narrow", !!db.narrow);
+    }
+    const pairs = (arr) => arr.map((c) => [c, c]);
+    const details = (name, html) =>
+      `<details><summary>${name}</summary><div class="fields">${html}</div></details>`;
+    const religions = {
+      Hindu: [
+        ["Morning puja", "07:00"],
+        ["Evening prayer", "18:00"],
+      ],
+      Muslim: [
+        ["Fajr", "05:00"],
+        ["Dhuhr", "12:30"],
+        ["Asr", "16:00"],
+        ["Maghrib", "18:30"],
+        ["Isha", "20:00"],
+      ],
+      Christian: [
+        ["Morning prayer", "07:00"],
+        ["Evening prayer", "20:00"],
+      ],
+      Jewish: [
+        ["Shacharit", "07:00"],
+        ["Mincha", "15:00"],
+        ["Maariv", "20:00"],
+      ],
+      Other: [["Personal reflection", "07:00"]],
+    };
+    function faithOptions() {
+      const faith = form.elements.faith.value;
+      const options = Object.hasOwn(religions, faith) ? religions[faith] : [];
+      $("#prayers").innerHTML = options.length
+        ? "<small>Choose your own local times. Examples are editable and do not calculate religious observances. Saving replaces previous prayer presets.</small>" +
+          options
+            .map(([title, time], i) => {
+              const old = db.plan.find((r) => r.prayer === faith + i);
+              return input(title, "prayer" + i, old?.time || time, "time");
+            })
+            .join("")
+        : "";
+    }
+    function optionFields() {
+      return (
+        details(
+          "Appearance & motion",
+          select("Theme", "theme", db.theme, pairs(["System", ...Object.keys(palettes)])) +
+            two(
+              check("tint", "yes", "Custom accent", !!db.color),
+              input("Accent color", "color", db.color || "#19634f", "color"),
+            ) +
+            select("Motion", "motion", db.motion, [
+              ["subtle", "Subtle"],
+              ["full", "Expressive"],
+              ["off", "None"],
+            ]),
+        ) +
+        details(
+          "Schedule & reminders",
+          check("remind", "yes", "Send routine reminders", db.remind) +
+            check("sound", "yes", "Allow sound", db.sound) +
+            two(
+              input("Quiet from", "quietFrom", db.quietFrom || "22:00", "time"),
+              input("Until", "quietTo", db.quietTo || "07:00", "time"),
+            ) +
+            select("If a task is missed", "missed", db.missed, [
+              ["suggest", "Offer a new time"],
+              ["mark", "Mark missed"],
+              ["auto", "Move once to the next free slot"],
+            ]) +
+            check("gaps", "yes", "Ask about gaps over 30 minutes", db.gaps !== false) +
+            check("streaks", "yes", "Show goal streaks", db.streaks) +
+            check("rewards", "yes", "Show rewards", db.rewards) +
+            "<small>Equal quiet times disable quiet hours. Schedule changes are evaluated when the app runs.</small>",
+        ) +
+        details(
+          "Nova & voice",
+          select("Personality", "tone", db.tone, pairs(["Friendly", "Direct", "Gentle"])) +
+            check("voice", "yes", "Speak replies with a local voice", db.voice) +
+            "<small>Use Listen in Nova to start a voice request. Only local recognition is allowed. No always-on microphone.</small>",
+        ) +
+        (win
+          ? details(
+              "Windows & tray",
+              check("startup", "yes", "Start with Windows", preferences.startup) +
+                check("widget", "yes", "Show floating widget", preferences.widget) +
+                input(
+                  "Quick log · Ctrl + Alt + letter",
+                  "hotkey",
+                  preferences.hotkey || "",
+                  "text",
+                  'pattern="[a-zA-Z]" maxlength="1" placeholder="Leave blank to disable"',
+                ) +
+                check("usage", "yes", "Measure foreground app time locally", preferences.usage) +
+                "<small>When enabled, only app names and today’s minutes are counted. Turn off to clear. Close to tray and use Exit to quit.</small>",
+            )
+          : "") +
+        (android
+          ? details(
+              "Android activity",
+              check("androidUsage", "yes", "Show today’s app time on this device", db.androidUsage) +
+                btn("access", "Manage usage permission", "", "soft"),
+            )
+          : "") +
+        details(
+          "Prayer & reflection",
+          select("Optional tradition", "faith", db.faith, [
+            ["", "None / prefer not to say"],
+            ...pairs(Object.keys(religions)),
+          ]) +
+            '<div class="fields" id="prayers"></div><small>Presets use the Reflection category. Your choice stays on this device and in your own backups.</small>',
+        ) +
+        details(
+          "Profiles & privacy",
+          `<p>Current profile · ${esc(profiles()[profile])}</p>` +
+            btn("profiles", "Manage profiles", "", "soft") +
+            btn("pin", hasPin() ? "Change lock" : "Set profile PIN", "", "soft") +
+            (hasPin() ? btn("lock", "Lock now") : ""),
+        ) +
+        details(
+          "Tracking categories",
+          `<div class="two">${categories.map((c) => check("enabled", c, c, db.enabled.includes(c))).join("")}</div>` +
+            "<small>Separate custom categories with commas. Removing a category preserves its old logs.</small>" +
+            input("Custom categories", "custom", (db.custom || []).join(", "), "text", 'maxlength="400"'),
+        ) +
+        details("Daily care", basics.map((c) => check("chores", c, c, db.chores.includes(c))).join("")) +
+        details(
+          "Backup & restore",
+          "<small>Transfer a single file to another device. Backups include your private notes and attachments in plain text. Protect them. Import replaces the current profile’s data.</small>" +
+            select("Format", "format", "daycompass", [
+              ["daycompass", "DayCompass file (.daycompass)"],
+              ["json", "JSON (.json)"],
+            ]) +
+            btn("export", "Export backup", "", "soft") +
+            btn("recover", "Export previous day’s snapshot") +
+            '<label>Choose backup<input type="file" id="backup" accept=".daycompass,.json,application/json,application/octet-stream"></label>' +
+            btn("restore", "Replace data from backup", "", "danger"),
+        )
+      );
+    }
+    function normalizeCustom(s) {
+      return [
+        ...new Set(
+          s
+            .split(",")
+            .map((c) => c.trim())
+            .filter((c) => c && !presets.includes(c)),
+        ),
+      ];
+    }
+    function saveOptions(f) {
+      const custom = normalizeCustom(f.get("custom"));
+      const all = [...presets, ...custom];
+      const enabled = [
+        ...f.getAll("enabled").filter((c) => all.includes(c)),
+        ...custom.filter((c) => !categories.includes(c)),
+      ];
+      if (!enabled.length) {
+        error("Select a category in Tracking categories.");
+        return false;
+      }
+      categories = all;
+      Object.assign(db, { enabled, custom, color: f.has("tint") ? f.get("color") : "", configured: true });
+      for (const k of ["tone", "theme", "motion", "missed", "quietFrom", "quietTo"]) db[k] = f.get(k);
+      for (const k of ["remind", "sound", "gaps", "voice", "streaks", "rewards", "androidUsage"])
+        db[k] = f.has(k);
+      if (!db.voice) stopVoice();
+      const faith = f.get("faith");
+      if (db.faith !== faith) db.plan = db.plan.filter((r) => !r.prayer);
+      if (faith) {
+        if (!enabled.includes("Reflection") && faith !== db.faith) enabled.push("Reflection");
+        religions[faith].forEach(([title], i) => {
+          const r = db.plan.find((x) => x.prayer === faith + i),
+            time = f.get("prayer" + i);
+          if (r) r.time = time;
+          else if (db.faith !== faith)
+            db.plan.push({
+              id: id(),
+              prayer: faith + i,
+              cat: "Reflection",
+              title,
+              time,
+              min: 10,
+              days: "1234560",
+              adapt: false,
+            });
+        });
+      }
+      db.faith = faith;
+      return true;
+    }
+    function updateDevice(f) {
+      if (win) {
+        preferences = {
+          startup: f.has("startup"),
+          widget: f.has("widget"),
+          hotkey: f.get("hotkey").toUpperCase(),
+          usage: f.has("usage"),
+        };
+        if (!preferences.usage) usage = {};
+        post({ type: "settings", ...preferences });
+      }
+      if (android && db.remind && !android.notificationsEnabled()) android.requestNotifications();
+    }
+
+    const nowTime = () => clock(new Date().getHours() * 60 + new Date().getMinutes());
+    const when = (date, time) => new Date(date + "T" + time + ":00").getTime();
+    const instance = (r, date) => r.id + "@" + date;
+    function scheduled(date) {
+      const out = [];
+      for (const r of db.plan) {
+        if (!db.enabled.includes(r.cat)) continue;
+        const change = db.moves?.[instance(r, date)];
+        if (change === "skip" || (r.once ? r.once !== date : !r.days.includes(asDate(date).getDay())))
+          continue;
+        const item = learned(r);
+        out.push(change ? { ...item, time: change, moved: true } : item);
+      }
+      return out.sort((a, b) => a.time.localeCompare(b.time));
+    }
+    function remaining(date) {
+      const entries = db.logs.filter((x) => x.date === date);
+      return scheduled(date).filter((r) => !entries.some((x) => matches(x, r)));
+    }
+    function isQuiet(time) {
+      const a = db.quietFrom || "22:00",
+        b = db.quietTo || "07:00";
+      return a > b ? time >= a || time < b : time >= a && time < b;
+    }
+    function schedulePhone() {
+      if (!android) return;
+      const list = [];
+      if (db.remind && android.notificationsEnabled()) {
+        for (let i = 0; i < 7; i++) {
+          const date = shift(today(), i);
+          for (const r of remaining(date)) {
+            const at = when(date, r.time);
+            if (at > Date.now() && !isQuiet(r.time))
+              list.push({
+                id: instance(r, date),
+                at,
+                title: hasPin() ? "Planned activity" : r.title,
+                sound: !!db.sound,
+              });
+          }
+        }
+      }
+      android.schedule(JSON.stringify(list.slice(0, 64)));
+    }
+    function nextSlot(date, min, from, ignore) {
+      let t = from;
+      const items = [
+        ...scheduled(date).filter((x) => x.id !== ignore),
+        ...db.logs.filter((x) => x.date === date),
+      ].sort((a, b) => a.time.localeCompare(b.time));
+      for (const x of items) {
+        const a = minutes(x.time);
+        if (t + min <= a) break;
+        t = Math.max(t, a + x.min);
+      }
+      return t + min <= 1440 ? clock(t) : null;
+    }
+    function setMove(k, value) {
+      db.moves ??= {};
+      db.moves[k] = value;
+    }
+    function reminders() {
+      const ls = remaining(today());
+      return (
+        head("Reminders", btn("settings", "Options", "settings")) +
+        `<div class="columns"><div class="stack">${card(
+          head("Today") +
+            (!ls.length
+              ? empty("All caught up.")
+              : ls
+                  .map((r) => {
+                    const k = instance(r, today()),
+                      missed = minutes(nowTime()) >= minutes(r.time) + r.min;
+                    return `<div class="fields" style="margin:16px 0">${routineRow(r)}<div class="flex">${missed ? '<span class="pill hint">Missed</span>' : ""}${btn("done", "Done", "check", "soft compact", k)}${btn("snooze", "Snooze 10m", "", "plain compact", k)}${btn("skip", "Skip", "", "plain compact", k)}${btn("reschedule", missed && db.missed === "suggest" ? "Try another time" : "Reschedule", "", "plain compact", k)}</div></div>`;
+                  })
+                  .join("")),
+        )}</div>${card(head("Delivery") + empty(db.remind ? "Quiet hours · " + db.quietFrom + " – " + db.quietTo : "Notifications are off. Enable them in settings.") + empty("Android schedules up to 64 reminders for the next seven days. Windows reminders run while DayCompass is open or in the tray."))}</div>`
+      );
+    }
+    function reminderAction(action, k) {
+      const [rid, date] = String(k).split("@");
+      if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
+      const r = remaining(date).find((x) => x.id === rid);
+      if (!r) return;
+      if (action === "done") {
+        day = date;
+        editor("record", r);
+        return;
+      }
+      if (action === "reschedule") {
+        const t = nextSlot(date, r.min, minutes(nowTime()) + 10, r.id) || r.time;
+        dialog(
+          "Reschedule",
+          empty(esc(r.title) + " · " + fmt(date)) + input("New time", "time", t, "time"),
+          (f) => {
+            setMove(k, f.get("time"));
+            save();
+          },
+        );
+        return;
+      }
+      if (action === "snooze" && (minutes(nowTime()) >= 1430 || date !== today())) {
+        toast("Choose another time tomorrow.");
+        return;
+      }
+      setMove(k, action === "skip" ? "skip" : clock(minutes(nowTime()) + 10));
+      save();
+    }
+    let lastTick = "";
+    function tick() {
+      const date = today(),
+        t = nowTime(),
+        stamp = date + t;
+      if (lastTick === stamp) return;
+      if (lastTick && lastTick.slice(0, 10) !== date) {
+        if (day === lastTick.slice(0, 10)) day = date;
+        schedulePhone();
+        if (!locked && !modal.open) draw();
+      }
+      lastTick = stamp;
+      if (!db.remind && db.missed !== "auto") return;
+      let changed = false;
+      for (const r of remaining(date)) {
+        const k = instance(r, date);
+        if (r.time === t && db.remind && !isQuiet(t)) {
+          const title = hasPin() ? "Planned activity" : r.title;
+          if (win)
+            post({ type: "notify", title, body: "Open DayCompass to log or reschedule.", sound: !!db.sound });
+          else if (!android && !locked) toast(title + " · " + r.time);
+        }
+        if (db.missed === "auto" && !r.moved && minutes(t) >= minutes(r.time) + r.min) {
+          const next = nextSlot(date, r.min, minutes(t) + 15, r.id);
+          if (next && !isQuiet(next)) {
+            setMove(k, next);
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        persist();
+        schedulePhone();
+        if (!locked && !modal.open) draw();
+      }
+    }
+    function gapPrompt(entries) {
+      if (db.gaps === false || entries.length < 2) return "";
+      let end = 0;
+      for (const x of entries) {
+        const a = minutes(x.time);
+        if (end && a - end > 30)
+          return btn(
+            "gap",
+            "What happened between " + clock(end) + " and " + x.time + "?",
+            "Other",
+            "plain",
+            clock(end) + "|" + (a - end),
+          );
+        end = Math.max(end, a + x.min);
+      }
+      return "";
+    }
+    function elapsed() {
+      return Math.max(0, Math.floor((Date.now() - db.running.start) / 1000));
+    }
+    function displayTime() {
+      const sec = elapsed();
+      return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(pad).join(":");
+    }
+    function stopwatch() {
+      if (db.running) {
+        dialog(
+          "Stopwatch",
+          empty(esc(db.running.title)) +
+            `<strong id="clock">${displayTime()}</strong>` +
+            btn("discard", "Discard timer", "", "danger"),
+          () => {
+            const start = new Date(db.running.start);
+            day = local(start);
+            editor("stop", {
+              title: db.running.title,
+              cat: db.running.cat,
+              time: clock(start.getHours() * 60 + start.getMinutes()),
+              min: Math.min(1440, Math.max(1, Math.round(elapsed() / 60))),
+            });
+          },
+          "Stop & log",
+        );
+      } else
+        dialog(
+          "Stopwatch",
+          titleField("Activity", "") + select("Category", "cat", db.enabled[0], pairs(db.enabled)),
+          (f) => {
+            db.running = { title: f.get("title").trim(), cat: f.get("cat"), start: Date.now() };
+            save();
+          },
+          "Start timer",
+        );
+    }
+    function healthPage() {
+      const logs = db.logs.filter((x) => x.date === day);
+      return (
+        head("Life log", dateNav(fmt(day), 1)) +
+        empty("Pick a tracker to record a check-in. Manage trackers in Settings.") +
+        `<div class="stack" style="margin-top:18px"><div class="meters">${Object.keys(wellness)
+          .filter((c) => db.enabled.includes(c))
+          .map((c) => {
+            const ls = ordered(logs.filter((x) => x.cat === c)),
+              unit = wellness[c][0];
+            const value =
+              unit === "minutes"
+                ? duration(sum(ls))
+                : unit === "hours"
+                  ? (sum(ls) / 60).toFixed(1) + " h"
+                  : unit === "1–5"
+                    ? (ls.at(-1)?.quantity || "–") + "/5"
+                    : ls.reduce((a, x) => a + (+x.quantity || 1), 0) + " " + unit;
+            return `<button data-act="health" data-val="${c}">${sym(c)}${c}<small>${esc(value)}</small></button>`;
+          })
+          .join(
+            "",
+          )}</div>${card(head("Entries") + (ordered(logs).map(logRow).join("") || empty("No activities yet.")))}${usageCard()}</div>`
+      );
+    }
+    function usageCard() {
+      if (android && db.androidUsage) {
+        const ls = JSON.parse(android.usageToday());
+        if (!ls) return card(head("Device time") + btn("access", "Allow usage access"));
+        usage = Object.fromEntries(ls.map((x) => [x.name, x.minutes]));
+      }
+      if (!((android && db.androidUsage) || (win && preferences.usage))) return "";
+      return card(
+        head("Device time today") +
+          (Object.entries(usage)
+            .sort((a, b) => b[1] - a[1])
+            .map(
+              ([name, min]) =>
+                `<div class="row item"><span class="grow">${esc(name)}</span>${duration(Math.round(min))}</div>`,
+            )
+            .join("") || empty("No app time recorded yet.")),
+      );
+    }
+    function healthEntry(cat) {
+      if (day > today()) {
+        toast("Choose today or an earlier day.");
+        return;
+      }
+      const mins = { Sleep: 480, Meals: 20, Exercise: 30, Study: 45, Home: 15, Leisure: 30, Social: 30 };
+      editor("log", {
+        cat,
+        title: wellness[cat][1],
+        min: mins[cat] || 1,
+        quantity: cat === "Energy" || cat === "Mood" ? 3 : 1,
+      });
+    }
+    function followUpFields(x, cat) {
+      const choices = [
+        [1, "1 · Low"],
+        [2, "2"],
+        [3, "3 · Neutral"],
+        [4, "4"],
+        [5, "5 · High"],
+      ];
+      return (
+        two(
+          select("Satisfaction", "satisfaction", x.satisfaction || 3, choices),
+          select("Energy", "energy", x.energy || 3, choices),
+        ) +
+        input(
+          "Quantity · cups, units, or 1–5 for mood / energy",
+          "quantity",
+          x.quantity ?? 1,
+          "number",
+          'required min="0" max="1000000000" step="any"',
+        ) +
+        `<label>Notes (optional)<textarea name="notes" rows="3" maxlength="5000">${esc(x.notes)}</textarea></label>
+ <label>Attach a photo or file (up to 512 KB)<input type="file" id="attachment"></label>` +
+        (x.file
+          ? btn("attachment", "Save attached file", "Other", "soft", x.id) +
+            check("removeFile", "yes", "Remove " + x.file.name, false)
+          : "")
+      );
+    }
+    async function getAttachment(file) {
+      if (file.size > 524288) throw Error("Choose a file up to 512 KB.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let data = "";
+      for (let i = 0; i < bytes.length; i += 8192)
+        data += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return { name: file.name, base64: btoa(data) };
+    }
+    function getFile(id) {
+      const file = db.logs.find((x) => x.id === id)?.file;
+      if (!file) return;
+      const name = file.name.replace(/[^a-zA-Z0-9_.-]/g, "_");
+      const safe = /\.(jpe?g|png|gif|webp|txt|pdf|csv)$/i.test(name) ? name : name + ".bin";
+      if (android && android.saveBinary) android.saveBinary(file.base64, safe);
+      else
+        download(
+          Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)),
+          safe,
+        );
+    }
+
+    let messages = [],
+      listening = false,
+      recognizer = null;
+    function novaPage() {
+      const chat = messages
+        .map((m) => `<div class="message ${m.mine ? "mine" : ""}">${esc(m.text)}</div>`)
+        .join("");
+      return (
+        head("Nova", btn("settings", "Personalize", "settings")) +
+        `<div class="columns"><div class="stack">${card(`<div class="group">${sym("spark")}<b>On this device</b><span class="pill">Offline</span></div>
+ <div id="chat" aria-live="polite">${chat || '<p class="empty">Ask about today, your goals, patterns in your time, or a plan for tomorrow. I use your local activity history.</p>'}</div>
+ <form id="askNova" style="margin-top:20px"><label>Ask Nova<input name="question" maxlength="500" required placeholder="How did my week go?"></label><div class="flex"><button class="primary">Send</button>${btn("listen", listening ? "Stop listening" : "Listen", "spark", "soft")}${btn("clearChat", "Clear")}</div></form>
+ <small>Start Listen, then say “Nova” and your question. Listening ends after one request. Requires on-device speech recognition.</small>`)}</div>
+ <div class="stack">${card(head("Quick questions") + ["What is next?", "How was my week?", "Where did I waste time?", "How are my goals going?", "Plan tomorrow"].map((q) => btn("ask", q, "right", "item", q)).join(""))}
+ ${card(head("Tomorrow") + proposal())}</div></div>`
+      );
+    }
+    function propose() {
+      const date = shift(today(), 1),
+        g = db.goals.find(
+          (x) =>
+            x.type !== "milestones" &&
+            goalStats(x, date).within(date) &&
+            !goalStats(x, date).done &&
+            !x.rest?.includes(asDate(date).getDay()),
+        );
+      const idea = suggestions(db.matters, db.enabled)[0];
+      const title =
+        g?.title ||
+        idea?.title ||
+        (db.matters ? "Time for " + db.matters.slice(0, 50) : "Plan my priorities");
+      const min = idea?.min || 20,
+        cat = idea?.cat || (db.enabled.includes("Focus") ? "Focus" : db.enabled[0]);
+      const time = nextSlot(date, min, 540);
+      return time ? { date, title, min, cat, time, goal: g?.id || "" } : null;
+    }
+    function proposal() {
+      const date = shift(today(), 1),
+        idea = propose();
+      const list = scheduled(date);
+      return (
+        empty(list.length + " routines scheduled · " + duration(sum(list))) +
+        (idea && !list.some((x) => x.title === idea.title)
+          ? empty(esc(idea.title) + " · " + idea.time + " · " + duration(idea.min)) +
+            btn("approve", "Add to tomorrow", "plus", "soft")
+          : "") +
+        btn("jump", "Review tomorrow", "calendar", "plain", date)
+      );
+    }
+    function novaAnswer(text) {
+      const query = text.toLowerCase();
+      const ls = weekLogsForToday();
+      const todayLogs = ls.filter((x) => x.date === today());
+      const next = remaining(today()).find((x) => x.time >= nowTime());
+      if (/tomorrow|plan/.test(query)) {
+        const p = propose();
+        return p
+          ? "I suggest " +
+              duration(p.min) +
+              " for " +
+              p.title +
+              " at " +
+              p.time +
+              ". Review tomorrow’s card before adding it."
+          : "Your timetable looks full. Leave some space for rest.";
+      }
+      if (/wast|drain|worth|pattern/.test(query)) {
+        const flagged = ls.filter((x) => insight(x).low);
+        return flagged.length
+          ? duration(sum(flagged)) +
+              " across " +
+              flagged.length +
+              " low-rated entries this week. " +
+              flagged[0].title +
+              " — " +
+              insight(flagged[0]).reason
+          : "No time drains flagged this week. I use your goals, ratings, duration and similar entries.";
+      }
+      if (/goal|target/.test(query))
+        return (
+          db.goals
+            .map((g) => {
+              const s = goalStats(g, today());
+              return g.title + " · " + Math.round(s.pct) + "%";
+            })
+            .join("\n") || "Set a goal and link an activity to it to get started."
+        );
+      if (/week|review/.test(query)) return weeklySummary();
+      for (const c of categories)
+        if (query.includes(c.toLowerCase()))
+          return c + " · " + duration(sum(ls.filter((x) => x.cat === c))) + " logged this week.";
+      if (/today|next|time|now|schedule/.test(query))
+        return (
+          duration(sum(todayLogs)) +
+          " logged today. " +
+          (next ? "Next up at " + next.time + " · " + next.title : "No more upcoming activities.")
+        );
+      return "I can check today’s schedule, review this week, spot time drains and suggest a plan for tomorrow. Try “What’s next?”";
+    }
+    function weekLogsForToday() {
+      const monday = goalMonday(today());
+      return db.logs.filter((x) => x.date >= monday && x.date <= today());
+    }
+    function askNova(text) {
+      if (!text.trim()) return;
+      const reply =
+        (!db.tone || db.tone === "Friendly"
+          ? "Here’s what I found. "
+          : db.tone === "Gentle"
+            ? "Take this at your own pace. "
+            : "") + novaAnswer(text);
+      messages.push({ mine: true, text }, { text: reply });
+      messages = messages.slice(-30);
+      draw();
+      $("#chat").scrollTop = $("#chat").scrollHeight;
+      if (db.voice) say(reply);
+    }
+    function say(text) {
+      if (win) {
+        post({ type: "speak", text });
+        return;
+      }
+      if (android) {
+        android.speak(text);
+        return;
+      }
+      const engine = window.speechSynthesis;
+      const voice = engine?.getVoices().find((v) => v.localService && v.lang.startsWith("en"));
+      if (!voice) return toast("Install a local English voice to hear replies.");
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice;
+      engine.cancel();
+      engine.speak(u);
+    }
+    function stopVoice() {
+      listening = false;
+      recognizer?.abort();
+      if (win) post({ type: "stopVoice" });
+      android?.stopListening();
+      android?.stopSpeaking();
+      window.speechSynthesis?.cancel();
+    }
+    async function listen() {
+      if (listening) {
+        stopVoice();
+        draw();
+        return;
+      }
+      listening = true;
+      draw();
+      if (win) {
+        post({ type: "listen" });
+        return;
+      }
+      if (android) {
+        android.listen();
+        return;
+      }
+      try {
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (
+          !Speech ||
+          !("processLocally" in Speech.prototype) ||
+          (await Speech.available({ langs: ["en-US"], processLocally: true })) !== "available"
+        )
+          throw Error();
+        recognizer = new Speech();
+        recognizer.lang = "en-US";
+        recognizer.processLocally = true;
+        recognizer.onresult = (e) => nativeAction("voice", e.results[0][0].transcript);
+        recognizer.onerror = () => nativeAction("voiceError", "Could not hear you. Try typing instead.");
+        recognizer.onend = () => {
+          listening = false;
+          if (!locked && view === "Nova") draw();
+        };
+        recognizer.start();
+      } catch {
+        nativeAction("voiceError", "On-device speech recognition is unavailable. Use typed chat.");
+      }
+    }
+    document.addEventListener("submit", (e) => {
+      if (e.target.id === "askNova") {
+        e.preventDefault();
+        askNova(e.target.elements.question.value);
+      }
+    });
+
+    function nativeAction(action, payload) {
+      if (action === "hide") {
+        stopVoice();
+        lock();
+        return;
+      }
+      if (action === "settings") {
+        preferences = payload;
+        return;
+      }
+      if (action === "unlock") {
+        if (locked && JSON.parse(localStorage.getItem(pinKey()) || "{}").bio && payload === "ok") unlock();
+        else if (locked) error("Use your profile PIN to continue.");
+        return;
+      }
+      if (action === "notifications") {
+        if (payload === "granted") schedulePhone();
+        else toast("Notifications disabled by Android.");
+        return;
+      }
+      if (action === "usage") {
+        usage = payload || {};
+        if (!locked && view === "Life" && !modal.open) draw();
+        return;
+      }
+      if (locked) {
+        if (["log", "timer", "reminders", "done", "snooze", "skip", "reschedule"].includes(action))
+          pending.push([action, payload]);
+        return;
+      }
+      if (action === "voice" || action === "voiceError") {
+        if (!listening) return;
+        listening = false;
+        if (view !== "Nova") return;
+        if (action === "voiceError") {
+          toast(payload);
+          draw();
+        } else askNova(payload.replace(/^(hey )?nova[ ,.!]*/i, "") || "What is next?");
+        return;
+      }
+      if (action === "error") {
+        toast(payload);
+        return;
+      }
+      if (modal.open) {
+        toast("Finish the open form to continue.");
+        return;
+      }
+      if (action === "log") {
+        day = today();
+        view = "Today";
+        draw();
+        editor("log");
+      }
+      if (action === "timer") stopwatch();
+      if (action === "reminders") {
+        view = "Reminders";
+        draw();
+      }
+      if (["done", "snooze", "skip", "reschedule"].includes(action)) reminderAction(action, payload);
+    }
+    function extraAction(act, val, b) {
+      switch (act) {
+        case "timer":
+          stopwatch();
+          break;
+        case "access":
+          android?.requestUsageAccess();
+          break;
+        case "pin":
+          changePin();
+          break;
+        case "lock":
+          lock();
+          break;
+        case "bio":
+          android?.unlock();
+          break;
+        case "profiles":
+          manageProfiles();
+          break;
+        case "switch":
+          changeProfile(form.elements.switch.value);
+          break;
+        case "recover":
+          recover();
+          break;
+        case "discard":
+          if (b.textContent.includes("Confirm")) {
+            delete db.running;
+            save();
+          } else b.textContent = "Confirm discard";
+          break;
+        case "collapse":
+          db.narrow = !db.narrow;
+          save();
+          break;
+        case "gap":
+          editor("log", { time: val.split("|")[0], min: Number(val.split("|")[1]) });
+          break;
+        case "health":
+          healthEntry(val);
+          break;
+        case "attachment":
+          getFile(val);
+          break;
+        case "ask":
+          askNova(val);
+          break;
+        case "approve": {
+          const idea = propose();
+          if (!idea) return;
+          db.plan.push({
+            ...idea,
+            once: idea.date,
+            id: id(),
+            days: String(asDate(idea.date).getDay()),
+            adapt: false,
+          });
+          save();
+          toast("Added for tomorrow.");
+          break;
+        }
+        case "listen":
+          listen();
+          break;
+        case "clearChat":
+          stopVoice();
+          messages = [];
+          draw();
+          break;
+        case "done":
+        case "snooze":
+        case "skip":
+        case "reschedule":
+          reminderAction(act, val);
+          break;
+      }
+    }
+    function boot() {
+      if (hasPin()) lock();
+      else draw();
+      post({ type: "ready" });
+      schedulePhone();
+      if (db.voice && !win && !android) window.speechSynthesis?.getVoices();
+      setInterval(() => {
+        tick();
+        if (win && preferences.widget)
+          post({ type: "status", text: db.running && !locked ? displayTime() : "DayCompass" });
+        if (db.running && !locked) {
+          const t = displayTime();
+          for (const el of document.querySelectorAll("#clock,[data-act=timer] span")) el.textContent = t;
+        }
+      }, 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          stopVoice();
+          if (android && hasPin() && !modal.open) lock();
+        } else if (!locked && !modal.open) {
+          tick();
+          draw();
+        }
+      });
+      modal.addEventListener("cancel", (e) => {
+        if (locked) e.preventDefault();
+      });
+    }
+
+    function editor(mode, item) {
+      const planning = mode === "routine",
+        editing = mode === "edit" || (planning && item);
+      const x = item || {},
+        now = new Date(),
+        time = x.time || clock(now.getHours() * 60 + now.getMinutes());
+      const cat = x.cat || (db.enabled.includes("Other") ? "Other" : db.enabled[0]);
+      const days = x.once
+        ? input("One-time date", "once", x.once, "date")
+        : "<small>Select any combination of weekdays, such as Monday through Thursday.</small>" +
+          `<div class="two">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((n, i) => check("days", (i + 1) % 7, n, (x.days || "1234560").includes((i + 1) % 7))).join("")}</div>` +
+          check("adapt", "yes", "Adapt to logged start times", x.adapt ?? true);
+      const feedback = select(
+        cat === "Sleep" ? "Sleep quality" : "Usefulness",
+        "rating",
+        x.rating || 3,
+        cat === "Sleep"
+          ? [
+              [1, "1 · Poor"],
+              [2, "2 · Restless"],
+              [3, "3 · Fair"],
+              [4, "4 · Good"],
+              [5, "5 · Restorative"],
+            ]
+          : [
+              [1, "1 · Not worth it"],
+              [2, "2 · Not much"],
+              [3, "3 · Neutral"],
+              [4, "4 · Worthwhile"],
+              [5, "5 · Very worthwhile"],
+            ],
+      );
+      const info =
+        mode === "edit"
+          ? `<div class="card note"><b>${insight(x).label}</b><p>${esc(insight(x).reason)}</p></div>`
+          : "";
+      dialog(
+        planning ? (item ? "Edit routine" : "New routine") : editing ? "Edit activity" : "Log activity",
+        titleField("Activity", x.title) +
+          select(
+            "Category",
+            "cat",
+            cat,
+            [...new Set([...db.enabled, cat])].map((c) => [c, c]),
+          ) +
+          (!planning
+            ? input("Start date", "date", x.date || day, "date", 'required max="' + today() + '"')
+            : "") +
+          two(input(planning ? "Base start" : "Start time", "time", time, "time"), minuteField(x.min || 30)) +
+          select("Linked goal", "goal", x.goal, [
+            ["", "No linked goal"],
+            ...db.goals.map((g) => [g.id, g.title]),
+          ]) +
+          (planning ? days : feedback + followUpFields(x, cat) + info),
+        async (f) => {
+          let v = {
+            title: f.get("title").trim(),
+            time: f.get("time"),
+            min: +f.get("min"),
+            cat: f.get("cat"),
+            goal: f.get("goal"),
+          };
+          if (planning) {
+            if (f.has("once")) {
+              v.once = f.get("once");
+              f.set("days", String(asDate(v.once).getDay()));
+            }
+            if (!f.has("days")) return error("Choose at least one day.");
+            Object.assign(v, { days: f.getAll("days").join(""), adapt: f.has("adapt") });
+          } else {
+            if (
+              ["Mood", "Energy"].includes(v.cat) &&
+              (!Number.isInteger(+f.get("quantity")) || +f.get("quantity") < 1 || +f.get("quantity") > 5)
+            )
+              return error("Enter a whole number from 1 to 5 for mood or energy.");
+            const file = $("#attachment").files[0];
+            if (file) {
+              try {
+                v.file = await getAttachment(file);
+              } catch (e) {
+                return error(e.message);
+              }
+            } else if (f.has("removeFile")) delete x.file;
+            if (mode === "stop") delete db.running;
+            Object.assign(v, {
+              quantity: +f.get("quantity"),
+              satisfaction: +f.get("satisfaction"),
+              energy: +f.get("energy"),
+            });
+            day = f.get("date");
+            Object.assign(v, {
+              date: day,
+              rating: +f.get("rating"),
+              notes: f.get("notes"),
+              routine: mode === "record" ? x.id : x.routine || "",
+            });
+          }
+          if (planning && editing && db.moves)
+            for (const k of Object.keys(db.moves)) if (k.startsWith(x.id + "@")) delete db.moves[k];
+          const list = planning ? db.plan : db.logs;
+          if (editing) Object.assign(x, v);
+          else list.push({ id: id(), ...v });
+          if (save() && !planning) {
+            const a = insight(v);
+            toast(
+              a.low
+                ? "This may be wasting your time. See the entry for details."
+                : a.label + " · " + duration(v.min) + " saved",
+            );
+          }
+        },
+        planning ? "Save routine" : "Save activity",
+        editing &&
+          (() => {
+            let list = planning ? db.plan : db.logs;
+            list.splice(list.indexOf(x), 1);
+          }),
+      );
+    }
+    // A nearest-prototype classifier maps priority text to editable routine suggestions.
+    // All examples and inference stay on this device.
+    const examples = [
+      [
+        "health healthy fit fitness strength gym run running walk walking cardio sports movement exercise",
+        "Exercise",
+        "Take a walk",
+        20,
+        "08:00",
+      ],
+      [
+        "focus study studying homework school learn learning exams work career skills coding education",
+        "Focus",
+        "Focused practice",
+        30,
+        "09:00",
+      ],
+      [
+        "friends friend family relationships social connection kids parents",
+        "Leisure",
+        "Catch up with family or friends",
+        20,
+        "18:00",
+      ],
+      [
+        "clean home organized organisation organization organise organize tidy cleaning chores room",
+        "Home",
+        "Reset the room",
+        10,
+        "18:30",
+      ],
+      [
+        "calm rest stress relaxation relax peace peaceful balance mindfulness mental health quiet journal journaling",
+        "Leisure",
+        "Quiet reflection",
+        10,
+        "20:30",
+      ],
+      ["read books reading book literature", "Leisure", "Read a chapter", 20, "20:00"],
+      [
+        "creativity music guitar piano instrument art painting drawing writing creative hobby hobbies",
+        "Focus",
+        "Creative practice",
+        25,
+        "17:00",
+      ],
+      ["meals cooking breakfast lunch dinner food cook kitchen", "Meals", "Prepare a meal", 30, "18:00"],
+      ["sleep bedtime sleeping night evenings evening", "Leisure", "Wind down for bed", 15, "21:30"],
+    ];
+    function suggestions(text, enabled) {
+      const query = words(text + " " + db.goals.map((g) => g.title).join(" "));
+      const candidates = examples.map(([terms, cat, title, min, time]) => ({
+        cat,
+        title,
+        min,
+        time,
+        score: similarity(query, words(terms)),
+      }));
+      return candidates
+        .filter((x) => x.score > 0 && enabled.includes(x.cat) && !db.plan.some((r) => r.title === x.title))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+    }
+    function showSuggestions() {
+      const f = new FormData(form);
+      const rows = suggestions(f.get("matters"), f.getAll("enabled"));
+      $("#ideas").innerHTML = rows.length
+        ? "<b>Suggested daily routines</b><small>Select any to add to your timetable when you save.</small>" +
+          rows
+            .map((x) =>
+              check(
+                "ideas",
+                x.title,
+                x.time + " · " + x.title + " (" + duration(x.min) + ")",
+                f.getAll("ideas").includes(x.title),
+              ),
+            )
+            .join("")
+        : "";
+    }
+    function settings() {
+      dialog(
+        "Calibrate DayCompass",
+        input("Your name (optional)", "name", db.name, "text", 'maxlength="36"') +
+          `<label>What matters to you?<textarea name="matters" maxlength="500" rows="3" placeholder="Family, learning piano, quiet evenings…">${esc(db.matters)}</textarea></label>` +
+          input(
+            "Reflect on low-rated time over (minutes)",
+            "budget",
+            db.budget,
+            "number",
+            'required min="1" max="1440"',
+          ) +
+          "<small>The offline model compares similar activities and ratings. Your goals and priorities help it interpret your time.</small>" +
+          `<div id="ideas" class="fields"></div>${optionFields()}<details><summary>Personalize with AI or search</summary><div class="fields">
+ <p class="muted">Nova runs offline by default. Optional browser AI depends on device support and may download a model when you choose Generate. Check available memory and disk space with the runtime. No model is required. You can also connect a trusted, free chat completions endpoint. No key is bundled.</p>
  <a href="https://www.google.com/search?q=how+to+set+realistic+weekly+goals+and+daily+routines" target="_blank" rel="noopener noreferrer">Search the web for planning ideas ↗</a>
- ${input('Optional chat completions URL','endpoint','','url','placeholder="https://…/v1/chat/completions"')}
- ${input('Model name for endpoint','model','','text','autocomplete="off"')}
- ${input('Optional API key (never saved)','token','','password','autocomplete="off"')}
+ ${input("Optional chat completions URL", "endpoint", "", "url", 'placeholder="https://…/v1/chat/completions"')}
+ ${input("Model name for endpoint", "model", "", "text", 'autocomplete="off"')}
+ ${input("Optional API key (never saved)", "token", "", "password", 'autocomplete="off"')}
  <small>With a URL, Generate sends only your priorities and goal names to that provider. Check its price and privacy terms first. The endpoint must allow browser requests.</small>
- ${btn('generate','Generate suggestions','spark','soft')}
+ ${btn("generate", "Generate suggestions", "spark", "soft")}
  <div id="advice" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
  <small>Saved advice appears below. Add any suggestions you like to your priorities, goals or timetable.</small>
  <div class="muted">${esc(db.advice)}</div>
  </div></details>
- <h3>Track activities</h3><div class="two">${categories.map(c=>check('enabled',c,c,db.enabled.includes(c))).join('')}</div>
- <small>Turning off a category hides its routines. Your past entries stay available.</small>
- <h3>Daily care</h3>${basics.map(c=>check('chores',c,c,db.chores.includes(c))).join('')}
- <details><summary>Backup & restore</summary><div class="fields"><small>Backups contain your personal data in plain text. Keep them private. Restoring replaces local data.</small>${btn('export','Export backup','','soft')}
- <label>Choose backup<input type="file" id="backup" accept=".json,application/json"></label>${btn('restore','Replace data from backup','','danger')}</div></details>`,
- f=>{
- if(!f.has('enabled'))return error('Choose at least one category.')
- Object.assign(db,{name:f.get('name').trim(),matters:f.get('matters').trim(),budget:+f.get('budget'),enabled:f.getAll('enabled'),chores:f.getAll('chores')})
- for(const x of suggestions(db.matters,db.enabled)){
- if(f.getAll('ideas').includes(x.title))db.plan.push({id:id(),title:x.title,cat:x.cat,time:x.time,min:x.min,days:'1234560',adapt:true})
- }
- if($('#advice').dataset.ready)db.advice=$('#advice').textContent
- save()
- },'Save settings')
- form.elements.matters.oninput=showSuggestions
- form.querySelectorAll('[name=enabled]').forEach(c=>c.onchange=showSuggestions)
- showSuggestions()
-}
-async function generate(button){
- const f=new FormData(form),out=$('#advice'),url=f.get('endpoint').trim(),model=f.get('model').trim(),token=f.get('token').trim()
- delete out.dataset.ready
- if(!f.get('matters').trim())return out.textContent='Enter your priorities first.'
- const prompt='Suggest one realistic weekly goal in minutes and two short daily routines with times. Be kind and concise, under 80 words. Priorities: '+f.get('matters')+'. Goals: '+db.goals.map(g=>g.title).join(', ')
- button.disabled=true;out.textContent='Preparing suggestions…'
- try{
- let answer
- if(url){
- const u=new URL(url)
- if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error()
- if(!model)return out.textContent='Enter a model name.'
- const ctrl=new AbortController(),limit=setTimeout(()=>ctrl.abort(),45000)
- try{
- const r=await fetch(u,{method:'POST',credentials:'omit',redirect:'error',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({model,messages:[{role:'user',content:prompt}]})})
- if(!r.ok)throw Error()
- answer=(await r.json()).choices[0].message.content
- }finally{clearTimeout(limit)}
- }else{
- if(!window.LanguageModel||await LanguageModel.availability()==='unavailable')throw Error()
- const ai=await LanguageModel.create()
- try{answer=await ai.prompt(prompt)}finally{ai.destroy()}
- }
- if(typeof answer!=='string'||!answer.trim())throw Error()
- out.textContent=answer.slice(0,3000);out.dataset.ready='yes'
- }catch(e){out.textContent=url?'Provider unavailable. Check its URL, CORS permissions, model and key. Offline guidance remains active.':'This device does not have a usable browser AI. Offline guidance still works. Try a free provider or use the search link.'}
- finally{button.disabled=false;form.elements.token&&(form.elements.token.value='')}
-}
-function backup(){
- const json=JSON.stringify(db)
- if(window.AndroidBackup)return AndroidBackup.save(json)
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='DayCompass-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
-}
-function valid(d){
- const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&local(asDate(x))===x
- const str=x=>typeof x==='string',num=(x,max)=>Number.isInteger(x)&&x>0&&x<=max
- const subset=(xs,ys)=>Array.isArray(xs)&&xs.every(x=>ys.includes(x))
- const okId=x=>str(x)&&/^[a-zA-Z0-9-]{1,60}$/.test(x)
- const base=x=>okId(x.id)&&str(x.title)&&num(x.min,10080)
- const activity=x=>base(x)&&x.min<=1440&&categories.includes(x.cat)&&str(x.time)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)
- return str(d.name)&&str(d.matters)&&num(d.budget,1440)&&subset(d.enabled,categories)&&d.enabled.length&&subset(d.chores,basics)&&
- d.complete&&typeof d.complete==='object'&&!Array.isArray(d.complete)&&Object.entries(d.complete).every(([k,v])=>date(k)&&subset(v,basics))&&
- Array.isArray(d.goals)&&d.goals.every(base)&&Array.isArray(d.logs)&&d.logs.every(x=>activity(x)&&date(x.date)&&num(x.rating,5))&&
- Array.isArray(d.plan)&&d.plan.every(x=>activity(x)&&str(x.days)&&/^[0-6]{1,7}$/.test(x.days))
-}
-async function restore(button){
- const file=$('#backup').files[0]
- if(!file)return error('Choose a backup first.')
- if(button.textContent!=='Confirm replacement'){button.textContent='Confirm replacement';button.setAttribute('aria-label','Confirm replacement');return}
- try{
- const data=JSON.parse(await file.text())
- if(!valid(data))throw Error()
- db=data;save()
- }catch(e){error('Cannot read this DayCompass backup.')}
-}
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-act]');if(!b)return
- const {act,val}=b.dataset,r=db.plan.find(x=>x.id===val)
- switch(act){
- case 'close':modal.close();return
- case 'move':day=shift(day,+val);break
- case 'nav':view=val;if(view==='Today')day=today();window.scrollTo(0,0);break
- case 'jump':day=val;view='Today';window.scrollTo(0,0);break
- case 'log':if(day>today())day=today();editor('log');return
- case 'edit':editor('edit',db.logs.find(x=>x.id===val));return
- case 'record':if(day>today()){toast('Log planned activities on the day or afterward.');return}editor('record',learned(r));return
- case 'routine':editor('routine',r);return
- case 'goal':goalEditor(db.goals.find(x=>x.id===val));return
- case 'settings':settings();return
- case 'generate':generate(b);return
- case 'export':backup();return
- case 'restore':restore(b);return
- case 'check':{
- const a=new Set(db.complete[day]||[]),c=db.chores[+val]
- if(a.has(c))a.delete(c);else a.add(c)
- db.complete[day]=Array.from(a);save();return
- }
- default:return
- }
- draw()
-})
-modal.addEventListener('close',()=>{if(!modal.open)form.replaceChildren()})
-if(location.host==='127.0.0.1:17349')setInterval(()=>fetch('/alive').catch(()=>{}),30000)
-draw()
-</script></html>
+ `,
+        (f) => {
+          if (!saveOptions(f)) return;
+          Object.assign(db, {
+            name: f.get("name").trim(),
+            matters: f.get("matters").trim(),
+            budget: +f.get("budget"),
+            chores: f.getAll("chores"),
+          });
+          for (const x of suggestions(db.matters, db.enabled)) {
+            if (f.getAll("ideas").includes(x.title))
+              db.plan.push({
+                id: id(),
+                title: x.title,
+                cat: x.cat,
+                time: x.time,
+                min: x.min,
+                days: "1234560",
+                adapt: true,
+              });
+          }
+          if ($("#advice").dataset.ready) db.advice = $("#advice").textContent;
+          if (save()) updateDevice(f);
+        },
+        "Save settings",
+      );
+      if (win && !db.configured) form.elements.startup.closest("details").open = true;
+      form.elements.faith.onchange = faithOptions;
+      faithOptions();
+      form.elements.matters.oninput = showSuggestions;
+      form.querySelectorAll("[name=enabled]").forEach((c) => (c.onchange = showSuggestions));
+      showSuggestions();
+    }
+    async function generate(button) {
+      const f = new FormData(form),
+        out = $("#advice"),
+        url = f.get("endpoint").trim(),
+        model = f.get("model").trim(),
+        token = f.get("token").trim();
+      delete out.dataset.ready;
+      if (!f.get("matters").trim()) return (out.textContent = "Enter your priorities first.");
+      const prompt =
+        "Suggest one realistic weekly goal in minutes and two short daily routines with times. Be kind and concise, under 80 words. Priorities: " +
+        f.get("matters") +
+        ". Goals: " +
+        db.goals.map((g) => g.title).join(", ");
+      button.disabled = true;
+      out.textContent = "Preparing suggestions…";
+      try {
+        let answer;
+        if (url) {
+          const u = new URL(url);
+          if (
+            u.protocol !== "https:" &&
+            !(u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname))
+          )
+            throw Error();
+          if (!model) return (out.textContent = "Enter a model name.");
+          const ctrl = new AbortController(),
+            limit = setTimeout(() => ctrl.abort(), 45000);
+          try {
+            const r = await fetch(u, {
+              method: "POST",
+              credentials: "omit",
+              redirect: "error",
+              signal: ctrl.signal,
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: "Bearer " + token } : {}),
+              },
+              body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
+            });
+            if (!r.ok) throw Error();
+            answer = (await r.json()).choices[0].message.content;
+          } finally {
+            clearTimeout(limit);
+          }
+        } else {
+          if (!window.LanguageModel) throw Error();
+          const availability = await LanguageModel.availability();
+          if (availability === "unavailable") throw Error();
+          if (availability !== "available" && !button.dataset.consent) {
+            button.dataset.consent = "yes";
+            button.textContent = "Allow model download";
+            out.textContent =
+              "This optional model requires an internet download. Hardware limits depend on the installed runtime. For larger models, 16 GB RAM and 22 GB free space are a conservative planning estimate. Stay with offline guidance on low-memory devices.";
+            return;
+          }
+          const ai = await LanguageModel.create();
+          try {
+            answer = await ai.prompt(prompt);
+          } finally {
+            ai.destroy();
+          }
+        }
+        if (typeof answer !== "string" || !answer.trim()) throw Error();
+        out.textContent = answer.slice(0, 3000);
+        out.dataset.ready = "yes";
+      } catch (e) {
+        out.textContent = url
+          ? "Provider unavailable. Check its URL, CORS permissions, model and key. Offline guidance remains active."
+          : "This device does not have a usable browser AI. Offline guidance still works. Try a free provider or use the search link.";
+      } finally {
+        button.disabled = false;
+        form.elements.token && (form.elements.token.value = "");
+      }
+    }
 
+    function valid(d) {
+      const date = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) && local(asDate(x)) === x;
+      const str = (x) => typeof x === "string",
+        num = (x, max) => Number.isInteger(x) && x > 0 && x <= max;
+      const subset = (xs, ys) => Array.isArray(xs) && xs.every((x) => ys.includes(x));
+      const okId = (x) => str(x) && /^[a-zA-Z0-9-]{1,60}$/.test(x);
+      const base = (x) => okId(x.id) && str(x.title) && num(x.min, 10080);
+      const custom = d.custom || [];
+      if (!Array.isArray(custom) || custom.some((c) => !str(c) || !c.trim() || c.length > 400)) return false;
+      if (d.faith && (!str(d.faith) || !Object.hasOwn(religions, d.faith))) return false;
+      if (d.version != null && d.version !== 2) return false;
+      if (
+        ["theme", "color", "tone", "quietFrom", "quietTo", "motion", "advice"].some(
+          (k) => d[k] != null && !str(d[k]),
+        )
+      )
+        return false;
+      if (
+        ![d.plan, d.logs, d.goals].every(
+          (arr) => Array.isArray(arr) && new Set(arr.map((x) => x.id)).size === arr.length,
+        )
+      )
+        return false;
+      if (
+        d.moves &&
+        (typeof d.moves !== "object" ||
+          Object.values(d.moves).some(
+            (v) => v !== "skip" && (!str(v) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
+          ))
+      )
+        return false;
+      const activity = (x) =>
+        base(x) &&
+        x.min <= 1440 &&
+        str(x.cat) &&
+        x.cat.length <= 400 &&
+        str(x.time) &&
+        /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time);
+      return (
+        str(d.name) &&
+        str(d.matters) &&
+        num(d.budget, 1440) &&
+        subset(d.enabled, [...presets, ...custom]) &&
+        d.enabled.length &&
+        subset(d.chores, basics) &&
+        d.complete &&
+        typeof d.complete === "object" &&
+        !Array.isArray(d.complete) &&
+        Object.entries(d.complete).every(([k, v]) => date(k) && subset(v, basics)) &&
+        Array.isArray(d.goals) &&
+        d.goals.every(validGoal) &&
+        Array.isArray(d.logs) &&
+        d.logs.every(
+          (x) =>
+            activity(x) &&
+            date(x.date) &&
+            num(x.rating, 5) &&
+            (x.quantity == null || (Number.isFinite(x.quantity) && x.quantity >= 0 && x.quantity <= 1e9)) &&
+            (!x.file ||
+              (str(x.file.name) &&
+                str(x.file.base64) &&
+                x.file.base64.length < 700000 &&
+                /^[A-Za-z0-9+/]*={0,2}$/.test(x.file.base64) &&
+                x.file.base64.length % 4 === 0)),
+        ) &&
+        Array.isArray(d.plan) &&
+        d.plan.every(
+          (x) => activity(x) && (!x.once || date(x.once)) && str(x.days) && /^[0-6]{1,7}$/.test(x.days),
+        )
+      );
+    }
+    async function restore(button) {
+      const file = $("#backup").files[0];
+      if (!file) return error("Choose a backup first.");
+      if (button.textContent !== "Confirm replacement") {
+        button.textContent = "Confirm replacement";
+        button.setAttribute("aria-label", "Confirm replacement");
+        return;
+      }
+      try {
+        if (file.size > 6 * 1024 * 1024) throw Error();
+        const data = JSON.parse(await file.text());
+        if (!valid(data)) throw Error();
+        delete data.androidUsage;
+        delete data.voice;
+        delete data.running;
+        delete data.remind;
+        db = data;
+        categories = [...presets, ...(data.custom || [])];
+        messages = [];
+        save();
+      } catch (e) {
+        error("Cannot read this DayCompass backup.");
+      }
+    }
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const { act, val } = b.dataset,
+        r = db.plan.find((x) => x.id === val);
+      switch (act) {
+        case "close":
+          modal.close();
+          return;
+        case "move":
+          day = shift(day, +val);
+          break;
+        case "nav":
+          if (view === "Nova") stopVoice();
+          view = val;
+          if (view === "Today") day = today();
+          window.scrollTo(0, 0);
+          break;
+        case "jump":
+          day = val;
+          view = "Today";
+          window.scrollTo(0, 0);
+          break;
+        case "log":
+          if (day > today()) day = today();
+          editor("log");
+          return;
+        case "edit":
+          editor(
+            "edit",
+            db.logs.find((x) => x.id === val),
+          );
+          return;
+        case "record":
+          if (view === "Reminders") day = today();
+          if (day > today()) {
+            toast("Log planned activities on the day or afterward.");
+            return;
+          }
+          editor("record", remaining(day).find((x) => x.id === val) || learned(r));
+          return;
+        case "routine":
+          editor("routine", r);
+          return;
+        case "goal":
+          goalEditor(db.goals.find((x) => x.id === val));
+          return;
+        case "settings":
+          settings();
+          return;
+        case "generate":
+          generate(b);
+          return;
+        case "export":
+          backup();
+          return;
+        case "restore":
+          restore(b);
+          return;
+        case "check": {
+          const a = new Set(db.complete[day] || []),
+            c = db.chores[+val];
+          if (a.has(c)) a.delete(c);
+          else a.add(c);
+          db.complete[day] = Array.from(a);
+          save();
+          return;
+        }
+        default:
+          extraAction(act, val, b);
+          return;
+      }
+      draw();
+    });
+    modal.addEventListener("close", () => {
+      if (!modal.open) form.replaceChildren();
+    });
+    if (location.host === "127.0.0.1:17349") setInterval(() => fetch("/alive").catch(() => {}), 30000);
+    boot();
+  </script>
+</html>

@@ -1,41 +1,64 @@
+<div align="center">
+
 # DayCompass
-An offline daily-life app to track activities, goals, exercise, sleep and meals, with a timetable, weekly reviews and personalized guidance on time use.
 
-## Download version 0.1
+**Plan your day, record what happened and see what helped.**
 
-- [Android APK](downloads/DayCompass.apk?raw=true) (temporary test signature)
-- [Windows EXE](downloads/DayCompass.exe?raw=true) (unsigned, x64)
-- [SHA-256 checksums](downloads/SHA256SUMS)
+[Download 0.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2) · [Getting started](#your-first-day) · [Privacy](#your-data) · [Build guide](docs/BUILD.md) · [Changelog](CHANGELOG.md)
 
-The shared interface passed browser tests at phone and desktop widths. The packages have not been tested on Android or Windows devices.
+</div>
 
-An offline activity journal and timetable. No account, subscription, analytics or ads. This is a test build.
+![DayCompass Today view with example activities, daily care and Nova's feedback](docs/images/today.png)
 
-## Start
+DayCompass is an offline planner for Windows and Android. The two apps share one interface, with desktop and phone layouts. No ads, subscription or account required.
 
-- Android 8+ with an up-to-date Android System WebView. The APK uses a temporary test certificate. A later APK with a different key requires a reinstall. Export before uninstalling.
-- Windows 10/11 x64. The unsigned EXE serves the bundled page on 127.0.0.1 port 17349 and opens your default browser. Keep the console window open. The launcher stops after about five minutes without a heartbeat. Reopen it if needed. Use the same browser profile each time.
-- You can also open web/index.html directly in a current desktop browser. File storage behavior varies by browser. This creates a separate data store.
+## Get the preview
 
-Select **Set priorities**, enter what matters, choose suggested routines and tracking categories, then save. Set weekly minute targets under **Goals**. Tap a planned activity to log it, or use **Log activity**. Link the entry to a goal to count its minutes. Select an entry to edit or delete it. Choose a day under **Week** for past logs. Time is credited to the start date, including overnight sleep. Overlapping entries are counted independently. The daily care list gives in-app prompts only.
+| Platform | Download | Requirements |
+| --- | --- | --- |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
-## How guidance works
+**Preview builds.** The Windows files are unsigned. The APK uses a temporary test certificate. [Verify file checksums](downloads/SHA256SUMS) and read the [release notes](docs/releases/v0.2.md) for testing limits. If Android requires reinstalling, export your data **before** uninstalling.
 
-A small offline classifier matches words in your priorities and goals against built-in routine examples. Adaptation uses the median offset from your chosen start time for the most recent three to nine matching entries. Disable it per routine in Timetable. Guidance compares up to five similar earlier logs in the same category. A low rating (1 or 2) and either time over your threshold or repeated low ratings can flag an unaligned activity. Sleep, exercise, meals and home care are exempt. Guidance is a suggestion, not a requirement.
+**Coming from 0.1?** Open your old app in its original browser profile and export a JSON backup. Start 0.2 and use **Settings → Backup & restore → Choose backup**. Confirm replacement only after saving any existing data in the destination profile.
 
-Online features are optional. Settings offers a search link that opens your browser with a generic planning query. Generate suggestions tries the browser's LanguageModel API where supported. Model downloads may require internet. Alternatively enter a trusted OpenAI-compatible chat completions URL, model name and any required key. This requires browser CORS support and HTTPS on Android. The provider receives your priorities and goal names only when you choose Generate. Provider terms and charges vary. Check before connecting. Keys are not stored by the app. Save settings to retain the suggestion text. The app does not import search results or execute provider instructions.
+## Your first day
 
-Entries stay in local browser or app storage. No automatic sync or recovery. Before clearing storage, switching profiles or uninstalling, use **Settings → Backup & restore → Export backup**. Backups are plain JSON and contain personal information. Protect them. Restoring replaces all current data.
+1. Select **Set priorities** and describe what matters to you. Pick a theme, choose trackers and save any suggested routines you want.
+2. Open **Timetable** to set times and groups of weekdays. Adaptive routines use the median start time of up to nine recent entries once you have three examples. Leave adaptation off for fixed appointments.
+3. Create a **Goal** and choose its period. Link entries to track minutes, quantities or activity counts, or check off individual milestones.
+4. Use **Log activity**, **Stopwatch** or **Life log**. Select a past entry to change its time, ratings, notes or attachment.
+5. Visit **Week** to review progress or ask **Nova** where your time went. Check tomorrow’s suggestion before adding it.
 
-## Build in the Linux cloud workspace
+On Windows, closing the window keeps DayCompass in the system tray. Use **Exit** to quit. Sign-in launch, the floating widget, a Ctrl + Alt shortcut and foreground app tracking are optional. The app runs in its own window with an embedded rendering engine. No browser window or local server is needed.
 
-The source is independent of the README-only Git checkout. Use Bash, Python with pip, Java 21 with the compiler module and keytool, openssl, curl, zip and unzip. Run from this source directory.
+<details>
+<summary>See the weekly review and phone layout</summary>
 
-    bash setup.sh
-    sh build.sh
-    bash android.sh
-    ./daycompass
+![Weekly review with example goals and time totals in the Midnight theme](docs/images/review.png)
 
-In another terminal in this directory run **python3 smoke.py** with Playwright and /usr/bin/chromium. The tests use disposable profiles, simulate the optional provider, and do not require credentials. Rebuild and restart the server after HTML changes. The Windows binary embeds the same HTML as the Linux server. Android packages the file as an app asset.
+<img src="docs/images/phone.png" width="310" alt="DayCompass phone layout using example activities">
 
-The default Android build discards the test signing key. For stable updates use an externally managed keystore and set KEYSTORE to its path and STOREPASS securely in the build environment. Keep private signing keys out of source control and cloud snapshots. No Play Store signing or Windows code signing is configured.
+Screenshots show the shared interface in Chromium using sample entries.
+</details>
+
+## Settings that matter
+
+- **Trackers** cover sleep, water, meals, exercise, hygiene, chores, mood, energy and concentration, screen time, study, hobbies, social time, prayer or meditation, and journaling. Add your own categories as needed.
+- **Prayer & reflection** offers optional Hindu, Muslim, Christian, Jewish or personal routines. Set the times yourself. The examples do not calculate local religious times.
+- **Reminders** support quiet hours, snoozing, skipping and rescheduling. Windows must be running. Android schedules the next seven days, up to 64 alerts, when opened or updated. Android power settings can delay delivery.
+- **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Spoken replies are optional. No always-on microphone.
+- **Appearance** includes 12 palettes, system theme, custom accents, reduced motion and more expressive transitions.
+
+## Your data
+
+Profiles and recovery copies stay on the device. The PIN hides a profile's interface. Android also supports device authentication where available. **The PIN does not encrypt local files or exports.** Protect the device and any shared files.
+
+- Transfer one profile as a **.daycompass** or **.json** file. Choose the downloaded file in the other app. Restoring replaces that profile. No cloud sync or automatic merging.
+- Local recovery keeps a current snapshot and the prior saved day in the same app storage. Export regularly before clearing storage. Each attachment can be up to 512 KiB. Total storage depends on the embedded engine's quota.
+- Windows usage tracking records today's app names and time locally across profiles. Android reads device usage totals with permission. These totals are separate from the journal. The Windows tracker samples foreground apps every 15 seconds and ignores extended idle time.
+- Web search and **Generate suggestions** are optional. An external chat completions endpoint receives your priorities and goal names when you request suggestions. Check its privacy and pricing first. The app does not save API keys. On-device generative models depend on runtime support and may require a separate download.
+
+See [build and testing instructions](docs/BUILD.md) and [third-party notices](windows/Third-Party-Notices.txt).
