@@ -28,6 +28,7 @@ set -o pipefail
 curl -fsS http://127.0.0.1:17349/ | cmp - web/index.html
 python3 smoke.py
 python3 test_v02.py
+python3 test_routines.py
 (cd downloads && sha256sum -c SHA256SUMS)
 ```
 

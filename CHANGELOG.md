@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.1) · Routine matching
+
+- Fixed manual entries completing multiple same-name routines and influencing unrelated start times.
+
 ## [0.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2) · Desktop & daily life
 
 - Added a standalone Windows tray app, quick logging, a portable EXE and a per-user installer.

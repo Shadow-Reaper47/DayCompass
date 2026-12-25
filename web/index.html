@@ -1163,6 +1163,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return value;
     }
     function persist() {
+      history = undefined;
       const json = JSON.stringify(db);
       try {
         localStorage.setItem(key, json);
@@ -1436,13 +1437,50 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     const start = () => shift(day, -((asDate(day).getDay() + 6) % 7));
     const weekLogs = () => db.logs.filter((x) => x.date >= start() && x.date < shift(start(), 7));
     const ordered = (ls) => ls.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-    const matches = (x, r) =>
-      x.routine === r.id ||
-      (!x.routine && x.cat === r.cat && x.title.toLowerCase() === r.title.toLowerCase());
+    // Reserve explicitly logged routines first. Each manual entry can claim
+    // only one remaining occurrence. Equal distances keep timetable order.
+    function assignEntries(plan, entries) {
+      const claimed = new Map();
+      for (const x of entries) if (x.routine) claimed.set(x.routine, x);
+      for (const x of ordered(entries.filter((x) => !x.routine))) {
+        let best, distance = Infinity;
+        for (const r of plan) {
+          if (claimed.has(r.id) || x.cat !== r.cat || x.title.toLowerCase() !== r.title.toLowerCase())
+            continue;
+          const delta = Math.abs(minutes(x.time) - minutes(r.time));
+          if (delta < distance) {
+            best = r;
+            distance = delta;
+          }
+        }
+        if (best) claimed.set(best.id, x);
+      }
+      return claimed;
+    }
+
+    // Use original times for training to avoid feeding predictions back into matching.
+    let history;
+    function trainingHistory() {
+      const dates = new Map(), samples = new Map();
+      const current = today();
+      for (const x of db.logs) {
+        if (x.date > current) continue;
+        if (!dates.has(x.date)) dates.set(x.date, []);
+        dates.get(x.date).push(x);
+      }
+      for (const [date, entries] of dates) {
+        for (const [rid, x] of assignEntries(scheduled(date, false), entries)) {
+          if (!samples.has(rid)) samples.set(rid, []);
+          samples.get(rid).push(x);
+        }
+      }
+      return samples;
+    }
     // Estimate the usual start from recent observations, treating midnight as circular.
     function learned(r) {
       if (!r.adapt) return r;
-      const samples = ordered(db.logs.filter((x) => matches(x, r) && x.date <= today())).slice(-9);
+      history ??= trainingHistory();
+      const samples = ordered(history.get(r.id) || []).slice(-9);
       if (samples.length < 3) return r;
       const base = minutes(r.time);
       const offsets = samples
@@ -2110,6 +2148,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     });
 
     function draw() {
+      history = undefined;
       if (locked) return;
       applyTheme();
       $("nav").innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
@@ -2443,21 +2482,23 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     const nowTime = () => clock(new Date().getHours() * 60 + new Date().getMinutes());
     const when = (date, time) => new Date(date + "T" + time + ":00").getTime();
     const instance = (r, date) => r.id + "@" + date;
-    function scheduled(date) {
+    function scheduled(date, adapt = true) {
       const out = [];
       for (const r of db.plan) {
         if (!db.enabled.includes(r.cat)) continue;
         const change = db.moves?.[instance(r, date)];
         if (change === "skip" || (r.once ? r.once !== date : !r.days.includes(asDate(date).getDay())))
           continue;
-        const item = learned(r);
+        const item = adapt ? learned(r) : r;
         out.push(change ? { ...item, time: change, moved: true } : item);
       }
       return out.sort((a, b) => a.time.localeCompare(b.time));
     }
     function remaining(date) {
       const entries = db.logs.filter((x) => x.date === date);
-      return scheduled(date).filter((r) => !entries.some((x) => matches(x, r)));
+      const plan = scheduled(date);
+      const claimed = assignEntries(plan, entries);
+      return plan.filter((r) => !claimed.has(r.id));
     }
     function isQuiet(time) {
       const a = db.quietFrom || "22:00",
