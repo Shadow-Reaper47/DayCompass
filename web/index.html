@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8f4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>DayCompass</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173e36;--green:#186450;--dim:#61736b;--line:#e4e9e3;--mint:#e6f3e9;--paper:#f6f7f2}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap,main{width:min(1130px,92%);margin:auto}
+.wrap,.row,nav,.group,button,.brand,.symbol,.item{display:flex;align-items:center;gap:12px}
+.wrap,.row{justify-content:space-between}
+.wrap{height:78px}
+.brand{font: bold 26px Georgia;letter-spacing:-1px;gap:9px}
+svg{display:block;flex-shrink:0}
+button,a,input,select,textarea{font:inherit;color:inherit}
+button,a{cursor:pointer}
+button{background:none;padding:10px 15px;justify-content:center;font-size:14px;font-weight:600;gap:8px;border:0;border-radius:12px;transition:.15s}
+button:hover,.active,.soft{background:var(--mint);color:var(--green)}
+.primary{background:var(--green);color:white}
+.primary:hover{background:#104836;color:white}
+button:active{transform:scale(.98)}
+nav{gap:4px;color:var(--dim)}
+.icon{padding:9px;border:1px solid var(--line);background:#fff}
+main{padding:28px 0 70px}
+.hero{overflow:hidden;position:relative;border-radius:24px;background:linear-gradient(105deg,#e2f1e6 20%,#ffebc7);padding:32px 36px;isolation:isolate}
+.art{position:absolute;right:0;bottom:0;height:100%;z-index:-2}
+.hero:after{position:absolute;content:'';inset:0;background:linear-gradient(90deg,#e2f1e6 40%,transparent 72%);z-index:-1}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.14;letter-spacing:-.03em}
+h1{font-size:clamp(34px,4vw,48px);margin:9px 0}
+h2{font-size:26px}
+h3{font-size:16px}
+.hero p{color:#385e52;margin-bottom:19px;max-width:48%}
+.eyebrow{font-weight:700;font-size:12px;letter-spacing:1.55px;text-transform:uppercase;color:var(--green)}
+.columns{display:grid;grid-template-columns:1.62fr 1fr;gap:22px;margin-top:22px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.card,dialog{background:#fff;border:1px solid var(--line);border-radius:21px;padding:24px;min-width:0}
+.card>.row:first-child{margin-bottom:16px}
+.muted,small,.time{color:var(--dim);font-size:13px}
+small{display:block}
+.item{border-top:1px solid var(--line);padding:15px 0;width:100%;text-align:left;font-size:15px;font-weight:400;border-radius:0;justify-content:flex-start;min-width:0}
+.item:last-child{padding-bottom:5px}
+.item:hover{background:#f8faf7}
+.time{min-width:46px;font-variant-numeric:tabular-nums}
+.symbol{height:40px;width:40px;border-radius:14px;justify-content:center;background:var(--mint);color:var(--green);flex-shrink:0}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.pill{font-size:12px;color:var(--green);background:var(--mint);border-radius:25px;padding:5px 10px;white-space:nowrap;font-weight:600}
+.hint{background:#fff1d8;color:#8a4c10}
+.note{background:#e5f0ea;border:none}
+.note p,.empty{margin-top:12px;color:#426358;overflow-wrap:anywhere}
+.plain{padding:6px;color:var(--green)}
+.done{text-decoration:line-through;color:var(--dim)}
+.check{width:23px;height:23px;border-radius:50%;border:1.5px solid #a1b8ae;display:grid;place-items:center}
+.checked{background:var(--green);color:white;border-color:var(--green)}
+progress{height:8px;width:100%;display:block;appearance:none;margin:12px 0 14px;border:none}
+progress::-webkit-progress-bar{background:#edf1ec;border-radius:10px}
+progress::-webkit-progress-value{background:#479678;border-radius:10px}
+.bar{height:130px;display:flex;align-items:end;justify-content:center}
+.bar div{background:#80b99f;border-radius:8px 8px 2px 2px;width:65%;min-height:3px}
+.chart{display:grid;grid-template-columns:repeat(7,1fr);margin-top:20px}
+.chart button{display:block;padding:4px;font-size:12px}
+dialog{width:min(490px,94%);max-height:90dvh;color:inherit;padding:24px}
+dialog::backdrop{background:#14382e66;backdrop-filter:blur(4px)}
+form,.fields{display:grid;gap:16px}
+label{display:block;font-size:14px;font-weight:600;min-width:0}
+input,select,textarea{display:block;width:100%;padding:11px 9px;background:#fafbf9;border:1px solid #cdd9d1;border-radius:10px;margin-top:5px;min-width:0;min-height:43px;font-size:16px;font-weight:400}
+input[type=checkbox]{width:19px;height:19px;min-height:auto;margin:0;accent-color:var(--green)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.danger{color:#a73a2e}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600}
+details .fields{margin-top:14px}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;max-width:90%;padding:12px 20px;z-index:3}
+#toast:empty{display:none}
+:focus-visible{outline:3px solid #e89944;outline-offset:2px}
+@media(max-width:880px){
+nav{position:fixed;bottom:0;left:0;right:0;z-index:2;justify-content:space-around;background:white;padding:7px 0;border-top:1px solid var(--line)}
+nav button{flex-direction:column;font-size:12px;gap:4px;padding:6px 9px}
+.wrap{height:64px}.brand{font-size:23px}
+main{padding:15px 0 105px}.columns{grid-template-columns:1fr;gap:15px;margin-top:15px}
+.hero{padding:24px}.card{padding:19px}.art{right:-105px}
+}
+@media(max-width:600px){
+.hero{padding:21px 18px 114px}.hero p{max-width:100%;margin-bottom:12px;font-size:14px}
+.hero:after{background:linear-gradient(#e2f1e6 36%,transparent 80%)}
+.art{height:154px;right:-25px}.item{gap:9px;font-size:14px}.item .symbol{width:33px;height:34px;border-radius:11px}
+h2{font-size:23px}.group,.row{gap:7px}.card{padding:16px}
+.time{min-width:40px;font-size:12px}.pill{font-size:11px;padding:5px 7px}
+dialog{padding:17px}.icon{padding:7px}button{padding:10px 12px}
+}
+</style>
+<header><div class="wrap"><div class="brand" id="brand"></div><nav></nav><div class="group" id="actions"></div></div></header>
+<main></main><div id="toast" role="status"></div>
+<dialog><form></form></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),form=$('form')
+const paths={
+today:'M3 10L12 3 21 10V21H15V14H9V21H3Z',
+calendar:'M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M8 15H10 M14 15H16',
+week:'M4 20V13 M12 20V4 M20 20V9',
+goal:'M20 12A8 8 0 1 1 12 4 M16 12A4 4 0 1 1 12 8 M12 12L21 3 M17 3V7H21',
+plus:'M5 12H19 M12 5V19',close:'M6 6L18 18 M6 18L18 6',right:'M9 5L16 12 9 19',left:'M15 5L8 12 15 19',
+edit:'M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20 3 21Z M14 6L18 10',
+settings:'M3 7H7 M11 7H21 M3 17H13 M17 17H21 M7 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M13 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+spark:'M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4Z M19 2V8 M16 5H22',
+check:'M5 12l5 5L20 6',Sleep:'M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14Z',
+Meals:'M4 3V9Q7 14 10 9V3M7 3V21 M19 3Q13 5 15 14H19 M19 3V21',
+Exercise:'M3 12H7L10 4L14 20L17 12H21',
+Focus:'M3 6H21V18H3Z M8 21H16',Home:'M3 11L12 3 21 11 M5 10V21H19V10 M10 21V15H14V21',
+Leisure:'M12 21L3 12C-1 5 7 1 12 7C17 1 25 5 21 12Z',
+Other:'M21 12a9 9 0 1 0 -18 0a9 9 0 1 0 18 0 M12 7V12L16 14'}
+const icon=(n,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[n]||paths.Other)+'"/></svg>'
+const logo='<svg width="36" height="36" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#19634f"/><path d="M30 8L24 24 16 16" fill="#ffbb68"/><path d="M10 32L24 24 16 16" fill="white"/></svg>'
+$('#brand').innerHTML=logo+'DayCompass'
+const scene=`<svg class="art" viewBox="0 0 820 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2=".25" y2="1"><stop stop-color="#d7e9e3"/><stop offset=".67" stop-color="#ffe8bf"/></linearGradient>
+<g id="pine"><path d="M0 0l-8 22h4l-10 18h7l-11 22H18L7 40h7L4 22h4Z"/><path d="M-2 50H2V76H-2Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H820V260H0Z"/>
+<circle cx="551" cy="94" r="60" fill="#ffebbb"/><circle cx="551" cy="94" r="46" fill="#ffbc6e"/>
+<path fill="#fff8df" d="M319 75q6-10 27-10q23-38 58-5q20-3 30 15ZM633 46q17-11 27-8q22-30 52-2q15-3 31 10Z"/>
+<path stroke="#385f54" stroke-width="2.4" fill="none" d="M442 43q9-2 13 6q4-9 13-9 M481 26q6 0 10 5q2-6 10-6 M416 32q6-2 9 4q3-6 9-6"/>
+<path fill="#aac8b6" d="M80 200L321 116Q355 92 409 120L515 164L624 106Q665 89 697 104L820 50V260H80Z"/>
+<path fill="#75a895" d="M90 129Q240 95 435 176Q580 185 715 111Q780 80 820 97V260H90Z"/>
+<path fill="#c5dba3" d="M0 133Q213 104 370 158T740 161L820 173V260H0Z"/>
+<path fill="#4c8a74" d="M820 121Q700 129 559 185T195 196V260H820Z"/>
+<path fill="#92bc83" d="M820 174Q659 154 505 207T90 167V260H820Z"/>
+<path fill="#ffe2a3" d="M612 173Q420 205 562 219T573 260H475Q613 244 525 229T612 173"/>
+<g fill="#32755e"><use href="#pine" transform="translate(675 98)"/><use href="#pine" transform="translate(702 117) scale(.8)"/><use href="#pine" transform="translate(571 133) scale(.55)"/></g>
+<path fill="#fff0ca" d="M594 151L611 136 629 151V173H594Z"/><path fill="#edaa73" d="M629 151H660V173H629Z"/><path fill="#ab5639" d="M589 153L610 132H643L665 153H627L610 138 595 153Z"/><path fill="#275849" d="M605 173V158H615V173M637 157h9v9h-9Z"/>
+<path fill="#34745a" d="M820 165Q703 163 598 260H820ZM110 179Q315 175 424 260H110Z"/>
+<g fill="#205846"><use href="#pine" transform="translate(732 107) scale(1.5)"/><use href="#pine" transform="translate(786 47) scale(2.5)"/><use href="#pine" transform="translate(345 133) scale(1.45)"/><use href="#pine" transform="translate(386 163)"/></g>
+<path fill="#194b40" d="M820 186Q702 190 658 260H820Z"/>
+${Array.from({length:28},(_,i)=>'<circle fill="#ffdc86" cx="'+(645+i*51%175)+'" cy="'+(250-i*43%Math.min(48,9+i*2))+'" r="'+(2+i%2)+'"/>').join('')}</svg>`
+
+const key='daycompass.1', categories=['Sleep','Meals','Exercise','Focus','Home','Leisure','Other']
+const basics=['Make the bed','Check and wear clean clothes','Tidy the room','Clean shoes']
+const initial={
+ name:'',matters:'',budget:45,enabled:categories,chores:basics,complete:{},logs:[],goals:[],plan:[
+ ['Wake up & make the bed','07:00',10,'Home'],['Breakfast','07:30',20,'Meals'],['Morning walk','08:00',30,'Exercise'],
+ ['Focus time','09:00',60,'Focus'],['Lunch','12:30',30,'Meals'],['Dinner','19:00',30,'Meals'],['Sleep','22:30',510,'Sleep']
+ ].map(([title,time,min,cat],i)=>({id:'r'+i,title,time,min,cat,days:'1234560',adapt:true}))
+}
+let db=JSON.parse(localStorage.getItem(key)||'null')||initial
+const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const pad=n=>String(n).padStart(2,'0'),local=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+const today=()=>local(new Date()),asDate=d=>new Date(d+'T12:00:00')
+function shift(d,n){let t=asDate(d);t.setDate(t.getDate()+n);return local(t)}
+const fmt=(d,args={month:'short',day:'numeric'})=>asDate(d).toLocaleDateString('en-US',args)
+const duration=n=>[n>=60?Math.floor(n/60)+'h':'',n%60?n%60+'m':''].filter(Boolean).join(' ')||'0m'
+const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(-2)),clock=n=>pad(Math.floor(n/60)%24)+':'+pad(n%60)
+let day=today(),view='Today',timer
+function toast(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',4200)}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(db))}
+ catch(e){db=JSON.parse(localStorage.getItem(key)||'null')||initial;modal.close();draw();toast('Storage full. Change not saved. Export a backup.');return false}
+ modal.close();draw();return true
+}
+const btn=(action,label,ic='',cls='plain',value='',title=label)=>`<button type="button" data-act="${action}" data-val="${esc(value)}" class="${cls}" aria-label="${esc(title)}">${ic?icon(ic):''}${label}</button>`
+const sym=c=>{const color={Sleep:'#eeeafa',Meals:'#fff0da',Focus:'#e5f0fa',Leisure:'#fee8e0'}[c]
+ return `<span class="symbol" style="background:${color||'var(--mint)'};color:${({Sleep:'#755da4',Meals:'#b26b26',Focus:'#416994',Leisure:'#a05339'})[c]||'var(--green)'}">${icon(c,21)}</span>`}
+const head=(title,extra='')=>`<div class="row"><h2>${title}</h2>${extra}</div>`
+const card=inner=>`<section class="card">${inner}</section>`
+const empty=msg=>`<p class="empty">${msg}</p>`
+const dateNav=(label,step)=>`<div class="group">${btn('move','','left','icon',-step,'Previous')}<b>${label}</b>${btn('move','','right','icon',step,'Next')}</div>`
+const goalOf=x=>db.goals.find(g=>g.id===x.goal)
+const sum=ls=>ls.reduce((a,b)=>a+b.min,0)
+const start=()=>shift(day,-((asDate(day).getDay()+6)%7))
+const weekLogs=()=>db.logs.filter(x=>x.date>=start()&&x.date<shift(start(),7))
+const ordered=ls=>ls.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+const matches=(x,r)=>x.routine===r.id||(!x.routine&&x.cat===r.cat&&x.title.toLowerCase()===r.title.toLowerCase())
+// Estimate the usual start from recent observations, treating midnight as circular.
+function learned(r){
+ if(!r.adapt)return r
+ const samples=ordered(db.logs.filter(x=>matches(x,r)&&x.date<=today())).slice(-9)
+ if(samples.length<3)return r
+ const base=minutes(r.time)
+ const offsets=samples.map(x=>(minutes(x.time)-base+2160)%1440-720).sort((a,b)=>a-b)
+ return {...r,time:clock(base+offsets[Math.floor(offsets.length/2)]+1440),learned:true}
+}
+// Nearest neighbours by words and category estimate value from earlier ratings.
+function words(s){return new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1&&!['the','and','my','to','for','of','in','with'].includes(w)))}
+function similarity(a,b){let n=0;for(let w of a)if(b.has(w))n++;return n/Math.max(1,a.size+b.size-n)}
+function insight(x){
+ let tokens=words(x.title),g=goalOf(x)
+ let related=db.goals.find(t=>similarity(tokens,words(t.title))>0)
+ const aligned=!!(g||related||similarity(tokens,words(db.matters)))
+ const essential=['Sleep','Meals','Exercise','Home'].includes(x.cat)
+ const nearest=db.logs.filter(y=>y.date+y.time<x.date+x.time&&y.cat===x.cat)
+ .map(y=>({y,s:similarity(tokens,words(y.title))})).filter(z=>z.s>0)
+ .sort((a,b)=>b.s-a.s||b.y.date.localeCompare(a.y.date)).slice(0,5)
+ const avg=nearest.length?nearest.reduce((v,z)=>v+z.y.rating,0)/nearest.length:x.rating
+ const extra=x.min>db.budget
+ const low=!aligned&&!essential&&x.rating<=2&&(extra||avg<2.5&&nearest.length>=2)
+ const label=low?'Time drain?':aligned?'On track':essential?'Self-care':x.rating>=4?'Worthwhile':'Reflect'
+ const reason=low?'This may be wasting your time. Try a shorter session or swap it for something you value.':
+ essential?'Care and recovery count. If this felt difficult, consider a different time or approach.':
+ aligned?'This connects to '+(g?.title||related?.title||'your priorities')+'. '+(x.rating<=2?'Try another way to work toward it.':'Keep the parts that work for you.'):
+ x.rating>=4?'You valued this time. Enjoyment and rest count too.':'Did this leave you feeling better or move you toward a goal?'
+ return {label,low,reason:reason+' '+duration(x.min)+' · '+x.rating+'/5.'+(!aligned&&!essential&&extra?' Over your '+duration(db.budget)+' reflection threshold.':'')+(nearest.length?' Similar past entries averaged '+avg.toFixed(1)+'/5.':'')}
+}
+function logRow(x){
+ const a=insight(x)
+ return `<button class="item" data-act="edit" data-val="${x.id}"><span class="time">${x.time}</span>${sym(x.cat)}<span class="grow"><b>${esc(x.title)}</b><small>${duration(x.min)} · ${x.rating}/5 ${goalOf(x)?'· '+esc(goalOf(x).title):''}</small></span><span class="pill ${a.low?'hint':''}">${a.label}</span></button>`
+}
+function routineRow(r,edit=false){
+ return `<button class="item" data-act="${edit?'routine':'record'}" data-val="${r.id}"><span class="time">${r.time}</span>${sym(r.cat)}<span class="grow"><b>${esc(r.title)}</b><small>${duration(r.min)} · ${esc(r.cat)}${r.learned?' · Adapted':''}${edit?' · '+(r.days.length===7?'Daily':r.days.split('').map(i=>['Su','M','Tu','W','Th','F','Sa'][i]).join(' ')):''}</small></span>${edit?icon('edit'):icon('plus')}</button>`
+}
+function checklist(){
+ const done=db.complete[day]||[],n=db.chores.filter(c=>done.includes(c)).length
+ return card(head('Daily care',`<span class="pill">${n} / ${db.chores.length}</span>`)+
+ `<progress max="${db.chores.length||1}" value="${n}"></progress>`+db.chores.map((c,i)=>`<button class="item" data-act="check" data-val="${i}" aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c)?'checked':''}">${done.includes(c)?icon('check',16):''}</span><span class="${done.includes(c)?'done':''}">${esc(c)}</span></button>`).join('')+btn('settings','Customize','settings'))
+}
+function home(){
+ const logs=ordered(db.logs.filter(x=>x.date===day))
+ const plan=db.plan.filter(r=>r.days.includes(asDate(day).getDay())&&db.enabled.includes(r.cat)&&!logs.some(x=>matches(x,r))).map(learned).sort((a,b)=>a.time.localeCompare(b.time))
+ const h=new Date().getHours(),greeting=day===today()?'Good '+(h<12?'morning':h<18?'afternoon':'evening')+(db.name?', '+esc(db.name):'')+'.':fmt(day,{weekday:'long',month:'short',day:'numeric'})
+ const latest=logs.at(-1)
+ const hero=`<section class="hero">${scene}<div class="eyebrow">${fmt(day,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${greeting}</h1><p>${logs.length?duration(sum(logs))+' logged across '+logs.length+' '+(logs.length===1?'activity.':'activities.'):'A little structure for a calmer day.'}</p><div class="group">${btn('log','Log activity','plus','primary')}${!db.matters?btn('settings','Set priorities','spark'):''}</div></section>`
+ const note=`<section class="card note"><div class="group">${icon('spark',23)}<h2>Compass insight</h2></div>${latest?`<p><b>${esc(latest.title)}</b> · ${insight(latest).label}</p><p>${esc(insight(latest).reason)}</p>`:empty(db.matters?'Your priorities today: '+esc(db.matters):'Tell me what matters to you. I’ll use your ratings, goals and time to help you spot patterns.')}${btn('settings','Calibrate','settings')}</section>`
+ return hero+`<div class="columns"><div class="stack">${card(head('Day log',dateNav(day===today()?'Today':fmt(day),1))+(logs.map(logRow).join('')||empty('Nothing logged yet. Tap a planned activity below or log your own.')))}
+ ${card(head('Planned',btn('nav','Timetable','calendar','plain','Timetable'))+(plan.map(r=>routineRow(r)).join('')||empty('No more activities planned.')))}</div><div class="stack">${checklist()}${note}</div></div>`
+}
+function progressCard(ls){
+ return db.goals.map(g=>{
+ const n=sum(ls.filter(x=>x.goal===g.id))
+ return `<button class="item" data-act="goal" data-val="${g.id}">${sym('goal')}<span class="grow"><b>${esc(g.title)}</b><small>${duration(n)} of ${duration(g.min)} · ${Math.floor(n*100/g.min)}%</small><progress max="${g.min}" value="${n}"></progress></span>${icon('edit')}</button>`
+ }).join('')||empty('Give one priority a weekly time target, then link activities to it.')
+}
+function week(){
+ const ls=ordered(weekLogs()),days=Array.from({length:7},(_,i)=>shift(start(),i))
+ const values=days.map(d=>sum(ls.filter(x=>x.date===d))),max=Math.max(1,...values)
+ const chart=`<div class="chart">${days.map((d,i)=>`<button data-act="jump" data-val="${d}">${duration(values[i])}<div class="bar"><div style="height:${values[i]*100/max}%"></div></div>${fmt(d,{weekday:'short'})}</button>`).join('')}</div>`
+ const groups=categories.map(c=>[c,sum(ls.filter(x=>x.cat===c))]).filter(a=>a[1])
+ return head('Week',dateNav(fmt(start())+' – '+fmt(days[6]),7))+`<div class="columns"><div class="stack">${card(head(duration(sum(ls))+' logged')+chart)}
+ ${card(head('Activities')+days.map(d=>{let entries=ls.filter(x=>x.date===d);return entries.length?`<h3>${fmt(d,{weekday:'long',day:'numeric',month:'short'})}</h3>`+entries.map(logRow).join(''):''}).join('')+(!ls.length?empty('Select a day above to add activities.') :''))}</div><div class="stack">${card(head('Goals',btn('goal','Add','plus'))+progressCard(ls))}
+ ${card(head('Time by category')+groups.map(([c,n])=>`<div class="item">${sym(c)}<span class="grow">${c}</span>${duration(n)}</div>`).join('')+empty('Daily care tasks checked: '+days.reduce((n,d)=>n+(db.complete[d]||[]).length,0)))}</div></div>`
+}
+function draw(){
+ $('nav').innerHTML=['Today','Timetable','Week','Goals'].map((n,i)=>btn('nav',n,['today','calendar','week','goal'][i],n===view?'active':'',n)).join('')
+ $('#actions').innerHTML=btn('settings','','settings','icon','','Settings')+btn('log','','plus','primary','','Add activity')
+ const ls=weekLogs()
+ main.innerHTML=view==='Today'?home():view==='Week'?week():view==='Goals'?
+ head('Goals',btn('goal','New goal','plus','primary'))+`<div class="columns">${card(head('Week of '+fmt(start()))+progressCard(ls))}${card(head('What matters')+empty(esc(db.matters)||'Add your priorities to shape offline guidance.')+btn('settings','Calibrate','spark'))}</div>`:
+ head('Timetable',btn('routine','Add routine','plus','primary'))+`<div class="columns">${card(head('Recurring activities')+db.plan.filter(r=>db.enabled.includes(r.cat)).map(learned).sort((a,b)=>a.time.localeCompare(b.time)).map(r=>routineRow(r,true)).join(''))}${card(head('Your rhythm')+empty('Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.')+btn('settings','Tracking options','settings'))}</div>`
+}
+
+
+function dialog(title,content,submit,label='Save',remove){
+ form.innerHTML=head(title,btn('close','','close','icon','','Close'))+content+'<div role="alert" class="danger"></div><div class="row">'+(remove?btn('delete','Delete','','danger'):'<span></span>')+'<button class="primary">'+label+'</button></div>'
+ form.onsubmit=e=>{e.preventDefault();submit(new FormData(form))}
+ if(remove)$('[data-act=delete]').onclick=e=>{
+ if(e.currentTarget.textContent==='Confirm delete'){remove();save()}else {e.currentTarget.textContent='Confirm delete';e.currentTarget.setAttribute('aria-label','Confirm delete')}
+ }
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+function error(msg){const el=$('[role=alert]');el.textContent=msg;el.scrollIntoView({block:'nearest'})}
+const input=(title,n,v,type='text',opts='required')=>`<label>${title}<input type="${type}" name="${n}" value="${esc(v)}" ${opts}></label>`
+const select=(title,n,v,options)=>`<label>${title}<select name="${n}">${options.map(([val,name])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(name)}</option>`).join('')}</select></label>`
+const check=(name,v,label,on)=>`<label class="group"><input type="checkbox" name="${name}" value="${esc(v)}" ${on?'checked':''}>${esc(label)}</label>`
+const two=(a,b)=>`<div class="two">${a}${b}</div>`
+const titleField=(label,v)=>input(label,'title',v,'text','required maxlength="80" pattern=".*\\S.*"')
+const minuteField=(n,max=1440)=>input('Minutes','min',n,'number',`required min="1" max="${max}"`)
+function goalEditor(g){
+ dialog(g?'Edit goal':'New goal',titleField('Goal',g?.title)+minuteField(g?.min||150,10080)+'<small>Weekly target in minutes. Link entries while logging them to count toward this goal.</small>',f=>{
+ const value={title:f.get('title').trim(),min:+f.get('min')}
+ if(g)Object.assign(g,value);else db.goals.push({id:id(),...value})
+ save()
+ },'Save goal',g&&(()=>{db.goals=db.goals.filter(x=>x!==g);for(let x of [...db.logs,...db.plan])if(x.goal===g.id)x.goal=''}))
+}
+function editor(mode,item){
+ const planning=mode==='routine',editing=mode==='edit'||planning&&item
+ const x=item||{},now=new Date(),time=x.time||clock(now.getHours()*60+now.getMinutes())
+ const cat=x.cat||(db.enabled.includes('Other')?'Other':db.enabled[0])
+ const days=`<div class="two">${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((n,i)=>check('days',(i+1)%7,n,(x.days||'1234560').includes((i+1)%7))).join('')}</div>`+check('adapt','yes','Adapt to logged start times',x.adapt??true)
+ const feedback=select('How worthwhile was it?','rating',x.rating||3,[[1,'1 · Not worth it'],[2,'2 · Not much'],[3,'3 · Neutral'],[4,'4 · Worthwhile'],[5,'5 · Very worthwhile']])
+ const info=mode==='edit'?`<div class="card note"><b>${insight(x).label}</b><p>${esc(insight(x).reason)}</p></div>`:''
+ dialog(planning?item?'Edit routine':'New routine':editing?'Edit activity':'Log activity',
+ titleField('Activity',x.title)+select('Category','cat',cat,[...new Set([...db.enabled,cat])].map(c=>[c,c]))+
+ (!planning?input('Start date','date',x.date||day,'date','required max="'+today()+'"'):'')+
+ two(input(planning?'Base start':'Start time','time',time,'time'),minuteField(x.min||30))+
+ select('Linked goal','goal',x.goal,[['','No linked goal'],...db.goals.map(g=>[g.id,g.title])])+
+ (planning?days:feedback+input('Notes (optional)','notes',x.notes,'text','maxlength="500"')+info),f=>{
+ let v={title:f.get('title').trim(),time:f.get('time'),min:+f.get('min'),cat:f.get('cat'),goal:f.get('goal')}
+ if(planning){
+ if(!f.has('days'))return error('Choose at least one day.')
+ Object.assign(v,{days:f.getAll('days').join(''),adapt:f.has('adapt')})
+ }else{
+ day=f.get('date')
+ Object.assign(v,{date:day,rating:+f.get('rating'),notes:f.get('notes'),routine:mode==='record'?x.id:x.routine||''})
+ }
+ const list=planning?db.plan:db.logs
+ if(editing)Object.assign(x,v);else list.push({id:id(),...v})
+ if(save()&&!planning){const a=insight(v);toast(a.low?'This may be wasting your time. See the entry for details.':a.label+' · '+duration(v.min)+' saved')}
+ },planning?'Save routine':'Save activity',editing&&(()=>{let list=planning?db.plan:db.logs;list.splice(list.indexOf(x),1)}))
+}
+// A nearest-prototype classifier maps priority text to editable routine suggestions.
+// All examples and inference stay on this device.
+const examples=[
+ ['health healthy fit fitness strength gym run running walk walking cardio sports movement exercise','Exercise','Take a walk',20,'08:00'],
+ ['focus study studying homework school learn learning exams work career skills coding education','Focus','Focused practice',30,'09:00'],
+ ['friends friend family relationships social connection kids parents','Leisure','Catch up with family or friends',20,'18:00'],
+ ['clean home organized organisation organization organise organize tidy cleaning chores room','Home','Reset the room',10,'18:30'],
+ ['calm rest stress relaxation relax peace peaceful balance mindfulness mental health quiet journal journaling','Leisure','Quiet reflection',10,'20:30'],
+ ['read books reading book literature','Leisure','Read a chapter',20,'20:00'],
+ ['creativity music guitar piano instrument art painting drawing writing creative hobby hobbies','Focus','Creative practice',25,'17:00'],
+ ['meals cooking breakfast lunch dinner food cook kitchen','Meals','Prepare a meal',30,'18:00'],
+ ['sleep bedtime sleeping night evenings evening','Leisure','Wind down for bed',15,'21:30']
+]
+function suggestions(text,enabled){
+ const query=words(text+' '+db.goals.map(g=>g.title).join(' '))
+ const candidates=examples.map(([terms,cat,title,min,time])=>({cat,title,min,time,score:similarity(query,words(terms))}))
+ return candidates.filter(x=>x.score>0&&enabled.includes(x.cat)&&!db.plan.some(r=>r.title===x.title))
+ .sort((a,b)=>b.score-a.score).slice(0,3)
+}
+function showSuggestions(){
+ const f=new FormData(form)
+ const rows=suggestions(f.get('matters'),f.getAll('enabled'))
+ $('#ideas').innerHTML=rows.length?'<b>Suggested daily routines</b><small>Select any to add to your timetable when you save.</small>'+rows.map(x=>check('ideas',x.title,x.time+' · '+x.title+' ('+duration(x.min)+')',f.getAll('ideas').includes(x.title))).join(''):''
+}
+function settings(){
+ dialog('Calibrate DayCompass',
+ input('Your name (optional)','name',db.name,'text','maxlength="36"')+
+ `<label>What matters to you?<textarea name="matters" maxlength="500" rows="3" placeholder="Family, learning piano, quiet evenings…">${esc(db.matters)}</textarea></label>`+
+ input('Reflect on low-rated time over (minutes)','budget',db.budget,'number','required min="1" max="1440"')+
+ '<small>The offline model compares similar activities and ratings. Your goals and priorities help it interpret your time.</small>'+
+ `<div id="ideas" class="fields"></div><details><summary>Personalize with AI or search</summary><div class="fields">
+ <p class="muted">Try your browser’s free on-device AI. It may need an initial model download. You can also connect a trusted, free chat completions endpoint. No key is bundled.</p>
+ <a href="https://www.google.com/search?q=how+to+set+realistic+weekly+goals+and+daily+routines" target="_blank" rel="noopener noreferrer">Search the web for planning ideas ↗</a>
+ ${input('Optional chat completions URL','endpoint','','url','placeholder="https://…/v1/chat/completions"')}
+ ${input('Model name for endpoint','model','','text','autocomplete="off"')}
+ ${input('Optional API key (never saved)','token','','password','autocomplete="off"')}
+ <small>With a URL, Generate sends only your priorities and goal names to that provider. Check its price and privacy terms first. The endpoint must allow browser requests.</small>
+ ${btn('generate','Generate suggestions','spark','soft')}
+ <div id="advice" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+ <small>Saved advice appears below. Add any suggestions you like to your priorities, goals or timetable.</small>
+ <div class="muted">${esc(db.advice)}</div>
+ </div></details>
+ <h3>Track activities</h3><div class="two">${categories.map(c=>check('enabled',c,c,db.enabled.includes(c))).join('')}</div>
+ <small>Turning off a category hides its routines. Your past entries stay available.</small>
+ <h3>Daily care</h3>${basics.map(c=>check('chores',c,c,db.chores.includes(c))).join('')}
+ <details><summary>Backup & restore</summary><div class="fields"><small>Backups contain your personal data in plain text. Keep them private. Restoring replaces local data.</small>${btn('export','Export backup','','soft')}
+ <label>Choose backup<input type="file" id="backup" accept=".json,application/json"></label>${btn('restore','Replace data from backup','','danger')}</div></details>`,
+ f=>{
+ if(!f.has('enabled'))return error('Choose at least one category.')
+ Object.assign(db,{name:f.get('name').trim(),matters:f.get('matters').trim(),budget:+f.get('budget'),enabled:f.getAll('enabled'),chores:f.getAll('chores')})
+ for(const x of suggestions(db.matters,db.enabled)){
+ if(f.getAll('ideas').includes(x.title))db.plan.push({id:id(),title:x.title,cat:x.cat,time:x.time,min:x.min,days:'1234560',adapt:true})
+ }
+ if($('#advice').dataset.ready)db.advice=$('#advice').textContent
+ save()
+ },'Save settings')
+ form.elements.matters.oninput=showSuggestions
+ form.querySelectorAll('[name=enabled]').forEach(c=>c.onchange=showSuggestions)
+ showSuggestions()
+}
+async function generate(button){
+ const f=new FormData(form),out=$('#advice'),url=f.get('endpoint').trim(),model=f.get('model').trim(),token=f.get('token').trim()
+ delete out.dataset.ready
+ if(!f.get('matters').trim())return out.textContent='Enter your priorities first.'
+ const prompt='Suggest one realistic weekly goal in minutes and two short daily routines with times. Be kind and concise, under 80 words. Priorities: '+f.get('matters')+'. Goals: '+db.goals.map(g=>g.title).join(', ')
+ button.disabled=true;out.textContent='Preparing suggestions…'
+ try{
+ let answer
+ if(url){
+ const u=new URL(url)
+ if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error()
+ if(!model)return out.textContent='Enter a model name.'
+ const ctrl=new AbortController(),limit=setTimeout(()=>ctrl.abort(),45000)
+ try{
+ const r=await fetch(u,{method:'POST',credentials:'omit',redirect:'error',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({model,messages:[{role:'user',content:prompt}]})})
+ if(!r.ok)throw Error()
+ answer=(await r.json()).choices[0].message.content
+ }finally{clearTimeout(limit)}
+ }else{
+ if(!window.LanguageModel||await LanguageModel.availability()==='unavailable')throw Error()
+ const ai=await LanguageModel.create()
+ try{answer=await ai.prompt(prompt)}finally{ai.destroy()}
+ }
+ if(typeof answer!=='string'||!answer.trim())throw Error()
+ out.textContent=answer.slice(0,3000);out.dataset.ready='yes'
+ }catch(e){out.textContent=url?'Provider unavailable. Check its URL, CORS permissions, model and key. Offline guidance remains active.':'This device does not have a usable browser AI. Offline guidance still works. Try a free provider or use the search link.'}
+ finally{button.disabled=false;form.elements.token&&(form.elements.token.value='')}
+}
+function backup(){
+ const json=JSON.stringify(db)
+ if(window.AndroidBackup)return AndroidBackup.save(json)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='DayCompass-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function valid(d){
+ const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&local(asDate(x))===x
+ const str=x=>typeof x==='string',num=(x,max)=>Number.isInteger(x)&&x>0&&x<=max
+ const subset=(xs,ys)=>Array.isArray(xs)&&xs.every(x=>ys.includes(x))
+ const okId=x=>str(x)&&/^[a-zA-Z0-9-]{1,60}$/.test(x)
+ const base=x=>okId(x.id)&&str(x.title)&&num(x.min,10080)
+ const activity=x=>base(x)&&x.min<=1440&&categories.includes(x.cat)&&str(x.time)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)
+ return str(d.name)&&str(d.matters)&&num(d.budget,1440)&&subset(d.enabled,categories)&&d.enabled.length&&subset(d.chores,basics)&&
+ d.complete&&typeof d.complete==='object'&&!Array.isArray(d.complete)&&Object.entries(d.complete).every(([k,v])=>date(k)&&subset(v,basics))&&
+ Array.isArray(d.goals)&&d.goals.every(base)&&Array.isArray(d.logs)&&d.logs.every(x=>activity(x)&&date(x.date)&&num(x.rating,5))&&
+ Array.isArray(d.plan)&&d.plan.every(x=>activity(x)&&str(x.days)&&/^[0-6]{1,7}$/.test(x.days))
+}
+async function restore(button){
+ const file=$('#backup').files[0]
+ if(!file)return error('Choose a backup first.')
+ if(button.textContent!=='Confirm replacement'){button.textContent='Confirm replacement';button.setAttribute('aria-label','Confirm replacement');return}
+ try{
+ const data=JSON.parse(await file.text())
+ if(!valid(data))throw Error()
+ db=data;save()
+ }catch(e){error('Cannot read this DayCompass backup.')}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return
+ const {act,val}=b.dataset,r=db.plan.find(x=>x.id===val)
+ switch(act){
+ case 'close':modal.close();return
+ case 'move':day=shift(day,+val);break
+ case 'nav':view=val;if(view==='Today')day=today();window.scrollTo(0,0);break
+ case 'jump':day=val;view='Today';window.scrollTo(0,0);break
+ case 'log':if(day>today())day=today();editor('log');return
+ case 'edit':editor('edit',db.logs.find(x=>x.id===val));return
+ case 'record':if(day>today()){toast('Log planned activities on the day or afterward.');return}editor('record',learned(r));return
+ case 'routine':editor('routine',r);return
+ case 'goal':goalEditor(db.goals.find(x=>x.id===val));return
+ case 'settings':settings();return
+ case 'generate':generate(b);return
+ case 'export':backup();return
+ case 'restore':restore(b);return
+ case 'check':{
+ const a=new Set(db.complete[day]||[]),c=db.chores[+val]
+ if(a.has(c))a.delete(c);else a.add(c)
+ db.complete[day]=Array.from(a);save();return
+ }
+ default:return
+ }
+ draw()
+})
+modal.addEventListener('close',()=>{if(!modal.open)form.replaceChildren()})
+if(location.host==='127.0.0.1:17349')setInterval(()=>fetch('/alive').catch(()=>{}),30000)
+draw()
+</script></html>
+
