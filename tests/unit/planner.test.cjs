@@ -59,3 +59,52 @@ test('bounded history selection matches stable full sort', () => {
   const expected=logs.map(y=>({y,s:a.similarity(tokens,a.words(y.title))})).filter(z=>z.s>0).sort((p,q)=>q.s-p.s||q.y.date.localeCompare(p.y.date)).slice(0,5);
   assert.deepEqual(a.nearestEntries(x,tokens),expected);
 });
+
+function periods(logs = []) {
+  const body = section('const pad =', 'const dateFormats =') +
+    section('const goalMonday =', 'function rangeLabel(') +
+    section('function goalStats(', 'function goalAmount(');
+  return new Function('db','sum', body + 'return {goalWindow, goalStats};')(
+    {logs}, rows => rows.reduce((n, r) => n + r.min, 0));
+}
+for (const [period, date, expected] of [
+  ['weekly','2027-01-01',['2026-12-28','2027-01-03']],
+  ['monthly','2024-02-29',['2024-02-01','2024-02-29']],
+  ['monthly','2026-12-31',['2026-12-01','2026-12-31']],
+  ['yearly','2026-04-01',['2026-01-01','2026-12-31']],
+  ['daily','2026-03-08',['2026-03-08','2026-03-08']]
+]) test(period+' bounds for '+date,()=>assert.deepEqual(periods().goalWindow({period},date),expected));
+test('custom dates include both limits, excluding unlinked and out-of-window logs',()=>{
+  const logs = [1,2,3,4].map(day=>({date:'2026-02-0'+day,goal:'g',min:25}));
+  logs.push({...logs[1],goal:'other'});
+  const result = periods(logs).goalStats({id:'g',period:'custom',from:logs[1].date,to:logs[2].date,min:51},logs[2].date);
+  assert.deepEqual([result.value,result.done,result.pct],[50,false,98]);
+});
+test('quantity sums avoid rounding errors',()=>{
+  const logs=[0.1,0.2].map(quantity=>({date:'2026-01-05',goal:'g',quantity}));
+  const result=periods(logs).goalStats({type:'quantity',id:'g',target:0.3},logs[0].date);
+  assert.deepEqual([result.value,result.done,result.pct],[0.3,true,100]);
+});
+test('milestones count once per period',()=>{
+  const dates=['2026-03-03','2026-03-04'];
+  const g={type:'milestones',milestones:[{dates},{dates:['2026-03-01']}]};
+  assert.equal(periods().goalStats(g,dates[0]).pct,50);
+});
+test('quiet hours wrap at midnight and are half-open',()=>{
+  const db={quietFrom:'22:00',quietTo:'06:00'};
+  const quiet=new Function('db',section('function isQuiet(', 'function schedulePhone(')+'return isQuiet;')(db);
+  assert.deepEqual(['21:59','22:00','00:00','05:59','06:00'].map(quiet),[false,true,true,true,false]);
+  db.quietTo=db.quietFrom;
+  assert.equal(quiet('22:00'),false);
+});
+test('optimized matching agrees with the full ranking on shuffled, tied and repeated logs',()=>{
+  const logs=Array.from({length:280},(_,i)=>({...activity,id:i,title:['Walk','Walk far','Walk','Read book'][i%4],
+    date:'2026-12-'+String(1+(i*17)%27).padStart(2,'0'),time:i%2?'09:00':'14:00'}));
+  const uncached=scoring({logs});
+  const memoized=new Function('db',section('function words(', 'function logRow(')+
+    'renderMemo={words:new Map(),insights:new Map(),categories:null,sorted:new Set()};return {words,nearestEntries};')({logs});
+  for(const row of logs.filter((_,i)=>i%7===0)){
+    const actual=memoized.nearestEntries(row,memoized.words(row.title));
+    assert.deepEqual(actual,uncached.nearestEntries(row,uncached.words(row.title)));
+  }
+});

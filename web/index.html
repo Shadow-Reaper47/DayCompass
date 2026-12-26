@@ -1634,9 +1634,35 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         format === "json" ? "application/json" : "application/octet-stream",
       );
     }
-    const profiles = () => JSON.parse(localStorage.getItem("profiles") || '{"main":"Personal"}');
+    // The directory and lock live outside the journal. Damage to either must
+    // never make the journal visible or replace it with a new profile.
+    function profiles() {
+      const names = { main: "Personal" };
+      const raw = localStorage.getItem("profiles");
+      try {
+        const saved = raw && JSON.parse(raw);
+        if (saved && typeof saved === "object" && !Array.isArray(saved))
+          for (const [key, label] of Object.entries(saved))
+            if ((key === "main" || /^[0-9-]+$/.test(key)) && typeof label === "string")
+              names[key] = label;
+      } catch { /* Discover saved profiles below without changing storage. */ }
+      for (const key of Object.keys(localStorage)) {
+        const match = /^profile\.([0-9-]+)$/.exec(key);
+        if (match) names[match[1]] ??= "Recovered " + match[1].slice(-6);
+      }
+      names[profile] ??= "This profile";
+      return names;
+    }
     const pinKey = () => "lock." + profile;
-    const hasPin = () => !!localStorage.getItem(pinKey());
+    const hasPin = () => localStorage.getItem(pinKey()) !== null;
+    function pinRecord() {
+      try {
+        const record = JSON.parse(localStorage.getItem(pinKey()));
+        if (typeof record?.salt === "string" && record.salt &&
+            typeof record.hash === "string" && record.hash) return record;
+      } catch { /* Keep the profile locked. */ }
+      return null;
+    }
     async function digest(pin, salt) {
       const bytes = new TextEncoder();
       const material = await crypto.subtle.importKey("raw", bytes.encode(pin), "PBKDF2", false, [
@@ -1650,10 +1676,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return Array.from(new Uint8Array(result)).join("-");
     }
     async function checkPin(pin) {
-      const raw = localStorage.getItem(pinKey());
-      if (!raw) return true;
-      const { salt, hash } = JSON.parse(raw);
-      return hash === (await digest(pin, salt));
+      if (!hasPin()) return true;
+      const record = pinRecord();
+      return !!record && record.hash === (await digest(pin, record.salt));
     }
     const pinField = (text, n) =>
       input(text, n, "", "password", 'inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="off" required');
@@ -1709,7 +1734,19 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       $("#actions").innerHTML = "";
       $("#toast").textContent = "";
       stopVoice();
-      const bio = JSON.parse(localStorage.getItem(pinKey())).bio;
+      const record = pinRecord();
+      if (!record) {
+        dialog("Profile stays locked",
+          "<p>The PIN settings for this profile are damaged. Your entries are still on this device. Switch profiles or restore a backup in a different profile.</p>" +
+          select("Switch profile", "switch", profile, Object.entries(profiles())),
+          f => {
+            if (profile === f.get("switch")) return error("Choose another profile first.");
+            changeProfile(f.get("switch"));
+          }, "Open selected profile");
+        form.querySelector("[data-act=close]").remove();
+        return;
+      }
+      const bio = record.bio === true;
       dialog(
         "Unlock " + esc(profiles()[profile]),
         pinField("PIN", "pin") +
@@ -1851,7 +1888,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     const goalOf = (x) => db.goals.find((g) => g.id === x.goal);
     const sum = (ls) => ls.reduce((a, b) => a + b.min, 0);
     const start = () => shift(day, -((asDate(day).getDay() + 6) % 7));
-    const weekLogs = () => db.logs.filter((x) => x.date >= start() && x.date < shift(start(), 7));
+    function weekLogs() {
+      const first = start(), after = shift(first, 7);
+      return db.logs.filter(x => x.date >= first && x.date < after);
+    }
     const ordered = (ls) => ls.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     // Reserve explicitly logged routines first. Each manual entry can claim
     // only one remaining occurrence. Equal distances keep timetable order.
@@ -1891,7 +1931,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           samples.get(rid).push(x);
         }
       }
-      return samples;
+      return Object.assign(samples, { logs: db.logs, plan: db.plan, count: db.logs.length, day: current });
     }
     // Estimate the usual start from recent observations, treating midnight as circular.
     function learned(r) {
@@ -1931,6 +1971,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           }
         }
         entries = renderMemo.categories.get(x.cat) || [];
+        // Sort each category once. Stable ties preserve entry order on the same date.
+        if (!renderMemo.sorted.has(x.cat)) {
+          entries.sort((a,b) => a.date === b.date ? 0 : a.date < b.date ? 1 : -1);
+          renderMemo.sorted.add(x.cat);
+        }
       }
       const nearest = [], stamp = x.date + x.time;
       for (const y of entries) {
@@ -1941,6 +1986,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         if (at >= 0) nearest.splice(at, 0, {y, s});
         else if (nearest.length < 5) nearest.push({y, s});
         if (nearest.length > 5) nearest.pop();
+        // Five perfect matches in newest-first order cannot be displaced.
+        if (renderMemo && nearest.length === 5 && nearest[4].s === 1) break;
       }
       return nearest;
     }
@@ -2403,7 +2450,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const ls = db.logs.filter((x) => x.date >= a && x.date <= end);
       if (!ls.length)
         return "No entries for " + rangeLabel(a, end) + ". Start with one activity and rate how it felt.";
-      const prev = sum(db.logs.filter((x) => x.date >= shift(a, -7) && x.date <= shift(end, -7)));
+      const previousStart = shift(a, -7), previousEnd = shift(end, -7);
+      const prev = sum(db.logs.filter(x => x.date >= previousStart && x.date <= previousEnd));
       const delta = sum(ls) - prev,
         days = new Set(ls.map((x) => x.date)).size;
       const lines = [
@@ -2597,7 +2645,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
 
     let renderedView = "", renderedMarkup = "", renderedActions = "";
     function draw() {
-      history = undefined;
+      // Persist invalidates training history on edits. View switches do not
+      // change training samples. Midnight and in-memory fixture changes can.
+      if (history && (history.logs !== db.logs || history.count !== db.logs.length ||
+          history.plan !== db.plan || history.day !== today())) history = undefined;
       if (locked) return;
       applyTheme();
       if (recovery) {
@@ -2628,7 +2679,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         actionsNode.innerHTML = actions;
         renderedActions = actions;
       }
-      renderMemo = {words:new Map(), insights:new Map(), categories:null};
+      renderMemo = {words:new Map(), insights:new Map(), categories:null, sorted:new Set()};
       let markup;
       try {
         markup =
@@ -2696,6 +2747,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       $("#discardPrompt button").focus();
     }
     function dialog(title, content, submit, label = "Save", remove) {
+      cancelProvider();
       editorBaseline = null;
       form.innerHTML =
         head(title, btn("close", "", "close", "icon", "", "Close")) +
@@ -3015,23 +3067,26 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function schedulePhone() {
       if (!android || recovery) return;
-      const list = [];
-      if (db.remind && android.notificationsEnabled()) {
-        for (let i = 0; i < 7; i++) {
-          const date = shift(today(), i);
+      const reminders = [], recent = [], enabled = !!db.remind && android.notificationsEnabled();
+      const hidden = hasPin(), now = Date.now(), dateToday = today();
+      if (enabled) {
+        // Include yesterday at midnight. Native delivery only retries previously
+        // queued, still-relevant alarms and drops stale titles on profile changes.
+        for (let i = -1; i < 7 && reminders.length < 64; i++) {
+          const date = shift(dateToday, i);
           for (const r of remaining(date)) {
             const at = when(date, r.time);
-            if (at > Date.now() && !isQuiet(r.time))
-              list.push({
-                id: instance(r, date),
-                at,
-                title: hasPin() ? "Planned activity" : r.title,
-                sound: !!db.sound,
-              });
+            if (at <= now - 3600000 || isQuiet(r.time)) continue;
+            (at > now ? reminders : recent).push({
+              id: instance(r, date), at,
+              title: hidden ? "Planned activity" : r.title,
+              sound: !!db.sound,
+            });
+            if (reminders.length === 64) break;
           }
         }
       }
-      android.schedule(JSON.stringify(list.slice(0, 64)));
+      android.schedule(JSON.stringify({ reminders, recent, enabled, private: hidden, profile }));
     }
     function nextSlot(date, min, from, ignore) {
       let t = from;
@@ -3054,6 +3109,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return t + min <= 1440 ? clock(t) : null;
     }
     function setMove(k, value) {
+      history = undefined;
       db.moves ??= {};
       db.moves[k] = value;
     }
@@ -3072,7 +3128,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                     return `<div class="fields" style="margin:16px 0">${routineRow(r)}<div class="flex">${missed ? '<span class="pill hint">Missed</span>' : ""}${btn("done", "Done", "check", "soft compact", k)}${btn("snooze", "Snooze 10m", "", "plain compact", k)}${btn("skip", "Skip", "", "plain compact", k)}${btn("reschedule", missed && db.missed === "suggest" ? "Try another time" : "Reschedule", "", "plain compact", k)}</div></div>`;
                   })
                   .join("")),
-        )}</div>${card(head("Delivery") + empty(db.remind ? "Quiet hours · " + db.quietFrom + " – " + db.quietTo : "Notifications are off. Enable them in settings.") + empty("Android schedules up to 64 reminders for the next seven days. Windows reminders run while DayCompass is open or in the tray."))}</div>`
+        )}</div>${card(head("Delivery") + empty(db.remind ? "Quiet hours · " + esc(db.quietFrom || "22:00") + " – " + esc(db.quietTo || "07:00") : "Notifications are off. Enable them in settings.") + empty("Android schedules up to 64 reminders for the next seven days. Windows reminders run while DayCompass is open or in the tray."))}</div>`
       );
     }
     function reminderAction(action, k) {
@@ -3112,6 +3168,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         stamp = date + t;
       if (lastTick === stamp) return;
       if (lastTick && lastTick.slice(0, 10) !== date) {
+        history = undefined;
         if (day === lastTick.slice(0, 10)) day = date;
         schedulePhone();
         if (!locked && !modal.open) draw();
@@ -3212,7 +3269,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                   ? (sum(ls) / 60).toFixed(1) + " h"
                   : unit === "1–5"
                     ? (ls.at(-1)?.quantity || "–") + "/5"
-                    : ls.reduce((a, x) => a + (+x.quantity || 1), 0) + " " + unit;
+                    : ls.reduce((a, x) => a + (x.quantity ?? 1), 0) + " " + unit;
             return `<button data-act="health" data-val="${c}">${sym(c)}${c}<small>${esc(value)}</small></button>`;
           })
           .join(
@@ -3506,7 +3563,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         return;
       }
       if (action === "unlock") {
-        if (locked && JSON.parse(localStorage.getItem(pinKey()) || "{}").bio && payload === "ok") unlock();
+        if (locked && pinRecord()?.bio === true && payload === "ok") unlock();
         else if (locked) error("Use your profile PIN to continue.");
         return;
       }
@@ -3962,6 +4019,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       "Home",
     ];
     function startSetup(first = false) {
+      cancelProvider();
       endTour();
       if (!first) stopVoice();
       editorBaseline = null;
@@ -4766,12 +4824,25 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (win && !db.configured) form.elements.startup.closest("details").open = true;
       form.elements.faith.onchange = faithOptions;
       faithOptions();
-      const revokeConsent = () => { form.elements.providerConsent.checked = false; };
+      const revokeConsent = () => {
+        form.elements.providerConsent.checked = false;
+        cancelProvider();
+        const advice = $("#advice");
+        if (advice) {
+          delete advice.dataset.ready;
+          advice.textContent = "";
+        }
+      };
       form.elements.matters.oninput = () => { revokeConsent(); showSuggestions(); };
       for (const name of ["endpoint", "model", "token"])
         form.elements[name].addEventListener("input", revokeConsent);
       form.querySelectorAll("[name=enabled]").forEach((c) => (c.onchange = showSuggestions));
       showSuggestions();
+    }
+    let providerRequest;
+    function cancelProvider() {
+      providerRequest?.abort();
+      providerRequest = null;
     }
     async function generate(button) {
       const f = new FormData(form),
@@ -4807,6 +4878,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           if (!model) return (out.textContent = "Enter a model name.");
           const ctrl = new AbortController(),
             limit = setTimeout(() => ctrl.abort(), 45000);
+          providerRequest = ctrl;
           try {
             const r = await fetch(u, {
               method: "POST",
@@ -4821,7 +4893,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             });
             if (!r.ok) throw Error();
             answer = (await r.json()).choices[0].message.content;
+            if (providerRequest !== ctrl) return;
+          } catch (reason) {
+            if (providerRequest !== ctrl) return;
+            throw reason;
           } finally {
+            if (providerRequest === ctrl) providerRequest = null;
             clearTimeout(limit);
           }
         } else {
@@ -4867,6 +4944,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (!Array.isArray(custom) || custom.some((c) => !str(c) || !c.trim() || c.length > 400)) return false;
       if (d.faith && (!str(d.faith) || !Object.hasOwn(religions, d.faith))) return false;
       if (d.version != null && d.version !== 2) return false;
+      for (const value of [d.quietFrom, d.quietTo])
+        if (value != null && (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value))) return false;
+
       if (d.running != null) {
         const { start, title, cat } = d.running;
         if (
@@ -4888,9 +4968,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       )
         return false;
       if (
-        d.moves &&
-        (typeof d.moves !== "object" ||
-          Object.values(d.moves).some(
+        d.moves != null &&
+        (typeof d.moves !== "object" || Array.isArray(d.moves) || Object.values(d.moves).some(
             (v) => v !== "skip" && (!str(v) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
           ))
       )
@@ -5071,6 +5150,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     });
     modal.addEventListener("close", () => {
       if (!modal.open) {
+        cancelProvider();
         editorBaseline = null;
         form.replaceChildren();
       }

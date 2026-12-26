@@ -88,6 +88,38 @@ class Privacy(unittest.TestCase):
         self.click("Save settings")
         self.assertFalse(self.page.evaluate("JSON.stringify(localStorage).includes('synthetic-token')"))
 
+    def delayed_request(self):
+        self.page.evaluate("""() => {
+          window.fetch = (url, opts) => new Promise((resolve, reject) => {
+            window.submitted = opts.signal;
+            opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+          });
+        }""")
+        self.field("providerConsent").check()
+        self.generate()
+
+    def test_close_cancels_pending_request(self):
+        self.delayed_request()
+        self.click("Close")
+        self.page.wait_for_function("window.submitted.aborted", timeout=3000)
+        self.assertNotIn("synthetic-token", self.page.evaluate("JSON.stringify(localStorage)"))
+
+    def test_edit_cancels_pending_request(self):
+        self.delayed_request()
+        self.field("matters").fill("Updated priorities")
+        self.assertTrue(self.page.evaluate("window.submitted.aborted"))
+        expect(self.page.locator("#advice")).to_be_empty()
+        expect(self.field("providerConsent")).not_to_be_checked()
+
+    def test_provider_timeout(self):
+        self.page.evaluate("""() => {
+          const later = window.setTimeout;
+          window.setTimeout=(fn,ms,...args) => later(fn,ms===45000 ? 10 : ms,...args);
+        }""")
+        self.delayed_request()
+        expect(self.page.locator("#advice")).to_contain_text("Offline guidance remains active")
+        self.assertTrue(self.page.evaluate("window.submitted.aborted"))
+
     def test_invalid_response_falls_back(self):
         self.response={"unexpected":"response"}
         self.field("providerConsent").check()

@@ -61,6 +61,36 @@ class Recovery(unittest.TestCase):
         expect(self.page.locator("#recoveryMessage")).to_contain_text("could not be completed")
         self.assertEqual(self.page.evaluate("localStorage.getItem(key)"),'{"name":42}')
 
+    def test_damaged_pin_fails_closed(self):
+        self.page.evaluate("""() => {
+          db.name="Private example"; persist(); localStorage.setItem(pinKey(),"{bad");
+        }""")
+        self.page.reload()
+        expect(self.page.get_by_text("Profile stays locked")).to_be_visible()
+        self.page.keyboard.press("Escape")
+        self.assertTrue(self.page.evaluate("locked && modal.open && !main.innerHTML"))
+        self.assertFalse("Private example" in self.page.locator("body").inner_text())
+        self.assertEqual(self.page.evaluate("localStorage.getItem(pinKey())"), "{bad")
+
+    def test_corrupt_directory_recovers_names_without_dropping_lock(self):
+        self.page.evaluate("""async () => {
+          const salt=id(),hash=await digest("1212",salt);
+          localStorage.setItem(pinKey(),JSON.stringify({salt,hash}));
+          localStorage.setItem("profile.123-456",JSON.stringify(fresh()));
+          localStorage.setItem("profiles","{bad");
+        }""")
+        self.page.reload()
+        expect(self.page.get_by_role("button",name="Unlock")).to_be_visible()
+        self.assertTrue(self.page.evaluate("locked && !!profiles()['123-456']"))
+        self.page.fill('dialog [name=pin]', '1212')
+        self.page.get_by_role("button",name="Unlock").click()
+        expect(self.page.locator("dialog")).to_be_hidden()
+        self.assertEqual(self.page.evaluate("localStorage.getItem('profiles')"),"{bad")
+
+    def test_invalid_schedule_fields_rejected(self):
+        for data in [{"quietFrom":"incorrect"}, {"quietTo":"24:00"}, {"moves":[]}, {"moves":False}]:
+            self.assertFalse(self.page.evaluate("v=>valid({...fresh(),...v})", data))
+
     def test_locked_profile_requires_pin(self):
         self.page.evaluate("""async () => {
             const salt=id(), hash=await digest('4521',salt);
