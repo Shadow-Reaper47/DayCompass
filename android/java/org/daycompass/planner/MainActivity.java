@@ -42,11 +42,20 @@ public class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this);
         frame.addView(web);
         frame.setOnApplyWindowInsetsListener((view, ins) -> {
-            view.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(),
-                ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets safe = ins.getInsets(
+                    android.view.WindowInsets.Type.systemBars() |
+                    android.view.WindowInsets.Type.displayCutout() |
+                    android.view.WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            } else {
+                view.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(),
+                    ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
+            }
             return ins;
         });
         setContentView(frame);
+        frame.requestApplyInsets();
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);

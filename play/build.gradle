@@ -22,7 +22,7 @@ android {
     sourceSets {
         main {
             manifest.srcFile 'src/main/AndroidManifest.xml'
-            java.srcDirs = ['../android']
+            java.srcDirs = ['../android/java']
             res.srcDirs = ['../android/res']
             assets.srcDirs = ['../web']
         }

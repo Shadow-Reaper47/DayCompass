@@ -58,7 +58,7 @@ jobs:
           trap 'kill "$host_pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:17349/alive
           failed=0
-          for suite in tests/integration/test_http.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_recovery.py test_privacy.py; do
+          for suite in tests/integration/test_http.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_recovery.py test_privacy.py test_performance.py; do
             if ! python "$suite" 2>&1 | tee "test-results/$(basename "$suite").log"; then failed=1; fi
           done
           exit "$failed"
@@ -138,11 +138,19 @@ jobs:
         run: sdkmanager --version && test -f "$ANDROID_HOME/platforms/android-36/android.jar"
       - name: Lint and build unsigned release candidate
         run: gradle -p play --no-daemon verifySharedManifest lintDebug assembleDebug bundleRelease
+      - name: Print full Android lint report
+        if: always()
+        run: |
+          find play/build -name 'lint-results-debug.txt' -exec cat {} \;
       - name: Check bundle assets
         run: |
           bundle=$(find play/build/outputs/bundle/release -name '*.aab' -print -quit)
           test -n "$bundle"
           unzip -p "$bundle" base/assets/index.html | cmp - web/index.html
+          unzip -p "$bundle" base/dex/classes.dex > /tmp/daycompass.dex
+          "$ANDROID_HOME/build-tools/35.0.0/dexdump" /tmp/daycompass.dex > /tmp/daycompass-dex.txt
+          grep -F "Lorg/daycompass/planner/MainActivity;" /tmp/daycompass-dex.txt >/dev/null
+          grep -F "Lorg/daycompass/planner/ReminderReceiver;" /tmp/daycompass-dex.txt >/dev/null
           {
             echo '### Android release candidate'
             echo 'API 36 build; unsigned bundle, not for production upload.'
