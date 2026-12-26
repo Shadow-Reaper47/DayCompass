@@ -372,7 +372,27 @@
       gap: 12px;
     }
     .danger {
-      color: #a73a2e;
+      color: var(--danger, #a73a2e);
+    }
+    .profile-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .profile-actions button {
+      padding-inline: 6px;
+      min-height: 44px;
+      border: 1px solid var(--line);
+    }
+    .profile-actions button:disabled { opacity: 0.55; }
+    .removal-fields { gap: 12px; }
+    .removal-fields input[type=checkbox] { flex-shrink: 0; }
+    .permanent-delete, .permanent-delete:hover {
+      background: #a13229;
+      color: white;
+    }
+    .permanent-delete:hover {
+      background: #84261f;
     }
     details {
       border-top: 1px solid var(--line);
@@ -1572,8 +1592,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         }
       };
     }
+    let deletingProfile = false;
     function persist() {
-      if (recovery) return false;
+      if (deletingProfile || recovery) return false;
       history = undefined;
       const json = JSON.stringify(db);
       try {
@@ -1610,6 +1631,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const name = key;
       try {
         const storage = await snapshotStore();
+        // An earlier save may still be opening IndexedDB when deletion starts.
+        if (deletingProfile || localStorage.getItem(name) === null) {
+          storage.close();
+          return;
+        }
         const store = storage.transaction("copies", "readwrite").objectStore("copies");
         const req = store.get(name);
         req.onsuccess = () => {
@@ -1650,8 +1676,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     }
-    function backup() {
-      const format = form.elements.format.value;
+    function backup(format = form.elements.format.value) {
       const data = clone(db);
       delete data.androidUsage;
       delete data.remind;
@@ -1665,7 +1690,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     // The directory and lock live outside the journal. Damage to either must
     // never make the journal visible or replace it with a new profile.
     function profiles() {
-      const names = { main: "Personal" };
+      const names = {};
+      if (profile === "main" || ["daycompass.1", "lock.main", "setup.main"].some(k => localStorage.getItem(k) !== null))
+        names.main = "Personal";
       const raw = localStorage.getItem("profiles");
       try {
         const saved = raw && JSON.parse(raw);
@@ -1817,9 +1844,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       dialog(
         "Profiles",
         select("Open a profile", "switch", profile, Object.entries(profiles())) +
-          btn("switch", "Switch profile", "", "soft") +
+          '<div class="profile-actions">' + btn("switch", "Switch profile", "", "soft") +
+          btn("deleteProfile", "Delete profile", "", "danger") + "</div>" +
+          '<small id="profileHint" role="status"></small>' +
           input("New profile name", "newName", "", "text", 'required maxlength="36" pattern=".*\\S.*"') +
-          "<small>Profiles keep separate data. A backup contains the active profile only. Windows tray settings apply to this device.</small>",
+          "<small>Each profile has its own journal and backups." +
+          (win ? " Tray settings apply to this device." : "") + "</small>",
         (f) => {
           const next = id();
           localStorage.setItem(
@@ -1830,6 +1860,119 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         },
         "Create & open",
       );
+      const picker = form.elements.switch;
+      picker.onchange = () => {
+        const current = picker.value === profile;
+        form.querySelector("[data-act=deleteProfile]").disabled = !current;
+        form.querySelector("[data-act=switch]").disabled = current;
+        $("#profileHint").textContent = current
+          ? "This profile is open. You can export a backup before deleting it."
+          : "Switch to this profile before deleting it.";
+      };
+      picker.onchange();
+    }
+
+    // The active journal, lock and setup marker live in localStorage. Both
+    // recovery snapshots must be removed in a single committed transaction first.
+    async function removeProfileCopies() {
+      const storage = await snapshotStore();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = storage.transaction("copies", "readwrite");
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error);
+          const copies = tx.objectStore("copies");
+          copies.delete(key);
+          copies.delete(key + ".previous");
+        });
+      } finally {
+        storage.close();
+      }
+    }
+
+    function confirmProfileDeletion() {
+      if (locked || recovery || form.elements.switch?.value !== profile) return;
+      const names = profiles();
+      const label = esc(names[profile]);
+      const pin = localStorage.getItem(pinKey());
+      delete names[profile];
+      const next = Object.hasOwn(names, "main") ? "main" : Object.keys(names)[0];
+      dialog(
+        "Delete profile?",
+        `<div class="fields removal-fields">
+          <p>Delete <b>${label}</b> and all its entries, goals, routines, attachments, PIN and recovery copies?</p>
+          <small>${next ? "DayCompass will open " + esc(names[next]) + "." : "This is your last profile. Guided setup will open again."}</small>
+          <div class="preview-box">
+            <b>Keep a copy first</b>
+            <small>Save a .daycompass file first if needed. Exported files are unencrypted and won’t be deleted.</small>
+            ${btn("profileBackup", "Export backup")}
+          </div>
+          ${pin !== null ? pinField("Current PIN", "pin") : ""}
+          ${check("confirmRemoval", "yes", "I understand this cannot be undone.", false)}
+        </div>`,
+        async (f) => {
+          if (deletingProfile || locked || recovery) return;
+          if (!f.has("confirmRemoval")) return error("Confirm that you want to delete this profile.");
+          const submit = form.onsubmit;
+          const active = () => modal.open && form.onsubmit === submit && !locked &&
+            (localStorage.getItem("activeProfile") || "main") === profile &&
+            localStorage.getItem(pinKey()) === pin;
+          if (!active()) return error("Profile settings changed. Reopen the planner and try again.");
+          const controls = [...form.querySelectorAll("button, input")];
+          controls.forEach((el) => (el.disabled = true));
+          deletingProfile = true;
+          try {
+            if (pin !== null && !(await checkPin(f.get("pin")))) {
+              if (active()) error("Incorrect PIN. The profile was kept.");
+              return;
+            }
+            if (!active()) return;
+            await removeProfileCopies();
+            if (!active()) return;
+            // Refuse a stale directory instead of dropping another user's edits.
+            const remaining = profiles();
+            delete remaining[profile];
+            if (JSON.stringify(remaining) !== JSON.stringify(names))
+              return error("The profile list changed. Reopen Manage profiles.");
+            if (next) {
+              const previous = localStorage.getItem("activeProfile");
+              localStorage.setItem("activeProfile", next);
+              try {
+                localStorage.setItem("profiles", JSON.stringify(names));
+              } catch (err) {
+                if (previous === null) localStorage.removeItem("activeProfile");
+                else localStorage.setItem("activeProfile", previous);
+                throw err;
+              }
+            } else {
+              localStorage.removeItem("activeProfile");
+              localStorage.removeItem("profiles");
+            }
+            for (const item of Object.keys(localStorage))
+              if (item.startsWith(key + ".damaged.")) localStorage.removeItem(item);
+            localStorage.removeItem(key);
+            localStorage.removeItem(setupKey());
+            localStorage.removeItem(pinKey());
+          } catch {
+            if (active()) error("Couldn’t delete the profile. Your journal was kept. Check storage and try again.");
+            return;
+          } finally {
+            deletingProfile = false;
+            controls.forEach((el) => (el.disabled = false));
+          }
+          try {
+            android?.schedule("[]");
+            stopVoice();
+          } finally {
+            location.reload();
+          }
+        },
+        "Permanently delete",
+      );
+      const action = form.querySelector(".primary");
+      action.className = "permanent-delete";
+      action.previousElementSibling.outerHTML = btn("cancelDeletion", "Cancel");
+      form.querySelector('[data-act="cancelDeletion"]').focus({ preventScroll: true });
     }
 
     const basics = ["Make the bed", "Check and wear clean clothes", "Tidy the room", "Clean shoes"];
@@ -2761,7 +2904,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         [key, value instanceof File ? value.name : value]));
     }
     function requestClose() {
-      if (locked) return;
+      if (deletingProfile || locked) return;
       if (setup) {
         if ($("#previous")) $("#previous").click();
         else skipSetup();
@@ -2866,6 +3009,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         green: dark ? "#b4e8d5" : primary,
         ink: dark ? "#f2f6f8" : "#1c3334",
         line: dark ? "#ffffff21" : "#203a381a",
+        danger: dark ? "#ffaba2" : "#a73a2e",
         dim: dark ? "#bdcbd3" : "#5c6d70",
       };
       for (const [k, v] of Object.entries(variables)) document.documentElement.style.setProperty("--" + k, v);
@@ -3278,7 +3422,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     let lastTick = "";
     function tick() {
-      if (recovery) return;
+      if (deletingProfile || recovery) return;
       const date = today(),
         t = nowTime(),
         stamp = date + t;
@@ -3759,6 +3903,13 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         case "bio":
           android?.unlock();
           break;
+        case "deleteProfile":
+          confirmProfileDeletion();
+          break;
+        case "profileBackup":
+          backup("daycompass");
+          break;
+        case "cancelDeletion":
         case "profiles":
           manageProfiles();
           break;
@@ -4878,7 +5029,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         "#actions [data-act=settings]",
         "Home",
         "Share a device",
-        "In Settings → Profiles & privacy, choose Manage profiles to create or switch planners. Set a PIN to hide your entries when locked. Keep a copy of your PIN somewhere safe.",
+        "In Settings → Profiles & privacy, choose Manage profiles to create, switch or delete a planner. Only the open profile can be deleted. Export a backup first. Keep your PIN somewhere safe.",
       ],
       [
         "Today",
