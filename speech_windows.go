@@ -83,10 +83,11 @@ func (d *desktop) startVoice(listen bool, text string) {
 	result := make(chan speechResult, 1)
 	d.speechSession = speechSession{cancel, result}
 	hwnd := d.window
-	go func() {
+	d.voiceWorkers.Go(func() {
 		defer cancel()
 		path := filepath.Join(system, "WindowsPowerShell", "v1.0", "powershell.exe")
 		cmd := exec.CommandContext(ctx, path, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script)
+		cmd.WaitDelay = time.Second
 		cmd.Dir = system
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
 		cmd.Stdin = strings.NewReader(text)
@@ -106,7 +107,7 @@ func (d *desktop) startVoice(listen bool, text string) {
 		// becomes unreachable so an old transcript cannot enter a new profile.
 		result <- event
 		win.PostMessage(hwnd, speechEvent, 0, 0)
-	}()
+	})
 }
 
 func (d *desktop) finishVoice() {

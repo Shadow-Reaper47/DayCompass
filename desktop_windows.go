@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"unsafe"
 
@@ -43,14 +44,16 @@ var (
 )
 
 type desktop struct {
-	warning                 string
-	widgetTitle             string
-	usageWriteFailed        bool
-	window, widget, loading win.HWND
-	icon                    win.HICON
-	taskbarCreated          uint32
-	inTray, ready           bool
-	pending                 int
+	warning                  string
+	widgetTitle              string
+	usageWriteFailed         bool
+	window, widget, loading  win.HWND
+	icon                     win.HICON
+	taskbarCreated           uint32
+	inTray, ready            bool
+	minimized, openRequested bool
+	pending                  int
+	voiceWorkers             sync.WaitGroup
 	browser
 	preferences
 	usageToday
@@ -85,8 +88,12 @@ func main() {
 			fail(fmt.Sprintf("DayCompass stopped unexpectedly. %v", reason))
 		}
 	}()
+	trayLaunch := len(os.Args) >= 2 && os.Args[1] == "--tray"
 	mutex, err := windows.CreateMutex(nil, false, utf16(`Local\DayCompass.Main`))
 	if err == windows.ERROR_ALREADY_EXISTS {
+		if trayLaunch {
+			return
+		}
 		if h := win.FindWindow(utf16(mainClass), nil); h != 0 {
 			win.PostMessage(h, openEvent, 0, 0)
 		} else {
@@ -113,7 +120,7 @@ func main() {
 		defer file.Close()
 		log.SetOutput(file)
 	}
-	log.Print("Starting DayCompass 0.2.3")
+	log.Print("Starting DayCompass 0.3.0-rc.1")
 	// Make bundled notices accessible for both portable and installed copies.
 	_ = os.WriteFile(filepath.Join(dir, "Third-Party-Notices.txt"), notices, 0600)
 	d := &desktop{taskbarCreated: win.RegisterWindowMessage(utf16("TaskbarCreated"))}
@@ -139,7 +146,6 @@ func main() {
 	if d.window == 0 {
 		fail("Could not create the DayCompass window.")
 	}
-	trayLaunch := len(os.Args) >= 2 && os.Args[1] == "--tray"
 	if !trayLaunch {
 		d.loading = win.CreateWindowEx(0, utf16("STATIC"), utf16("Opening DayCompass…"), win.WS_CHILD|win.WS_VISIBLE|win.SS_CENTER, 0, scale(54), w-scale(16), scale(40), d.window, 0, instance, nil)
 		win.ShowWindow(d.window, win.SW_SHOW)
@@ -149,7 +155,7 @@ func main() {
 	d.attach(filepath.Join(dir, "WebView2"))
 	d.loadSettings(dir)
 	d.addTray()
-	if !d.inTray || !trayLaunch {
+	if !d.inTray || !trayLaunch || d.openRequested {
 		d.open(openApp)
 	} else {
 		d.view.Hide()
@@ -168,6 +174,9 @@ func main() {
 	d.saveUsage()
 	win.Shell_NotifyIcon(win.NIM_DELETE, d.trayData())
 	d.closeBrowser()
+	// CommandContext terminates PowerShell asynchronously. Keep the host
+	// alive until cancellation has actually stopped any speech processes.
+	d.voiceWorkers.Wait()
 	win.DestroyWindow(d.window)
 	runtime.KeepAlive(d)
 }
@@ -244,6 +253,7 @@ func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr 
 				win.PostQuitMessage(0)
 				return 0
 			}
+			d.pending = 0
 			d.stopVoice()
 			d.action("hide", nil)
 			win.ShowWindow(hwnd, win.SW_HIDE)
@@ -251,10 +261,23 @@ func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr 
 			return 0
 		case win.WM_ENDSESSION:
 			if wp != 0 {
+				d.stopVoice()
 				d.saveUsage()
+				d.voiceWorkers.Wait()
 			}
 		case win.WM_SIZE:
-			if d.view != nil && d.view.GetController() != nil && !win.IsIconic(hwnd) {
+			const sizeMinimized = 1
+			if wp == sizeMinimized {
+				d.stopVoice()
+				d.minimized = true
+				if d.view != nil && d.view.GetController() != nil {
+					d.view.Hide()
+				}
+			} else if d.view != nil && d.view.GetController() != nil {
+				if d.minimized && win.IsWindowVisible(hwnd) {
+					d.view.Show()
+				}
+				d.minimized = false
 				d.view.Resize()
 			}
 		case win.WM_MOVE:
@@ -266,7 +289,9 @@ func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr 
 				d.focusBrowser()
 			}
 		case win.WM_HOTKEY:
-			d.open(quickLog)
+			if d.Hotkey != "" && wp == uintptr(d.Hotkey[0]) {
+				d.open(quickLog)
+			}
 		case win.WM_TIMER:
 			if wp == startupTimer && !d.ready {
 				win.KillTimer(hwnd, startupTimer)
@@ -277,6 +302,9 @@ func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr 
 				d.sample()
 			}
 		case openEvent:
+			// Embed pumps messages before its controller is available. A user
+			// opening a second copy during sign-in still expects a window.
+			d.openRequested = true
 			d.open(openApp)
 		case speechEvent:
 			d.finishVoice()
@@ -312,6 +340,17 @@ func (d *desktop) trayData() *win.NOTIFYICONDATA {
 }
 func (d *desktop) addTray() { d.inTray = win.Shell_NotifyIcon(win.NIM_ADD, d.trayData()) }
 
+// Leave one slot for NUL and avoid cutting a supplementary character in half.
+func copyTrayText(dst []uint16, text string) {
+	units := windows.StringToUTF16(strings.ReplaceAll(text, "\x00", ""))
+	n := min(len(units)-1, len(dst)-1)
+	if n > 0 && units[n-1] >= 0xd800 && units[n-1] <= 0xdbff {
+		n--
+	}
+	copy(dst, units[:n])
+	dst[n] = 0
+}
+
 func (d *desktop) notify(title, body string, sound bool) {
 	data := d.trayData()
 	data.UFlags = win.NIF_INFO
@@ -319,8 +358,8 @@ func (d *desktop) notify(title, body string, sound bool) {
 	if !sound {
 		data.DwInfoFlags |= win.NIIF_NOSOUND
 	}
-	copy(data.SzInfoTitle[:len(data.SzInfoTitle)-1], windows.StringToUTF16(strings.ReplaceAll(title, "\x00", "")))
-	copy(data.SzInfo[:len(data.SzInfo)-1], windows.StringToUTF16(strings.ReplaceAll(body, "\x00", "")))
+	copyTrayText(data.SzInfoTitle[:], title)
+	copyTrayText(data.SzInfo[:], body)
 	win.Shell_NotifyIcon(win.NIM_MODIFY, data)
 }
 
