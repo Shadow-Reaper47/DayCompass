@@ -4642,11 +4642,17 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
  ${input("Optional chat completions URL", "endpoint", "", "url", 'placeholder="https://…/v1/chat/completions"')}
  ${input("Model name for endpoint", "model", "", "text", 'autocomplete="off"')}
  ${input("Optional API key (never saved)", "token", "", "password", 'autocomplete="off"')}
- <small>With a URL, Generate sends only your priorities and goal names to that provider. Check its price and privacy terms first. The endpoint must allow browser requests.</small>
+ <small>With a URL, Generate sends your priorities and goal names to the chosen provider. Its own privacy terms and costs apply. Avoid entering passwords, private health information or other sensitive information. The endpoint must allow browser requests.</small>
+ ${check("providerConsent", "yes", "I agree to send these priorities and goal names to this provider for this request.", false)}
  ${btn("generate", "Generate suggestions", "spark", "soft")}
  <div id="advice" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
  <small>Saved advice appears below. Add any suggestions you like to your priorities, goals or timetable.</small>
  <div class="muted">${esc(db.advice)}</div>
+ </div></details><details><summary>Privacy notice</summary><div class="fields">
+ <p>Your activities, goals, notes, attachments and optional wellness entries stay on this device. No account, subscription or advertising SDK is required for core planning.</p>
+ <p>Optional Android usage access estimates screen time from device usage history. Optional microphone access is for one-shot on-device speech. Notifications and device authentication are optional. The profile PIN and device authentication restrict the interface but do not encrypt your journal or backups.</p>
+ <p>Only when you choose an external AI endpoint and confirm a request are priorities and goal names, model name and any authorization token sent to that provider. Review its terms and costs. Local Nova works offline without it. External links open a browser; optional browser AI may download a model.</p>
+ <p>Exports and recovery copies can contain private information. Keep them secure. Clearing app storage or uninstalling deletes local app data. Export first if you want to retain it. DayCompass is a planner, not medical advice or diagnosis.</p>
  </div></details>
  `,
         (f) => {
@@ -4687,8 +4693,16 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         url = f.get("endpoint").trim(),
         model = f.get("model").trim(),
         token = f.get("token").trim();
+      const tokenField = form.elements.token;
+      const consentField = form.elements.providerConsent;
       delete out.dataset.ready;
       if (!f.get("matters").trim()) return (out.textContent = "Enter your priorities first.");
+      if (url && !f.has("providerConsent"))
+        return (out.textContent = "Confirm the data-sharing checkbox before contacting this provider. Nova remains available offline.");
+      if (url) {
+        consentField.checked = false;
+        tokenField.value = "";
+      }
       const prompt =
         "Suggest one realistic weekly goal in minutes and two short daily routines with times. Be kind and concise, under 80 words. Priorities: " +
         f.get("matters") +
@@ -4701,8 +4715,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         if (url) {
           const u = new URL(url);
           if (
-            u.protocol !== "https:" &&
-            !(u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname))
+            u.username || u.password ||
+            (u.protocol !== "https:" &&
+            !(u.protocol === "http:" && !android && ["127.0.0.1", "localhost"].includes(u.hostname)))
           )
             throw Error();
           if (!model) return (out.textContent = "Enter a model name.");
@@ -4752,7 +4767,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           : "This device does not have a usable browser AI. Offline guidance still works. Try a free provider or use the search link.";
       } finally {
         button.disabled = false;
-        form.elements.token && (form.elements.token.value = "");
+        if (tokenField.isConnected) tokenField.value = "";
       }
     }
 

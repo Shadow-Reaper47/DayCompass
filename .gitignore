@@ -8,3 +8,7 @@
 .env
 __pycache__/
 /DayCompass-Setup.exe
+
+/play/.gradle/
+/play/build/
+/play/local.properties

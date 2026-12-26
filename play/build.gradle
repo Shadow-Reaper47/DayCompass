@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+def signingNames = ['DAYCOMPASS_KEYSTORE', 'DAYCOMPASS_STORE_PASSWORD', 'DAYCOMPASS_KEY_ALIAS', 'DAYCOMPASS_KEY_PASSWORD']
+def signingValues = signingNames.collectEntries { [(it): System.getenv(it)] }
+def signRelease = signingValues.values().every { it }
+if (!signRelease && signingValues.values().any { it }) {
+    throw new GradleException('Supply all four release signing environment variables, or none for an unsigned test bundle.')
+}
+
+android {
+    namespace 'org.daycompass.planner'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.daycompass.planner'
+        minSdk 26
+        targetSdk 36
+        versionCode 6
+        versionName '0.3.0-rc.1'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'src/main/AndroidManifest.xml'
+            java.srcDirs = ['../android']
+            res.srcDirs = ['../android/res']
+            assets.srcDirs = ['../web']
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (signRelease) {
+            release {
+                storeFile file(signingValues.DAYCOMPASS_KEYSTORE)
+                storePassword signingValues.DAYCOMPASS_STORE_PASSWORD
+                keyAlias signingValues.DAYCOMPASS_KEY_ALIAS
+                keyPassword signingValues.DAYCOMPASS_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signRelease) signingConfig signingConfigs.release
+        }
+    }
+}
+
+// The preview shell build uses the legacy manifest. Fail if permissions or
+// components drift between the two packaging paths.
+tasks.register('verifySharedManifest') {
+    inputs.files('../android/AndroidManifest.xml', 'src/main/AndroidManifest.xml')
+    doLast {
+        def legacy = file('../android/AndroidManifest.xml').getText('UTF-8')
+            .replaceFirst(/ package="[^"]+" android:versionCode="[^"]+" android:versionName="[^"]+"/, '')
+            .replaceFirst(/(?m)^\s*<uses-sdk[^>]+\/>\n/, '')
+        def play = file('src/main/AndroidManifest.xml').getText('UTF-8')
+        if (legacy.replace('\r\n','\n').trim() != play.replace('\r\n','\n').trim()) {
+            throw new GradleException('Play manifest and shared Android manifest have diverged.')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('verifySharedManifest') }

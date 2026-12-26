@@ -1,0 +1,13 @@
+# DayCompass privacy notice (release-candidate draft)
+
+Core planning, journal entries, goals, ratings, attachments, optional wellness entries and reminders are stored on your device. No app account, advertising SDK or paid subscription is required.
+
+Optional voice features use supported on-device speech services and require microphone permission for listening. Android app usage access is optional and estimates screen time from device usage history; the app does not persist raw usage events. Notifications and device authentication are optional. The PIN and device authentication restrict the interface but do not encrypt local data or exports.
+
+Only when you select an external AI endpoint and confirm a request are your entered priorities and goal names, model name and any supplied authorization token transmitted to the selected provider. Its own terms and privacy practices apply. The token is not saved in the profile. Local Nova remains available without a provider. External links open your browser; browser AI may download a model.
+
+Exports contain the selected profile and may contain private information. Clearing app storage or uninstalling may erase local data; export beforehand if you wish to retain it. Explicit damaged-profile recovery preserves a separate local copy of the original data. DayCompass does not provide remote accounts or cloud synchronization.
+
+DayCompass is a planner and reflection tool, not a medical device or medical advice.
+
+Before Play submission the responsible developer must review the actual data flows, complete the required declarations, supply a real developer contact and publish this notice at a publicly accessible URL. The private repository is not a public privacy-policy host.
