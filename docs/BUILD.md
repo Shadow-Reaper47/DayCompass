@@ -38,6 +38,7 @@ python3 test_v02.py
 python3 test_routines.py
 python3 test_planner.py
 python3 test_setup.py
+python3 test_profiles.py
 python3 test_recovery.py
 python3 test_privacy.py
 python3 test_performance.py

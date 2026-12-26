@@ -14,13 +14,13 @@ DayCompass is a personal timetable, activity journal and goal tracker for Window
 
 ## Downloads
 
-**0.3.0-rc.1** is a test release. [Release notes](docs/releases/v0.3.0-rc.1.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
+**0.3.0-rc.2** is a test release. [Release notes](docs/releases/v0.3.0-rc.2.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.1/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.1/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.1/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.2/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.2/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.2/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
 **Windows** · Exit DayCompass from the tray before upgrading. Both downloads are unsigned and use the same local profile. For launch problems, check `%LOCALAPPDATA%\DayCompass\startup.log`.
 
@@ -66,6 +66,14 @@ Screenshots show the shared interface in Chromium using sample entries.
 - **Reminders** support quiet hours, snoozing, skipping and rescheduling. Windows must be running. Android schedules the next seven days, up to 64 alerts, when opened or updated. Android power settings can delay delivery.
 - **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Try **Preview Nova** in setup or **Settings → Nova & voice**. It reads a sample using an installed local voice without enabling spoken replies. No always-on microphone.
 - **Appearance** includes a system default, seven light and five dark themes. Preview motion in setup or Settings. Device preferences for reduced motion take priority.
+
+## Manage or delete a profile
+
+Open **Settings → Profiles & privacy → Manage profiles**. To delete a different profile, switch to it and unlock it first. Choose **Delete profile**, then **Export backup** if you want to keep a copy. Check the profile name, enter its PIN if protected, tick the confirmation and choose **Permanently delete**. Cancel leaves the profile in place.
+
+<img src="docs/images/manage-profiles.png" width="300" alt="Manage profiles with Switch profile and Delete profile"> <img src="docs/images/delete-profile.png" width="300" alt="Confirmation with the named profile, backup and cancel controls">
+
+Deletion removes the open journal, attachments, preferences, PIN and local recovery copies. Exported files, other profiles and device-wide settings remain. After the last profile is removed, DayCompass opens guided setup.
 
 ## Your data
 
