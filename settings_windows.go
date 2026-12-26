@@ -93,14 +93,33 @@ func (d *desktop) loadSettings(folder string) {
 	}
 	d.Startup = launchesAtLogin()
 	d.showWidget(d.Widget)
-	if d.Usage {
-		if b, err := os.ReadFile(d.usagePath()); err == nil {
-			json.Unmarshal(b, &d.usageToday)
+	if !d.Usage {
+		// Retry cleanup after an interrupted or unsuccessful opt-out.
+		d.clearUsage()
+		return
+	}
+	var saved usageToday
+	if b, err := os.ReadFile(d.usagePath()); err == nil && json.Unmarshal(b, &saved) == nil {
+		d.Day, d.Seconds = saved.Day, saved.Seconds
+	}
+	if d.resetIfNeeded(time.Now()) {
+		d.saveUsage()
+	}
+	d.startSampling()
+}
+
+func (d *desktop) startSampling() {
+	if win.SetTimer(d.window, usageTimer, sampleSeconds*1000, 0) == 0 {
+		d.warning = "Windows couldn't start app usage tracking. Restart DayCompass to retry."
+	}
+}
+
+func (d *desktop) clearUsage() {
+	d.Day, d.Seconds = "", nil
+	for _, name := range []string{d.usagePath(), d.usagePath() + ".tmp"} {
+		if err := os.Remove(name); err != nil && !os.IsNotExist(err) {
+			d.warning = "Sampling stopped, but Windows couldn't remove today's usage file."
 		}
-		if d.resetIfNeeded(time.Now()) {
-			d.saveUsage()
-		}
-		win.SetTimer(d.window, usageTimer, sampleSeconds*1000, 0)
 	}
 }
 
@@ -122,15 +141,10 @@ func (d *desktop) apply(next preferences) {
 		d.Usage = next.Usage
 		if next.Usage {
 			d.resetIfNeeded(time.Now())
-			win.SetTimer(d.window, usageTimer, sampleSeconds*1000, 0)
+			d.startSampling()
 		} else {
 			win.KillTimer(d.window, usageTimer)
-			d.Seconds = nil
-			for _, name := range []string{d.usagePath(), d.usagePath() + ".tmp"} {
-				if err := os.Remove(name); err != nil && !os.IsNotExist(err) {
-					d.warning = "Sampling stopped, but Windows couldn't remove today's usage file."
-				}
-			}
+			d.clearUsage()
 		}
 	}
 	if err := saveJSON(filepath.Join(d.folder, "desktop.json"), d.preferences); err != nil {
@@ -140,9 +154,12 @@ func (d *desktop) apply(next preferences) {
 }
 
 func (d *desktop) pushSettings() {
+	if d.Usage && d.resetIfNeeded(time.Now()) {
+		d.saveUsage()
+	}
 	d.action("settings", d.preferences)
 	d.action("usage", d.minutes())
-	if d.warning != "" {
+	if d.warning != "" && d.ready {
 		d.action("error", d.warning)
 		d.warning = ""
 	}
@@ -152,9 +169,18 @@ func (d *desktop) usagePath() string { return filepath.Join(d.folder, "usage.jso
 
 func (d *desktop) saveUsage() {
 	if d.Usage {
-		if err := saveJSON(d.usagePath(), d.usageToday); err != nil && !d.usageWriteFailed {
+		// Session end or exit can precede the first sample after midnight.
+		d.resetIfNeeded(time.Now())
+		if err := saveJSON(d.usagePath(), d.usageToday); err == nil {
+			d.usageWriteFailed = false
+		} else if !d.usageWriteFailed {
 			d.usageWriteFailed = true
-			d.action("error", "Windows couldn't save today's app usage.")
+			const message = "Windows couldn't save today's app usage."
+			if d.ready {
+				d.action("error", message)
+			} else {
+				d.warning = message
+			}
 		}
 	}
 }

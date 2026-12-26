@@ -13,7 +13,11 @@ import android.net.Uri;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import org.daycompass.planner.ReminderQueue.Item;
 
 /** One inexact alarm for the earliest reminder, even for a large timetable. */
 public final class ReminderReceiver extends BroadcastReceiver {
@@ -61,9 +65,9 @@ public final class ReminderReceiver extends BroadcastReceiver {
         activity.dispatch(command, id);
     }
 
-    private static void show(Context context, JSONObject item) throws JSONException {
-        String id = item.getString("id");
-        boolean sound = item.optBoolean("sound", true);
+    private static void show(Context context, Item item) {
+        String id = item.id;
+        boolean sound = item.sound;
         String channelId = sound ? SOUND : SILENT;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         NotificationChannel channel = new NotificationChannel(channelId,
@@ -76,7 +80,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
             .setSmallIcon(R.drawable.notification)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_REMINDER)
-            .setContentTitle(item.getString("title"))
+            .setContentTitle(item.title)
             .setContentText("Tap to reschedule")
             .setContentIntent(action(context, id, "reschedule"))
             .setAutoCancel(true)
@@ -88,32 +92,58 @@ public final class ReminderReceiver extends BroadcastReceiver {
         manager.notify(id, 1, builder.build());
     }
 
-    // Alarm, boot and page updates all run on the main thread. Only an alarm/boot may post.
+    private static List<Item> read(JSONArray list) throws JSONException {
+        List<Item> result = new ArrayList<>();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject item = list.getJSONObject(i);
+            result.add(new Item(item.getString("id"), item.getLong("at"),
+                item.getString("title"), item.optBoolean("sound", true)));
+        }
+        return result;
+    }
+
+    // Alarm, boot and page updates all run on the main thread.
     static void update(Context context, String replacement) {
         SharedPreferences prefs = storage(context);
         AlarmManager manager = context.getSystemService(AlarmManager.class);
-        JSONArray future = new JSONArray();
-        long now = System.currentTimeMillis(), next = Long.MAX_VALUE;
+        NotificationManager notifications = context.getSystemService(NotificationManager.class);
+        long now = System.currentTimeMillis();
         try {
-            JSONArray list = new JSONArray(replacement == null ? prefs.getString("queue", "[]") : replacement);
-            boolean allowed = enabled(context);
-            for (int i = 0; i < list.length(); i++) {
-                JSONObject item = list.getJSONObject(i);
-                long at = item.getLong("at");
-                if (at > now) {
-                    next = Math.min(next, at);
-                    future.put(item);
-                } else if (replacement == null && allowed && at > now - 60 * 60 * 1000L) {
-                    show(context, item);
-                }
+            // A profile switch sends [] before reloading. An empty upcoming list
+            // within an enabled profile still allows actions on visible cards.
+            boolean reset = "[]".equals(replacement);
+            JSONObject page = reset || replacement == null ? null : new JSONObject(replacement);
+            if (reset || (page != null && !page.getBoolean("enabled")) || !enabled(context)) {
+                prefs.edit().clear().apply();
+                notifications.cancelAll();
+                manager.cancel(alarm(context));
+                return;
             }
-            if (replacement != null && list.length() == 0) {
-                context.getSystemService(NotificationManager.class).cancelAll();
-                prefs.edit().remove("token").apply();
+            boolean wasPrivate = prefs.getBoolean("private", false);
+            String previous = prefs.getString("profile", null);
+            String profile = page == null ? previous : page.getString("profile");
+            boolean switched = page != null && !profile.equals(previous);
+            boolean hideTitles = page == null ? wasPrivate : page.getBoolean("private");
+            List<Item> queued = switched ? Collections.emptyList()
+                : read(new JSONArray(prefs.getString("queue", "[]")));
+            ReminderQueue queue = page == null ? ReminderQueue.alarm(now, queued, hideTitles)
+                : ReminderQueue.refresh(now, queued, read(page.getJSONArray("reminders")),
+                    read(page.getJSONArray("recent")), hideTitles);
+            JSONArray future = new JSONArray();
+            for (Item item : queue.future) {
+                future.put(new JSONObject().put("id", item.id).put("at", item.at)
+                    .put("title", item.title).put("sound", item.sound));
             }
-            prefs.edit().putString("queue", future.toString()).apply();
-            if (next == Long.MAX_VALUE) manager.cancel(alarm(context));
-            else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarm(context));
+            SharedPreferences.Editor edit = prefs.edit().putString("queue", future.toString())
+                .putString("profile", profile).putBoolean("private", hideTitles);
+            if (switched || (hideTitles && !wasPrivate)) {
+                notifications.cancelAll();
+                edit.remove("token");
+            }
+            edit.apply();
+            if (queue.next == Long.MAX_VALUE) manager.cancel(alarm(context));
+            else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, queue.next, alarm(context));
+            for (Item item : queue.due) show(context, item);
         } catch (JSONException | SecurityException ex) {
             if (context instanceof MainActivity) ((MainActivity)context).notice("Could not schedule reminders.");
         }

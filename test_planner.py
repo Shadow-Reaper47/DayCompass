@@ -36,6 +36,12 @@ class Planner(unittest.TestCase):
     def field(self, name):
         return self.page.locator(f'dialog [name="{name}"]')
 
+    def test_zero_quantity_is_not_a_full_unit(self):
+        self.js("""db.logs=[{id:'water',date:today(),title:'Water',time:'12:00',
+                  cat:'Water',min:1,rating:3,quantity:0}];persist()""")
+        self.click("Life log")
+        expect(self.page.locator('[data-val="Water"]')).to_contain_text("0 cups")
+
     def test_duration_edit_keeps_skips_and_reschedules(self):
         original = self.js("""() => {
             setMove('r1@'+today(), 'skip')

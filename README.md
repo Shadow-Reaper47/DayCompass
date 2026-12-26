@@ -1,34 +1,41 @@
 <div align="center">
 
-# DayCompass
+![DayCompass — offline daily planner](docs/images/daycompass.svg)
 
 **Plan your day, record what happened and see what helped.**
 
-[Download 0.2.3](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.3) · [Getting started](#your-first-day) · [Privacy](#your-data) · [Build guide](docs/BUILD.md) · [Changelog](CHANGELOG.md)
+[Downloads](#downloads) · [First steps](#your-first-day) · [QA report](docs/QUALITY.md) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
-![DayCompass Today view with example activities, daily care and Nova's feedback](docs/images/today.png)
+DayCompass is a personal timetable, activity journal and goal tracker for Windows and Android. Nova, the built-in assistant, uses your priorities and ratings to help you review your time. Planning and guidance work offline without ads, subscriptions or an account.
 
-DayCompass is an offline planner for Windows and Android. The two apps share one interface, with desktop and phone layouts. No ads, subscription or account required.
+![Today on Windows with a timetable, daily care checklist and Nova’s feedback](docs/images/today.png)
 
-## Get the preview
+## Downloads
+
+**0.3.0-rc.1** is a test release. [Release notes](docs/releases/v0.3.0-rc.1.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.3/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.3/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.3/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.1/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.1/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.1/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
-**Preview builds.** The Windows files are unsigned. The APK uses a temporary test certificate. [Verify file checksums](downloads/SHA256SUMS) and read the [release notes](docs/releases/v0.2.3.md) for testing limits. If Android requires reinstalling, export your data **before** uninstalling.
+**Windows** · Exit DayCompass from the tray before upgrading. Both downloads are unsigned and use the same local profile. For launch problems, check `%LOCALAPPDATA%\DayCompass\startup.log`.
 
-**If Windows would not open 0.2 or 0.2.1**, download 0.2.3 above. You can run the portable EXE without uninstalling. If startup still fails, check `%LOCALAPPDATA%\DayCompass\startup.log` for the last step and any error message.
+**Android** · The test APK has a temporary signing certificate. **Export your profile before uninstalling an older APK.** Keep the backup outside app storage. Import it in **Settings → Backup & restore** after reinstalling.
 
-**Coming from 0.1?** Open your old app in its original browser profile and export a JSON backup. Start 0.2 and use **Settings → Backup & restore → Choose backup**. Confirm replacement only after saving any existing data in the destination profile.
+<details>
+<summary>Upgrading from the 0.1 browser preview</summary>
+
+Open the original browser profile, export a JSON backup and choose it in **Settings → Backup & restore**. Restoring replaces the current profile. Save a copy of any entries you want to keep first.
+
+</details>
 
 ## Your first day
 
-New profiles open an illustrated setup. If you already use DayCompass, go to **Settings → Guided setup** or **Settings → Replay tour**. Both work offline. The tour highlights real controls, so any activities you save during it stay in your planner.
+New profiles open an illustrated setup. If you already use DayCompass, go to **Settings → Guided setup** or **Settings → Replay tour**. Both work offline. Leaving an optional question blank prompts you to confirm with **Skip this step**. **Skip setup** exits the entire process without saving your choices. The tour highlights real controls, so any activities you save during it stay in your planner.
 
 ![Guided setup showing optional interests and how they inform routine suggestions](docs/images/setup.png)
 
@@ -41,7 +48,9 @@ New profiles open an illustrated setup. If you already use DayCompass, go to **S
 On Windows, closing the window keeps DayCompass in the system tray. Use **Exit** to quit. Sign-in launch, the floating widget, a Ctrl + Alt shortcut and foreground app tracking are optional. The app runs in its own window with an embedded rendering engine. No browser window or local server is needed.
 
 <details>
-<summary>See the weekly review and phone layout</summary>
+<summary>See Nova’s voice preview, the weekly review and the phone layout</summary>
+
+![Try a sample before enabling spoken replies](docs/images/nova-preview.png)
 
 ![Weekly review with example goals and time totals in the Midnight theme](docs/images/review.png)
 
@@ -55,8 +64,8 @@ Screenshots show the shared interface in Chromium using sample entries.
 - **Trackers** cover sleep, water, meals, exercise, hygiene, chores, mood, energy and concentration, screen time, study, hobbies, social time, prayer or meditation, and journaling. Add your own categories as needed.
 - **Prayer & reflection** offers optional Hindu, Muslim, Christian, Jewish or personal routines. Set the times yourself. The examples do not calculate local religious times.
 - **Reminders** support quiet hours, snoozing, skipping and rescheduling. Windows must be running. Android schedules the next seven days, up to 64 alerts, when opened or updated. Android power settings can delay delivery.
-- **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Spoken replies are optional. No always-on microphone.
-- **Appearance** includes 12 palettes, system theme, custom accents, reduced motion and more expressive transitions.
+- **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Try **Preview Nova** in setup or **Settings → Nova & voice**. It reads a sample using an installed local voice without enabling spoken replies. No always-on microphone.
+- **Appearance** includes a system default, seven light and five dark themes. Preview motion in setup or Settings. Device preferences for reduced motion take priority.
 
 ## Your data
 
@@ -69,6 +78,11 @@ Profiles and recovery copies stay on the device. The PIN hides a profile's inter
 
 See [build and testing instructions](docs/BUILD.md) and [third-party notices](windows/Third-Party-Notices.txt).
 
-## Development & quality
+## Development and quality
 
-DayCompass is a preview, not a stable release. See the [quality baseline](docs/QUALITY.md) for test evidence and known limitations, [contributing guide](CONTRIBUTING.md) for the verification procedure, and [security policy](SECURITY.md) for private vulnerability reporting. Automated check results are available in [Actions](https://github.com/Shadow-Reaper47/DayCompass/actions); a green browser test does not replace native device testing.
+| I want to… | Start here |
+| --- | --- |
+| Review the test results and open risks | [QA report](docs/QUALITY.md) · [Rendering benchmarks](docs/PERFORMANCE.md) · [GitHub Actions](https://github.com/Shadow-Reaper47/DayCompass/actions/workflows/quality.yml) |
+| Build or test locally | [Build guide](docs/BUILD.md) · [Android bundles](docs/ANDROID_BUILD.md) · [Test runner](scripts/qa.sh) |
+| Help improve DayCompass | [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/Shadow-Reaper47/DayCompass/issues/new/choose) · [Security policy](SECURITY.md) |
+| Check release readiness | [Play checklist](docs/PLAY_RELEASE.md) · [Device checks](docs/PRIVACY_COMPATIBILITY.md) · [Branch policy](docs/BRANCH_PROTECTION.md) |

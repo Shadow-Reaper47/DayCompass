@@ -59,8 +59,8 @@ with sync_playwright() as driver:
             click("Toggle sidebar")
             click("Toggle sidebar")
         else:
-            assert run("calls.at(-1).some(x=>x.title==='Dhuhr')")
-            assert run("!calls.at(-1).some(x=>x.title==='Fajr')")
+            assert run("calls.at(-1).reminders.some(x=>x.title==='Dhuhr')")
+            assert run("!calls.at(-1).reminders.some(x=>x.title==='Fajr')")
         click("Life log")
         fit()
         page.locator('[data-val="Water"]').first.click()

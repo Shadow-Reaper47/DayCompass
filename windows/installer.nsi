@@ -6,10 +6,10 @@ InstallDir "$LOCALAPPDATA\Programs\DayCompass"
 Icon "DayCompass.ico"
 UninstallIcon "DayCompass.ico"
 SetCompressor /SOLID lzma
-VIProductVersion "0.2.3.0"
+VIProductVersion "0.3.0.1"
 VIAddVersionKey "ProductName" "DayCompass"
 VIAddVersionKey "FileDescription" "DayCompass Setup"
-VIAddVersionKey "FileVersion" "0.2.3"
+VIAddVersionKey "FileVersion" "0.3.0-rc.1"
 VIAddVersionKey "LegalCopyright" "DayCompass"
 
 !include "MUI2.nsh"
@@ -54,7 +54,7 @@ Section
   CreateShortcut "$SMPROGRAMS\DayCompass.lnk" "$INSTDIR\DayCompass.exe"
   CreateShortcut "$DESKTOP\DayCompass.lnk" "$INSTDIR\DayCompass.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "DayCompass"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.2.3"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.3.0-rc.1"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\DayCompass.exe"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
