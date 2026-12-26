@@ -1,0 +1,14 @@
+# Nova natural voices
+
+The optional voice data is [KittenTTS nano 0.8 int8](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) from KittenML, distributed under the [Apache License 2.0](licenses/KittenTTS.txt). The eight synthetic English voices use the model's existing style rows. The planner runs speech synthesis locally.
+
+## Pack format and origin
+
+Source archive [kitten-nano-en-v0_8-int8.tar.bz2](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_8-int8.tar.bz2) from sherpa-onnx. SHA-256 `6fa5be852612ce761094ba74ee6123b4fc4acfefa79bf64dc63acae4a83af2fd`.
+
+DayCompass repackaged the model and style data by concatenating the original `model.int8.onnx` (24,370,878 bytes) and `voices.bin` (3,276,800 bytes) in that order. The weights and style rows are unchanged. The original token mapping is in `tokens.txt`. The app checks the file size and SHA-256 before use. It never executes external scripts from the pack.
+
+```sh
+cat model.int8.onnx voices.bin > kitten-nano-08.bin
+echo '3bfb61319b608170970d527b51d0fbffd2ea761497852fa34647dc7831c99142  kitten-nano-08.bin' | sha256sum -c -
+```
