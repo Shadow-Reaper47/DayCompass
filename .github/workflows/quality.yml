@@ -115,3 +115,33 @@ jobs:
               echo '~~~'
             } >> "$GITHUB_STEP_SUMMARY"
           done
+  android:
+    name: Android API 36 lint and app bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Lint and build unsigned release candidate
+        run: gradle -p play --no-daemon verifySharedManifest lintDebug assembleDebug bundleRelease
+      - name: Check bundle assets
+        run: |
+          bundle=$(find play/build/outputs/bundle/release -name '*.aab' -print -quit)
+          test -n "$bundle"
+          unzip -p "$bundle" base/assets/index.html | cmp - web/index.html
+          {
+            echo '### Android release candidate'
+            echo 'API 36 build; unsigned bundle, not for production upload.'
+            sha256sum "$bundle"
+          } >> "$GITHUB_STEP_SUMMARY"
