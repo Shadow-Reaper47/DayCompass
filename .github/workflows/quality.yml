@@ -66,7 +66,12 @@ jobs:
         if: always()
         run: |
           (cd downloads && sha256sum -c SHA256SUMS)
-          unzip -p downloads/DayCompass.apk assets/index.html | cmp - <(git show v0.2.3:web/index.html)
+          version=$(cat downloads/VERSION)
+          git show "$version:web/index.html" > test-results/packaged.html || {
+            test "$version" = "$(cat VERSION)"
+            cp web/index.html test-results/packaged.html
+          }
+          unzip -p downloads/DayCompass.apk assets/index.html | cmp - test-results/packaged.html
       - name: Record test evidence in job summary
         if: always()
         run: |
@@ -102,7 +107,28 @@ jobs:
         run: |
           go mod verify
           go vet ./...
-          go build -trimpath -o DayCompass-ci.exe .
+          go build -trimpath -ldflags="-H windowsgui" -o DayCompass-ci.exe .
+      - name: Verify real Windows WebView2 startup
+        shell: pwsh
+        run: |
+          $logPath = Join-Path $env:LOCALAPPDATA 'DayCompass/startup.log'
+          if (Test-Path $logPath) { throw 'Expected a clean runner profile' }
+          $app = Start-Process .\DayCompass-ci.exe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(45)
+            do {
+              Start-Sleep -Milliseconds 500
+              if ($app.HasExited) { throw "Startup exited with $($app.ExitCode)" }
+              if ((Test-Path $logPath) -and (Select-String -Path $logPath -SimpleMatch 'Planner ready' -Quiet)) {
+                Write-Output 'The embedded planner reported ready.'
+                return
+              }
+            } while ((Get-Date) -lt $deadline)
+            throw 'Planner never reported ready'
+          } finally {
+            if (Test-Path $logPath) { Get-Content $logPath }
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
       - name: Record test evidence in job summary
         if: always()
         run: |
@@ -134,6 +160,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-36 build-tools;35.0.0
+      - name: Test native Android reminder logic
+        run: bash tests/android/run.sh
       - name: Verify SDK installation
         run: sdkmanager --version && test -f "$ANDROID_HOME/platforms/android-36/android.jar"
       - name: Lint and build unsigned release candidate
@@ -146,6 +174,7 @@ jobs:
         run: |
           bundle=$(find play/build/outputs/bundle/release -name '*.aab' -print -quit)
           test -n "$bundle"
+          bash bundle.sh verify "$bundle"
           unzip -p "$bundle" base/assets/index.html | cmp - web/index.html
           unzip -p "$bundle" base/dex/classes.dex > /tmp/daycompass.dex
           "$ANDROID_HOME/build-tools/35.0.0/dexdump" /tmp/daycompass.dex > /tmp/daycompass-dex.txt
