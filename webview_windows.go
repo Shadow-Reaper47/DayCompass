@@ -2,11 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"log"
+	"syscall"
 	"unsafe"
 
 	"github.com/lxn/win"
+	"github.com/wailsapp/go-webview2/pkg/combridge"
 	"github.com/wailsapp/go-webview2/pkg/edge"
-	wv "github.com/wailsapp/go-webview2/pkg/webview2"
 	"golang.org/x/sys/windows"
 )
 
@@ -19,9 +21,6 @@ const (
 
 type browser struct {
 	view *edge.Chromium
-	// Keep the COM callbacks reachable until the controller has closed.
-	navigation *wv.ICoreWebView2NavigationStartingEventHandler
-	popup      *wv.ICoreWebView2NewWindowRequestedEventHandler
 }
 
 func (d *desktop) attach(path string) {
@@ -35,7 +34,11 @@ func (d *desktop) attach(path string) {
 	})
 	v.MessageCallback = d.receive
 	v.WebResourceRequestedCallback = d.serve
-	v.Embed(uintptr(d.window))
+	log.Print("Initializing WebView2")
+	if !v.Embed(uintptr(d.window)) || v.GetController() == nil {
+		fail("WebView2 could not start. Install or repair the Microsoft Edge WebView2 Runtime and retry.")
+	}
+	log.Print("WebView2 controller created")
 	settings, err := v.GetSettings()
 	if err != nil {
 		fail(err.Error())
@@ -55,30 +58,28 @@ func (d *desktop) attach(path string) {
 		controller.Vtbl.Release.Call(uintptr(unsafe.Pointer(controller)))
 	}
 
-	// The edge package exposes the controller. The full WebView2 bindings
-	// expose additional events on the very same ICoreWebView2 COM interface.
 	core, err := v.GetController().GetCoreWebView2()
 	if err != nil {
 		fail(err.Error())
 	}
 	defer core.Release()
-	web := (*wv.ICoreWebView2)(unsafe.Pointer(core))
-	policy := &navigationPolicy{Chromium: v, d: d}
-	d.navigation = wv.NewICoreWebView2NavigationStartingEventHandler(policy)
-	d.popup = wv.NewICoreWebView2NewWindowRequestedEventHandler(policy)
-	if _, err := web.AddNavigationStarting(d.navigation); err != nil {
-		fail(err.Error())
-	}
-	if _, err := web.AddNewWindowRequested(d.popup); err != nil {
-		fail(err.Error())
+	if err := d.bindNavigation(core); err != nil {
+		fail("Could not configure local navigation. " + err.Error())
 	}
 	v.AddWebResourceRequestedFilter(appURL+"*", edge.COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)
 	v.Resize()
 }
 
+// Focus may be refused while another app has the foreground. The default
+// Chromium.Focus helper exits the process on that recoverable error.
+func (d *desktop) focusBrowser() {
+	_ = d.view.GetController().MoveFocus(edge.COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
+}
+
 func (d *desktop) closeBrowser() {
 	d.view.ShuttingDown()
-	(*wv.ICoreWebView2Controller)(unsafe.Pointer(d.view.GetController())).Close()
+	controller := d.view.GetController()
+	syscall.SyscallN(method(unsafe.Pointer(controller), controllerClose), uintptr(unsafe.Pointer(controller)))
 }
 
 func (d *desktop) serve(req *edge.ICoreWebView2WebResourceRequest, args *edge.ICoreWebView2WebResourceRequestedEventArgs) {
@@ -105,16 +106,66 @@ func (d *desktop) serve(req *edge.ICoreWebView2WebResourceRequest, args *edge.IC
 	}
 }
 
-type navigationPolicy struct {
-	*edge.Chromium
-	d *desktop
+// The generated pkg/webview2 package registers invalid multi-word Go callback
+// arguments during init in v1.0.23. Only bridge the two events missing in edge.
+// These are the zero-based slots from Microsoft's WebView2.h, including IUnknown.
+const (
+	coreAddNavigationStarting = 7
+	coreAddNewWindowRequested = 44
+	controllerClose           = 24
+	argsGetURI                = 3
+	navigationPutCancel       = 8
+	popupPutHandled           = 6
+	popupGetIsUserInitiated   = 8
+)
+
+func method(object unsafe.Pointer, index int) uintptr {
+	table := *(*unsafe.Pointer)(object)
+	return *(*uintptr)(unsafe.Add(table, uintptr(index)*unsafe.Sizeof(uintptr(0))))
 }
 
-// Use the ABI directly for these arguments. v1.0.23's generated GetUri and
-// boolean setters pass the wrong level of indirection for LPWSTR* and BOOL.
-func eventURL(proc wv.ComProc, args unsafe.Pointer) string {
+type startingHandler interface{ navigationStarting(unsafe.Pointer) uintptr }
+type popupHandler interface{ newWindowRequested(unsafe.Pointer) uintptr }
+
+func init() {
+	combridge.RegisterVTable[combridge.IUnknown, startingHandler](
+		"{9adbe429-f36d-432b-9ddc-f8881fbd76e3}",
+		func(this, sender uintptr, args unsafe.Pointer) uintptr {
+			return combridge.Resolve[startingHandler](this).navigationStarting(args)
+		})
+	combridge.RegisterVTable[combridge.IUnknown, popupHandler](
+		"{d4c185fe-c81c-4989-97af-2d3fa7ab5651}",
+		func(this, sender uintptr, args unsafe.Pointer) uintptr {
+			return combridge.Resolve[popupHandler](this).newWindowRequested(args)
+		})
+}
+
+func (d *desktop) bindNavigation(core *edge.ICoreWebView2) error {
+	// WebView2 retains its own COM references until the controller closes.
+	navigation := combridge.New[startingHandler](d)
+	defer navigation.Close()
+	popup := combridge.New[popupHandler](d)
+	defer popup.Close()
+	for _, ev := range []struct {
+		slot    int
+		handler uintptr
+	}{
+		{coreAddNavigationStarting, navigation.Ref()},
+		{coreAddNewWindowRequested, popup.Ref()},
+	} {
+		var token int64
+		hr, _, _ := syscall.SyscallN(method(unsafe.Pointer(core), ev.slot),
+			uintptr(unsafe.Pointer(core)), ev.handler, uintptr(unsafe.Pointer(&token)))
+		if int32(hr) < 0 {
+			return windows.Errno(hr)
+		}
+	}
+	return nil
+}
+
+func eventURL(args unsafe.Pointer) string {
 	var raw *uint16
-	hr, _, _ := proc.Call(uintptr(args), uintptr(unsafe.Pointer(&raw)))
+	hr, _, _ := syscall.SyscallN(method(args, argsGetURI), uintptr(args), uintptr(unsafe.Pointer(&raw)))
 	if hr != 0 || raw == nil {
 		return ""
 	}
@@ -122,20 +173,26 @@ func eventURL(proc wv.ComProc, args unsafe.Pointer) string {
 	return windows.UTF16PtrToString(raw)
 }
 
-func (p *navigationPolicy) NavigationStarting(_ *wv.ICoreWebView2, a *wv.ICoreWebView2NavigationStartingEventArgs) uintptr {
-	if eventURL(a.Vtbl.GetUri, unsafe.Pointer(a)) != appURL {
-		a.Vtbl.PutCancel.Call(uintptr(unsafe.Pointer(a)), 1)
-	} else {
-		p.d.stopVoice()
-		p.d.ready = false
+func (d *desktop) navigationStarting(args unsafe.Pointer) uintptr {
+	if eventURL(args) != appURL {
+		hr, _, _ := syscall.SyscallN(method(args, navigationPutCancel), uintptr(args), 1)
+		return hr
 	}
+	d.stopVoice()
+	d.ready = false
+	win.SetTimer(d.window, startupTimer, 30000, 0)
 	return 0
 }
-func (p *navigationPolicy) NewWindowRequested(_ *wv.ICoreWebView2, a *wv.ICoreWebView2NewWindowRequestedEventArgs) uintptr {
-	a.Vtbl.PutHandled.Call(uintptr(unsafe.Pointer(a)), 1)
-	clicked, err := a.GetIsUserInitiated()
-	if err == nil && clicked && eventURL(a.Vtbl.GetUri, unsafe.Pointer(a)) == searchURL {
-		win.PostMessage(p.d.window, searchEvent, 0, 0)
+
+func (d *desktop) newWindowRequested(args unsafe.Pointer) uintptr {
+	hr, _, _ := syscall.SyscallN(method(args, popupPutHandled), uintptr(args), 1)
+	if hr != 0 {
+		return hr
+	}
+	var clicked int32
+	hr, _, _ = syscall.SyscallN(method(args, popupGetIsUserInitiated), uintptr(args), uintptr(unsafe.Pointer(&clicked)))
+	if hr == 0 && clicked != 0 && eventURL(args) == searchURL {
+		win.PostMessage(d.window, searchEvent, 0, 0)
 	}
 	return 0
 }
@@ -156,6 +213,8 @@ func (d *desktop) receive(message string, _ *edge.ICoreWebView2, args *edge.ICor
 	switch msg.Type {
 	case "ready":
 		d.ready = true
+		win.KillTimer(d.window, startupTimer)
+		d.started()
 		d.pushSettings()
 		if d.pending != 0 {
 			d.open(d.pending)

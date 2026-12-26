@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.2) · Windows startup and planner fixes
+
+- Fixed a crash before the Windows app could display its first window. Added startup diagnostics and a timeout for WebView2.
+- Preserved applicable routine skips and rescheduled times after edits. Corrected matching for repeated activities and scheduling across midnight.
+- Added a discard warning for activity drafts, including attachments, and kept drafts through a PIN lock.
+- Fixed long stopwatch entries, added a timer choice during restore, and prevented future care checkmarks and duplicate Nova plans.
+
 ## [0.2.1](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.1) · Routine matching
 
 - Fixed manual entries completing multiple same-name routines and influencing unrelated start times.

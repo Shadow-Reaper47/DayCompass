@@ -29,14 +29,17 @@ curl -fsS http://127.0.0.1:17349/ | cmp - web/index.html
 python3 smoke.py
 python3 test_v02.py
 python3 test_routines.py
+python3 test_planner.py
 (cd downloads && sha256sum -c SHA256SUMS)
 ```
 
 The Python tests use disposable browser profiles. They exercise offline tracking and use simulated bridge and provider responses. The Android build checks its launcher, signature, alignment, DEX checksums, JavaScript bridge and bundled page.
 
+Run `go test -count=1 ./...` on Windows x64 as well. This runs the Win64 callback test and catches crashes during package initialization. From Linux with Wine installed, use `GOOS=windows GOARCH=amd64 go test -c -o /tmp/daycompass.test.exe .` followed by `wine /tmp/daycompass.test.exe -test.v`. The callback test uses a mock WebView2 object. Check the real runtime separately.
+
 ## Device checks before a stable release
 
-- On a clean Windows x64 account, launch each build, check tray exit and restoration, widget, sign-in launch, hotkey conflict handling, notification clicks, local speech, optional usage tracking and uninstall. Confirm data survives a restart.
+- On a clean Windows x64 account, launch each build and confirm the planner appears and `%LOCALAPPDATA%\DayCompass\startup.log` reaches `Planner ready`. Check tray exit and restoration, widget, sign-in launch, hotkey conflict handling, notification clicks, local speech, optional usage tracking and uninstall. Confirm data survives a restart.
 - On Android, test installation, file picker, permission denial and approval, device authentication, quiet hours, notification actions, reboot, local speech and app usage. Try a device without a local recognition service.
 - Transfer a test profile with a small attachment between Windows and Android. Restore a 0.1 JSON file. The destination profile is replaced, so keep backups.
 - Measure scrolling and navigation on low-power and high-refresh displays. Animation speed depends on the device, OS and rendering engine.

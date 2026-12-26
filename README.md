@@ -4,7 +4,7 @@
 
 **Plan your day, record what happened and see what helped.**
 
-[Download 0.2.1](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.1) · [Getting started](#your-first-day) · [Privacy](#your-data) · [Build guide](docs/BUILD.md) · [Changelog](CHANGELOG.md)
+[Download 0.2.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.2) · [Getting started](#your-first-day) · [Privacy](#your-data) · [Build guide](docs/BUILD.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -16,11 +16,13 @@ DayCompass is an offline planner for Windows and Android. The two apps share one
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.1/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.1/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.1/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.2/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.2/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.2/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
-**Preview builds.** The Windows files are unsigned. The APK uses a temporary test certificate. [Verify file checksums](downloads/SHA256SUMS) and read the [release notes](docs/releases/v0.2.1.md) for testing limits. If Android requires reinstalling, export your data **before** uninstalling.
+**Preview builds.** The Windows files are unsigned. The APK uses a temporary test certificate. [Verify file checksums](downloads/SHA256SUMS) and read the [release notes](docs/releases/v0.2.2.md) for testing limits. If Android requires reinstalling, export your data **before** uninstalling.
+
+**If Windows would not open 0.2 or 0.2.1**, download 0.2.2 above. You can run the portable EXE without uninstalling. If startup still fails, check `%LOCALAPPDATA%\DayCompass\startup.log` for the last step and any error message.
 
 **Coming from 0.1?** Open your old app in its original browser profile and export a JSON backup. Start 0.2 and use **Settings → Backup & restore → Choose backup**. Confirm replacement only after saving any existing data in the destination profile.
 

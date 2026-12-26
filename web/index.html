@@ -1245,7 +1245,6 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       delete data.androidUsage;
       delete data.remind;
       delete data.voice;
-      delete data.running;
       download(
         JSON.stringify({ ...data, version: 2 }),
         "DayCompass-" + today() + "." + format,
@@ -1305,9 +1304,19 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         },
       );
     }
+    // Keep draft controls (including selected files) off the locked page, in memory only.
+    let editorBaseline = null, suspendedEditor = null;
     function lock() {
       if (locked || !hasPin()) return;
       locked = true;
+      if (modal.open && editorBaseline !== null) {
+        suspendedEditor = {
+          controls: Array.from(form.childNodes),
+          submit: form.onsubmit,
+          baseline: editorBaseline,
+          scroll: modal.scrollTop,
+        };
+      }
       modal.close();
       main.innerHTML = "";
       $("nav").innerHTML = "";
@@ -1330,9 +1339,18 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       form.querySelector("[data-act=close]").remove();
     }
     function unlock() {
+      if (!locked) return;
       locked = false;
       modal.close();
       draw();
+      if (suspendedEditor) {
+        form.replaceChildren(...suspendedEditor.controls);
+        form.onsubmit = suspendedEditor.submit;
+        editorBaseline = suspendedEditor.baseline;
+        modal.showModal();
+        modal.scrollTop = suspendedEditor.scroll;
+        suspendedEditor = null;
+      }
       const queue = pending.splice(0);
       for (const args of queue) nativeAction(...args);
     }
@@ -1469,7 +1487,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         dates.get(x.date).push(x);
       }
       for (const [date, entries] of dates) {
-        for (const [rid, x] of assignEntries(scheduled(date, false), entries)) {
+        for (const [rid, x] of assignEntries(scheduled(date, false, true), entries)) {
+          if (db.moves?.[rid + "@" + date] === "skip") continue;
           if (!samples.has(rid)) samples.set(rid, []);
           samples.get(rid).push(x);
         }
@@ -1592,15 +1611,17 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }</small></span>${edit ? icon("edit") : icon("plus")}</button>`;
     }
     function checklist() {
+      const future = day > today();
       const done = db.complete[day] || [],
         n = db.chores.filter((c) => done.includes(c)).length;
       return card(
         head("Daily care", `<span class="pill">${n} / ${db.chores.length}</span>`) +
+          (future ? "<small>Check off daily care on the day or afterward.</small>" : "") +
           `<progress max="${db.chores.length || 1}" value="${n}"></progress>` +
           db.chores
             .map(
               (c, i) =>
-                `<button class="item" data-act="check" data-val="${i}" aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c) ? "checked" : ""}">${done.includes(c) ? icon("check", 16) : ""}</span><span class="${done.includes(c) ? "done" : ""}">${esc(c)}</span></button>`,
+                `<button class="item" data-act="check" data-val="${i}" ${future ? "disabled" : ""} aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c) ? "checked" : ""}">${done.includes(c) ? icon("check", 16) : ""}</span><span class="${done.includes(c) ? "done" : ""}">${esc(c)}</span></button>`,
             )
             .join("") +
           btn("settings", "Customize", "settings"),
@@ -2196,7 +2217,29 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                         )}${card(head("Your rhythm") + empty("Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.") + btn("settings", "Tracking options", "settings"))}</div>`;
     }
 
+    function editorState() {
+      return JSON.stringify(Array.from(new FormData(form), ([key, value]) =>
+        [key, value instanceof File ? value.name : value]));
+    }
+    function requestClose() {
+      if (locked) return;
+      if (editorBaseline === null || editorState() === editorBaseline) {
+        modal.close();
+        return;
+      }
+      if (!$("#discardPrompt")) {
+        form.firstElementChild.insertAdjacentHTML(
+          "afterend",
+          '<div id="discardPrompt" class="fields" role="alert"><b>Discard unsaved changes?</b><div class="flex">' +
+            btn("keepEditing", "Keep editing", "", "soft") +
+            btn("discardChanges", "Discard changes", "", "danger") + "</div></div>",
+        );
+      }
+      modal.scrollTop = 0;
+      $("#discardPrompt button").focus();
+    }
     function dialog(title, content, submit, label = "Save", remove) {
+      editorBaseline = null;
       form.innerHTML =
         head(title, btn("close", "", "close", "icon", "", "Close")) +
         content +
@@ -2236,6 +2279,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     const two = (a, b) => `<div class="two">${a}${b}</div>`;
     const titleField = (label, v) =>
       input(label, "title", v, "text", 'required maxlength="80" pattern=".*\\S.*"');
+    // Only plan occurrences are limited to a day. Stopwatch entries retain their full duration.
+    const maxLogMinutes = 1e9;
     const minuteField = (n, max = 1440) =>
       input("Minutes", "min", n, "number", `required min="1" max="${max}"`);
 
@@ -2482,23 +2527,25 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     const nowTime = () => clock(new Date().getHours() * 60 + new Date().getMinutes());
     const when = (date, time) => new Date(date + "T" + time + ":00").getTime();
     const instance = (r, date) => r.id + "@" + date;
-    function scheduled(date, adapt = true) {
+    const occursOn = (r, date) =>
+      r.once ? r.once === date : r.days.includes(asDate(date).getDay());
+    function scheduled(date, adapt = true, includeSkipped = false) {
       const out = [];
       for (const r of db.plan) {
         if (!db.enabled.includes(r.cat)) continue;
         const change = db.moves?.[instance(r, date)];
-        if (change === "skip" || (r.once ? r.once !== date : !r.days.includes(asDate(date).getDay())))
-          continue;
+        if (!occursOn(r, date) || (change === "skip" && !includeSkipped)) continue;
         const item = adapt ? learned(r) : r;
-        out.push(change ? { ...item, time: change, moved: true } : item);
+        out.push(change && change !== "skip" ? { ...item, time: change, moved: true } : item);
       }
       return out.sort((a, b) => a.time.localeCompare(b.time));
     }
     function remaining(date) {
       const entries = db.logs.filter((x) => x.date === date);
-      const plan = scheduled(date);
+      // Keep skipped times as match candidates so their logs cannot consume a later reminder.
+      const plan = scheduled(date, true, true);
       const claimed = assignEntries(plan, entries);
-      return plan.filter((r) => !claimed.has(r.id));
+      return plan.filter((r) => db.moves?.[instance(r, date)] !== "skip" && !claimed.has(r.id));
     }
     function isQuiet(time) {
       const a = db.quietFrom || "22:00",
@@ -2527,14 +2574,21 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function nextSlot(date, min, from, ignore) {
       let t = from;
-      const items = [
-        ...scheduled(date).filter((x) => x.id !== ignore),
-        ...db.logs.filter((x) => x.date === date),
-      ].sort((a, b) => a.time.localeCompare(b.time));
-      for (const x of items) {
-        const a = minutes(x.time);
+      // Express occupied intervals in wall-clock minutes relative to this midnight.
+      // Routines last at most a day, but a stopwatch log can span several dates.
+      const items = [];
+      function add(x, offset) {
+        const a = minutes(x.time) + offset;
+        if (a + x.min > from) items.push([a, a + x.min]);
+      }
+      for (const r of scheduled(shift(date, -1))) add(r, -1440);
+      for (const r of scheduled(date)) if (r.id !== ignore) add(r, 0);
+      const midnight = Date.parse(date);
+      for (const x of db.logs)
+        if (x.date <= date) add(x, (Date.parse(x.date) - midnight) / 60000);
+      for (const [a, end] of items.sort((x, y) => x[0] - y[0])) {
         if (t + min <= a) break;
-        t = Math.max(t, a + x.min);
+        t = Math.max(t, end);
       }
       return t + min <= 1440 ? clock(t) : null;
     }
@@ -2663,7 +2717,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               title: db.running.title,
               cat: db.running.cat,
               time: clock(start.getHours() * 60 + start.getMinutes()),
-              min: Math.min(1440, Math.max(1, Math.round(elapsed() / 60))),
+              min: Math.max(1, Math.round(elapsed() / 60)),
             });
           },
           "Stop & log",
@@ -2756,7 +2810,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           'required min="0" max="1000000000" step="any"',
         ) +
         `<label>Notes (optional)<textarea name="notes" rows="3" maxlength="5000">${esc(x.notes)}</textarea></label>
- <label>Attach a photo or file (up to 512 KB)<input type="file" id="attachment"></label>` +
+ <label>Attach a photo or file (up to 512 KB)<input type="file" id="attachment" name="attachment"></label>` +
         (x.file
           ? btn("attachment", "Save attached file", "Other", "soft", x.id) +
             check("removeFile", "yes", "Remove " + x.file.name, false)
@@ -2803,18 +2857,21 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function propose() {
       const date = shift(today(), 1),
+        planned = scheduled(date),
+        alreadyPlanned = (title) => planned.some((r) => r.title.trim().toLowerCase() === title.trim().toLowerCase()),
         g = db.goals.find(
           (x) =>
             x.type !== "milestones" &&
+            !alreadyPlanned(x.title) &&
+            !planned.some((r) => r.goal === x.id) &&
             goalStats(x, date).within(date) &&
             !goalStats(x, date).done &&
             !x.rest?.includes(asDate(date).getDay()),
         );
       const idea = suggestions(db.matters, db.enabled)[0];
-      const title =
-        g?.title ||
-        idea?.title ||
+      const title = g?.title || idea?.title ||
         (db.matters ? "Time for " + db.matters.slice(0, 50) : "Plan my priorities");
+      if (alreadyPlanned(title)) return null;
       const min = idea?.min || 20,
         cat = idea?.cat || (db.enabled.includes("Focus") ? "Focus" : db.enabled[0]);
       const time = nextSlot(date, min, 540);
@@ -2826,7 +2883,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const list = scheduled(date);
       return (
         empty(list.length + " routines scheduled · " + duration(sum(list))) +
-        (idea && !list.some((x) => x.title === idea.title)
+        (idea
           ? empty(esc(idea.title) + " · " + idea.time + " · " + duration(idea.min)) +
             btn("approve", "Add to tomorrow", "plus", "soft")
           : "") +
@@ -2848,7 +2905,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               " at " +
               p.time +
               ". Review tomorrow’s card before adding it."
-          : "Your timetable looks full. Leave some space for rest.";
+          : "I have no new suggestions for tomorrow. You can review the activities already scheduled.";
       }
       if (/wast|drain|worth|pattern/.test(query)) {
         const flagged = ls.filter((x) => insight(x).low);
@@ -3128,14 +3185,16 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           stopVoice();
-          if (android && hasPin() && !modal.open) lock();
+          if (android && hasPin() && (!modal.open || editorBaseline !== null)) lock();
         } else if (!locked && !modal.open) {
           tick();
           draw();
         }
       });
       modal.addEventListener("cancel", (e) => {
-        if (locked) e.preventDefault();
+        e.preventDefault();
+        if ($("#discardPrompt")) $("#discardPrompt").remove();
+        else requestClose();
       });
     }
 
@@ -3187,7 +3246,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           (!planning
             ? input("Start date", "date", x.date || day, "date", 'required max="' + today() + '"')
             : "") +
-          two(input(planning ? "Base start" : "Start time", "time", time, "time"), minuteField(x.min || 30)) +
+          two(
+            input(planning ? "Base start" : "Start time", "time", time, "time"),
+            minuteField(x.min || 30, planning ? 1440 : maxLogMinutes),
+          ) +
           select("Linked goal", "goal", x.goal, [
             ["", "No linked goal"],
             ...db.goals.map((g) => [g.id, g.title]),
@@ -3216,11 +3278,14 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               return error("Enter a whole number from 1 to 5 for mood or energy.");
             const file = $("#attachment").files[0];
             if (file) {
+              const submit = form.onsubmit;
               try {
                 v.file = await getAttachment(file);
               } catch (e) {
-                return error(e.message);
+                if (modal.open && form.onsubmit === submit) error(e.message);
+                return;
               }
+              if (!modal.open || form.onsubmit !== submit) return;
             } else if (f.has("removeFile")) delete x.file;
             if (mode === "stop") delete db.running;
             Object.assign(v, {
@@ -3237,7 +3302,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             });
           }
           if (planning && editing && db.moves)
-            for (const k of Object.keys(db.moves)) if (k.startsWith(x.id + "@")) delete db.moves[k];
+            for (const k of Object.keys(db.moves)) {
+              const [rid, date] = k.split("@");
+              if (rid === x.id && !occursOn(v, date)) delete db.moves[k];
+            }
           const list = planning ? db.plan : db.logs;
           if (editing) Object.assign(x, v);
           else list.push({ id: id(), ...v });
@@ -3257,6 +3325,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             list.splice(list.indexOf(x), 1);
           }),
       );
+      editorBaseline = editorState();
     }
     // A nearest-prototype classifier maps priority text to editable routine suggestions.
     // All examples and inference stay on this device.
@@ -3477,11 +3546,18 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         num = (x, max) => Number.isInteger(x) && x > 0 && x <= max;
       const subset = (xs, ys) => Array.isArray(xs) && xs.every((x) => ys.includes(x));
       const okId = (x) => str(x) && /^[a-zA-Z0-9-]{1,60}$/.test(x);
-      const base = (x) => okId(x.id) && str(x.title) && num(x.min, 10080);
       const custom = d.custom || [];
       if (!Array.isArray(custom) || custom.some((c) => !str(c) || !c.trim() || c.length > 400)) return false;
       if (d.faith && (!str(d.faith) || !Object.hasOwn(religions, d.faith))) return false;
       if (d.version != null && d.version !== 2) return false;
+      if (d.running != null) {
+        const { start, title, cat } = d.running;
+        if (
+          !Number.isSafeInteger(start) || start <= 0 || start > Date.now() ||
+          !str(title) || !title.trim() || title.length > 80 ||
+          !str(cat) || !cat.trim() || cat.length > 400
+        ) return false;
+      }
       if (
         ["theme", "color", "tone", "quietFrom", "quietTo", "motion", "advice"].some(
           (k) => d[k] != null && !str(d[k]),
@@ -3502,9 +3578,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           ))
       )
         return false;
-      const activity = (x) =>
-        base(x) &&
-        x.min <= 1440 &&
+      const activity = (x, max) =>
+        okId(x.id) && str(x.title) && num(x.min, max) &&
         str(x.cat) &&
         x.cat.length <= 400 &&
         str(x.time) &&
@@ -3525,7 +3600,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         Array.isArray(d.logs) &&
         d.logs.every(
           (x) =>
-            activity(x) &&
+            activity(x, maxLogMinutes) &&
             date(x.date) &&
             num(x.rating, 5) &&
             (x.quantity == null || (Number.isFinite(x.quantity) && x.quantity >= 0 && x.quantity <= 1e9)) &&
@@ -3538,25 +3613,48 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         ) &&
         Array.isArray(d.plan) &&
         d.plan.every(
-          (x) => activity(x) && (!x.once || date(x.once)) && str(x.days) && /^[0-6]{1,7}$/.test(x.days),
+          (x) => activity(x, 1440) && (!x.once || date(x.once)) && str(x.days) && /^[0-6]{1,7}$/.test(x.days),
         )
       );
     }
     async function restore(button) {
-      const file = $("#backup").files[0];
+      const picker = $("#backup"), file = picker.files[0];
       if (!file) return error("Choose a backup first.");
-      if (button.textContent !== "Confirm replacement") {
-        button.textContent = "Confirm replacement";
-        button.setAttribute("aria-label", "Confirm replacement");
-        return;
-      }
       try {
-        if (file.size > 6 * 1024 * 1024) throw Error();
-        const data = JSON.parse(await file.text());
-        if (!valid(data)) throw Error();
+        if (!button.backupData) {
+          if (file.size > 6 * 1024 * 1024) throw Error();
+          const data = JSON.parse(await file.text());
+          if (!button.isConnected || picker.files[0] !== file || button.backupData) return;
+          if (!valid(data)) throw Error();
+          button.backupData = data;
+          if (db.running || data.running) {
+            const choices = [["", "Choose a stopwatch option"]];
+            if (db.running) choices.push(["keep", "Keep current timer · " + db.running.title]);
+            if (data.running) choices.push(["resume", "Resume backup timer · " + data.running.title]);
+            choices.push(["omit", "Import without a running timer"]);
+            button.insertAdjacentHTML(
+              "beforebegin",
+              '<div id="timerChoice">' + select("Stopwatch after import", "restoreTimer", "", choices) +
+                "<small>Resuming a timer includes all time since its original start.</small></div>",
+            );
+          }
+          button.textContent = "Confirm replacement";
+          button.setAttribute("aria-label", button.textContent);
+          picker.onchange = () => {
+            delete button.backupData;
+            $("#timerChoice")?.remove();
+            button.textContent = "Replace data from backup";
+            button.setAttribute("aria-label", button.textContent);
+          };
+          return;
+        }
+        const data = button.backupData;
+        const timer = form.elements.restoreTimer?.value;
+        if (timer === "") return error("Choose what to do with the stopwatch before replacing data.");
+        if (timer === "keep") data.running = db.running;
+        else if (timer !== "resume") delete data.running;
         delete data.androidUsage;
         delete data.voice;
-        delete data.running;
         delete data.remind;
         db = data;
         categories = [...presets, ...(data.custom || [])];
@@ -3573,6 +3671,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         r = db.plan.find((x) => x.id === val);
       switch (act) {
         case "close":
+          requestClose();
+          return;
+        case "keepEditing":
+          $("#discardPrompt").remove();
+          return;
+        case "discardChanges":
           modal.close();
           return;
         case "move":
@@ -3626,6 +3730,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           restore(b);
           return;
         case "check": {
+          if (day > today()) return;
           const a = new Set(db.complete[day] || []),
             c = db.chores[+val];
           if (a.has(c)) a.delete(c);
@@ -3641,7 +3746,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       draw();
     });
     modal.addEventListener("close", () => {
-      if (!modal.open) form.replaceChildren();
+      if (!modal.open) {
+        editorBaseline = null;
+        form.replaceChildren();
+      }
     });
     if (location.host === "127.0.0.1:17349") setInterval(() => fetch("/alive").catch(() => {}), 30000);
     boot();

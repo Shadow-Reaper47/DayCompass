@@ -4,10 +4,14 @@ package main
 
 import (
 	_ "embed"
+	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/lxn/win"
@@ -18,17 +22,18 @@ import (
 var notices []byte
 
 const (
-	mainClass   = "DayCompass.Main"
-	widgetClass = "DayCompass.Widget"
-	trayEvent   = win.WM_APP + 1
-	openEvent   = win.WM_APP + 2
-	searchEvent = win.WM_APP + 3
-	speechEvent = win.WM_APP + 4
-	openApp     = 1
-	quickLog    = 2
-	timer       = 3
-	reminders   = 4
-	exitApp     = 5
+	mainClass    = "DayCompass.Main"
+	widgetClass  = "DayCompass.Widget"
+	trayEvent    = win.WM_APP + 1
+	openEvent    = win.WM_APP + 2
+	searchEvent  = win.WM_APP + 3
+	speechEvent  = win.WM_APP + 4
+	startupTimer = 2
+	openApp      = 1
+	quickLog     = 2
+	timer        = 3
+	reminders    = 4
+	exitApp      = 5
 )
 
 var (
@@ -38,14 +43,14 @@ var (
 )
 
 type desktop struct {
-	warning          string
-	widgetTitle      string
-	usageWriteFailed bool
-	window, widget   win.HWND
-	icon             win.HICON
-	taskbarCreated   uint32
-	inTray, ready    bool
-	pending          int
+	warning                 string
+	widgetTitle             string
+	usageWriteFailed        bool
+	window, widget, loading win.HWND
+	icon                    win.HICON
+	taskbarCreated          uint32
+	inTray, ready           bool
+	pending                 int
 	browser
 	preferences
 	usageToday
@@ -57,17 +62,35 @@ func utf16(s string) *uint16 {
 	return p
 }
 
+var reportingFailure atomic.Bool
+var diagnosticPath string
+
 func fail(message string) {
+	if !reportingFailure.CompareAndSwap(false, true) {
+		return
+	}
+	log.Print(message)
+	if diagnosticPath != "" {
+		message += "\n\nStartup log: " + diagnosticPath
+	}
 	win.MessageBox(0, utf16(message), utf16("DayCompass"), win.MB_ICONERROR)
 	os.Exit(1)
 }
 
 func main() {
 	runtime.LockOSThread()
+	defer func() {
+		if reason := recover(); reason != nil {
+			log.Printf("Unexpected failure: %v\n%s", reason, debug.Stack())
+			fail(fmt.Sprintf("DayCompass stopped unexpectedly. %v", reason))
+		}
+	}()
 	mutex, err := windows.CreateMutex(nil, false, utf16(`Local\DayCompass.Main`))
 	if err == windows.ERROR_ALREADY_EXISTS {
 		if h := win.FindWindow(utf16(mainClass), nil); h != 0 {
 			win.PostMessage(h, openEvent, 0, 0)
+		} else {
+			win.MessageBox(0, utf16("DayCompass is already starting. If no window appears, close DayCompass in Task Manager and try again."), utf16("DayCompass"), win.MB_ICONINFORMATION)
 		}
 		return
 	}
@@ -84,6 +107,13 @@ func main() {
 		fail("Windows could not create your local DayCompass folder.")
 	}
 
+	// Record startup milestones only. Never log the journal or bridge messages.
+	if file, err := os.OpenFile(filepath.Join(dir, "startup.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600); err == nil {
+		diagnosticPath = file.Name()
+		defer file.Close()
+		log.SetOutput(file)
+	}
+	log.Print("Starting DayCompass 0.2.2")
 	// Make bundled notices accessible for both portable and installed copies.
 	_ = os.WriteFile(filepath.Join(dir, "Third-Party-Notices.txt"), notices, 0600)
 	d := &desktop{taskbarCreated: win.RegisterWindowMessage(utf16("TaskbarCreated"))}
@@ -109,14 +139,22 @@ func main() {
 	if d.window == 0 {
 		fail("Could not create the DayCompass window.")
 	}
+	trayLaunch := len(os.Args) >= 2 && os.Args[1] == "--tray"
+	if !trayLaunch {
+		d.loading = win.CreateWindowEx(0, utf16("STATIC"), utf16("Opening DayCompass…"), win.WS_CHILD|win.WS_VISIBLE|win.SS_CENTER, 0, scale(54), w-scale(16), scale(40), d.window, 0, instance, nil)
+		win.ShowWindow(d.window, win.SW_SHOW)
+		win.UpdateWindow(d.window)
+	}
+	win.SetTimer(d.window, startupTimer, 30000, 0)
 	d.attach(filepath.Join(dir, "WebView2"))
 	d.loadSettings(dir)
 	d.addTray()
-	if !d.inTray || len(os.Args) < 2 || os.Args[1] != "--tray" {
+	if !d.inTray || !trayLaunch {
 		d.open(openApp)
 	} else {
 		d.view.Hide()
 	}
+	log.Print("Opening embedded planner")
 	d.view.Navigate(appURL)
 	var msg win.MSG
 	for win.GetMessage(&msg, 0, 0, 0) > 0 {
@@ -132,6 +170,14 @@ func main() {
 	d.closeBrowser()
 	win.DestroyWindow(d.window)
 	runtime.KeepAlive(d)
+}
+
+func (d *desktop) started() {
+	log.Print("Planner ready")
+	if d.loading != 0 {
+		win.DestroyWindow(d.loading)
+		d.loading = 0
+	}
 }
 
 func workArea() win.RECT {
@@ -165,7 +211,7 @@ func (d *desktop) open(id int) {
 	}
 	d.view.Show()
 	win.SetForegroundWindow(d.window)
-	d.view.Focus()
+	d.focusBrowser()
 	if id != openApp {
 		if !d.ready {
 			d.pending = id
@@ -191,6 +237,9 @@ func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr 
 	case hwnd == d.window:
 		switch msg {
 		case win.WM_CLOSE:
+			if d.view == nil || d.view.GetController() == nil {
+				os.Exit(0) // WebView2 may still be processing its initialization loop.
+			}
 			if !d.inTray {
 				win.PostQuitMessage(0)
 				return 0
@@ -214,11 +263,16 @@ func (d *desktop) windowProc(hwnd win.HWND, msg uint32, wp, lp uintptr) uintptr 
 			}
 		case win.WM_SETFOCUS:
 			if d.view != nil && d.view.GetController() != nil {
-				d.view.Focus()
+				d.focusBrowser()
 			}
 		case win.WM_HOTKEY:
 			d.open(quickLog)
 		case win.WM_TIMER:
+			if wp == startupTimer && !d.ready {
+				win.KillTimer(hwnd, startupTimer)
+				fail("The planner did not finish loading within 30 seconds. Please repair Microsoft Edge WebView2 Runtime and try again.")
+				return 0
+			}
 			if wp == usageTimer && d.Usage {
 				d.sample()
 			}
