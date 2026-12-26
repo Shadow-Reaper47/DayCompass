@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -1239,7 +1239,11 @@
     .preview-box button { background: var(--surface); }
     .preview-box small { display: block; }
     #motionSample { color: var(--green); font-weight: 600; }
-    #stopPreview[hidden] { display: none; }
+    #stopPreview[hidden], #stopReading[hidden], #naturalOptions[hidden],
+    #naturalOptions [hidden] { display: none; }
+    #naturalOptions { gap: 10px; }
+    #naturalOptions .flex { gap: 6px; }
+    #packStatus { font-weight: 600; color: var(--green); }
     #skipStep { padding: 8px; color: var(--green); text-decoration: underline; }
     .setup .review {
       gap: 0;
@@ -2890,6 +2894,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         renderMemo = null;
       }
       const entering = renderedView !== view;
+      if (entering && view === "Nova" && db.voice && speakerFor(db.speaker) !== "device")
+        prepareEngine().catch(() => {}); // A missing pack falls back when speech is requested.
+      if (entering && view !== "Nova" && speechJob) stopNatural();
       if (entering || renderedMarkup !== markup || !main.childElementCount) {
         main.dataset.pageEnter = entering ? "yes" : "no";
         main.innerHTML = markup;
@@ -3110,13 +3117,67 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       ["auto", "Move once to the next free slot"],
     ];
     const missedOptions = (d) => select("If a routine is missed", "missed", d.missed, missedChoices);
+    // Pack files are shared across local profiles. Preferences live in each journal.
+    const voicePackURL = "https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/a1a577cde45a7f79445a0093e82756df51b0a4ce/voice/kitten-nano-08.bin";
+    const voicePackSize = 27647678;
+    const voicePackHash = "3bfb61319b608170970d527b51d0fbffd2ea761497852fa34647dc7831c99142";
+    const engineHash = "69222a7142e819d85a9f8dd6904af1eff0db1885047b1023245953598fe36955";
+    const speakers = ["7", "5", "3", "1", "0", "2", "4", "6"];
+    const rates = [["0.9", "Relaxed"], ["1", "Normal"], ["1.1", "Brisk"]];
+    const speakerFor = (value) => speakers.includes(value) ? value : "device";
+    const rateFor = (value) => rates.some(([v]) => value === v) ? value : "1";
+    const speakerLabel = (value) => value === "device" ? "Device voice" :
+      "Nova " + (speakers.indexOf(value) + 1) + (+value % 2 ? " · Feminine" : " · Masculine");
+
+    async function checksum(buffer) {
+      const bytes = await crypto.subtle.digest("SHA-256", buffer);
+      return Array.from(new Uint8Array(bytes), v => v.toString(16).padStart(2, "0")).join("");
+    }
+    async function checkedPack(buffer) {
+      if (buffer?.byteLength !== voicePackSize || await checksum(buffer) !== voicePackHash)
+        throw Error("Voice pack unavailable or damaged");
+      return buffer;
+    }
+    function voiceStore(action, data) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open("DayCompassVoices", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("packs");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          try {
+            const tx = db.transaction("packs", action === "put" || action === "delete" ? "readwrite" : "readonly");
+            const store = tx.objectStore("packs");
+            const request = action === "put" ? store.put(data, voicePackHash) : store[action](voicePackHash);
+            tx.oncomplete = () => resolve(request.result);
+            tx.onabort = () => reject(tx.error);
+          } catch (e) { reject(e); }
+          finally { db.close(); }
+        };
+      });
+    }
+    let packInstalled = false, packTransfer = null;
     const voiceOptions = (d) =>
       select("Tone", "tone", d.tone, pairs(["Friendly", "Gentle", "Direct"])) +
-      `<div class="preview-box">
+      `<label>Voice<select name="speaker">
+        <option value="device">Device voice</option>
+        <optgroup label="Natural voices · English">
+          ${speakers.map(v => `<option value="${v}" ${v === d.speaker ? "selected" : ""}>${speakerLabel(v)}</option>`).join("")}
+        </optgroup></select></label>
+      <div class="preview-box">
         <span id="voiceSample"></span>
         <div class="flex"><button type="button" id="previewVoice">${icon("spark", 18)}Preview Nova</button>
         <button type="button" id="stopPreview" hidden>Stop</button></div>
         <small role="status" id="voiceHint"></small>
+      </div>
+      <div id="naturalOptions" class="fields" hidden>
+        ${select("Speaking pace", "speechRate", rateFor(d.speechRate), rates)}
+        <small>Eight English voices powered by KittenTTS. Download once from GitHub for all profiles. Speech runs on your device and may take a few seconds. Use the device voice on slower hardware. To hear replies, turn on “Speak replies” below.</small>
+        <div class="flex"><button class="soft" id="getVoices" type="button">Download voices · 27.6 MB</button>
+          <button type="button" id="importVoices">Install from file</button>
+          <button type="button" class="danger" id="removeVoices" hidden>Remove voice pack</button>
+          <button type="button" id="cancelVoices" hidden>Cancel download</button></div>
+        <small role="status" id="packStatus"></small>
       </div>` + check("voice", "yes", "Speak replies with a local voice", d.voice);
     let previewing = false;
     function stopPreview() {
@@ -3125,23 +3186,136 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       stopVoice();
       if ($("#stopPreview")) $("#stopPreview").hidden = true;
     }
+    function validVoice(f) {
+      if (f.has("voice") && speakerFor(f.get("speaker")) !== "device" && !packInstalled) {
+        const el = form.elements.speaker;
+        const section = el.closest("details");
+        if (section) section.open = true;
+        $("#packStatus").textContent = "Download the voice pack first, or choose Device voice.";
+        el.focus();
+        return false;
+      }
+      return true;
+    }
+    function showPackStatus(message) {
+      if (!$("#packStatus")) return;
+      const busy = !!packTransfer;
+      $("#getVoices").hidden = $("#importVoices").hidden = busy || packInstalled;
+      $("#removeVoices").hidden = busy || !packInstalled;
+      $("#cancelVoices").hidden = !busy;
+      $("#packStatus").textContent = message ?? (busy ? "Downloading voices…" :
+        packInstalled ? "Installed · Works offline on this device." : "Previews work without a download.");
+    }
+    async function installVoices(file) {
+      if (packTransfer) return;
+      const controller = new AbortController();
+      packTransfer = controller;
+      const timeout = setTimeout(() => controller.abort(), 180000);
+      let status;
+      try {
+        showPackStatus(file ? "Checking file…" : "Downloading voices…");
+        let buffer;
+        if (file) {
+          if (file.size !== voicePackSize) throw Error();
+          buffer = await file.arrayBuffer();
+        } else {
+          // Only this user action fetches data externally. No journal input, referrer or credentials.
+          const response = await fetch(voicePackURL, {signal: controller.signal, credentials:"omit",
+            referrerPolicy:"no-referrer", cache:"no-store", redirect:"error"});
+          if (!response.ok) throw Error();
+          const reader = response.body.getReader(), bytes = new Uint8Array(voicePackSize);
+          let loaded = 0;
+          for (;;) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            bytes.set(value, loaded);
+            loaded += value.length;
+            const statusNode = $("#packStatus");
+            if (statusNode) statusNode.textContent = "Downloading voices · " + Math.floor(100 * loaded / bytes.length) + "%";
+          }
+          if (loaded !== voicePackSize) throw Error();
+          buffer = bytes.buffer;
+        }
+        await checkedPack(buffer);
+        if (controller.signal.aborted) throw Error();
+        if ($("#cancelVoices")) $("#cancelVoices").hidden = true;
+        await voiceStore("put", buffer);
+        packInstalled = true;
+      } catch {
+        status = controller.signal.aborted ? "Download cancelled or timed out." :
+          file ? "Couldn’t install. Choose the original kitten-nano-08.bin file and check free space." :
+          "Download failed. Check your connection and storage, or install the pack from a file.";
+        controller.abort();
+      } finally {
+        clearTimeout(timeout);
+        packTransfer = null;
+        showPackStatus(status);
+      }
+    }
     function bindVoice() {
       const sample = $("#voiceSample"), hint = $("#voiceHint");
+      const { tone, speaker, speechRate } = form.elements;
+      const remove = $("#removeVoices");
       const update = () => {
         stopPreview();
-        sample.textContent = novaReply(form.elements.tone.value, "Your morning walk starts at eight.");
-        hint.textContent = "Try an example with your device’s offline voice.";
+        const device = speaker.value === "device";
+        $("#naturalOptions").hidden = device;
+        remove.textContent = "Remove voice pack";
+        sample.textContent = novaReply(tone.value, "Your morning walk starts at eight.");
+        hint.textContent = device ? "Choose a Nova voice above to hear a natural English sample." :
+          "Preview this voice offline, even before downloading the pack.";
+        showPackStatus();
       };
-      form.elements.tone.onchange = update;
+      let selected = false;
+      speaker.onchange = () => { selected = true; update(); };
+      tone.onchange = speechRate.onchange = update;
       $("#stopPreview").onclick = update;
       $("#previewVoice").onclick = () => {
         stopPreview();
         previewing = true;
         $("#stopPreview").hidden = false;
-        hint.textContent = "Using your device’s local voice. Change the tone to try another example.";
-        say(sample.textContent);
+        if (speaker.value === "device") {
+          hint.textContent = "Using your device’s local voice. Change the tone to try another example.";
+          say(sample.textContent, "device");
+        } else {
+          playNatural(sample.textContent, speaker.value, speechRate.value, tone.value);
+        }
+      };
+      $("#getVoices").onclick = () => installVoices();
+      $("#cancelVoices").onclick = () => packTransfer?.abort();
+      $("#importVoices").onclick = () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".bin,application/octet-stream";
+        input.onchange = () => { if (input.files[0]) installVoices(input.files[0]); };
+        input.click();
+      };
+      remove.onclick = async () => {
+        if (remove.textContent === "Remove voice pack") {
+          remove.textContent = "Confirm removal";
+          return showPackStatus("All profiles will use the device voice until the pack is installed again.");
+        }
+        stopPreview();
+        releaseEngine();
+        try {
+          await voiceStore("delete");
+          packInstalled = false;
+          if (speaker.isConnected) {
+            speaker.value = "device";
+            update();
+          }
+        } catch { showPackStatus("Couldn’t remove the voice pack."); }
       };
       update();
+      voiceStore("count").then(count => {
+        packInstalled = !!count;
+        if (!speaker.isConnected || packTransfer) return;
+        if (!selected && !packInstalled && speaker.value !== "device" && speaker.value === db.speaker) {
+          speaker.value = "device";
+          update();
+          hint.textContent = "Voice pack missing. Select a Nova voice to reinstall it.";
+        } else showPackStatus();
+      }).catch(() => showPackStatus("Local voice storage is unavailable."));
     }
     function optionFields() {
       return (
@@ -3243,6 +3417,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       ];
     }
     function saveOptions(f) {
+      if (!validVoice(f)) return false;
       const custom = normalizeCustom(f.get("custom"));
       const all = [...presets, ...custom];
       const enabled = [
@@ -3258,7 +3433,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       for (const k of ["tone", "theme", "motion", "missed", "quietFrom", "quietTo"]) db[k] = f.get(k);
       for (const k of ["remind", "sound", "gaps", "voice", "streaks", "rewards", "androidUsage"])
         db[k] = f.has(k);
-      if (!db.voice) stopVoice();
+      db.speaker = speakerFor(f.get("speaker"));
+      db.speechRate = rateFor(f.get("speechRate"));
+      if (!db.voice) {
+        stopVoice();
+        releaseEngine();
+      }
       const faith = f.get("faith");
       if (db.faith !== faith) db.plan = db.plan.filter((r) => !r.prayer);
       if (faith) {
@@ -3634,6 +3814,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         `<div class="columns"><div class="stack">${card(`<div class="group">${sym("spark")}<b>On this device</b><span class="pill">Offline</span></div>
  <div id="chat" aria-live="polite">${chat || '<p class="empty">Ask about today, your goals, patterns in your time, or a plan for tomorrow. I use your local activity history.</p>'}</div>
  <form id="askNova" style="margin-top:20px"><label>Ask Nova<input name="question" maxlength="500" required placeholder="How did my week go?"></label><div class="flex"><button class="primary">Send</button>${btn("listen", listening ? "Stop listening" : "Listen", "spark", "soft")}${btn("clearChat", "Clear")}</div></form>
+ <div class="flex"><small id="readingStatus" role="status"></small><button id="stopReading" type="button" data-act="stopReading" hidden>Stop speaking</button></div>
  <small>Start Listen, then say “Nova” and your question. Listening ends after one request. Requires on-device speech recognition.</small>`)}</div>
  <div class="stack">${card(head("Quick questions") + ["What is next?", "How was my week?", "Where did I waste time?", "How are my goals going?", "Plan tomorrow"].map((q) => btn("ask", q, "right", "item", q)).join(""))}
  ${card(head("Tomorrow") + proposal())}</div></div>`
@@ -3747,7 +3928,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         stopPreview();
       } else toast(message);
     }
-    function say(text) {
+    function say(text, speaker = speakerFor(db.speaker)) {
+      text = spokenText(text);
+      if (speaker !== "device") return playNatural(text, speaker, rateFor(db.speechRate));
       if (win) {
         post({ type: "speak", text });
         return;
@@ -3767,7 +3950,185 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       engine.cancel();
       engine.speak(u);
     }
+    // Read a planner summary as spoken English while keeping the written text intact.
+    function spokenText(text) {
+      return text.replace(/(^|\. )0m logged today\./g, "$1You have no entries today.")
+        .replace(/Next up at (\d\d:\d\d) · (.+)$/, "$2 is next at $1.")
+        .replace(/\b([01]\d|2[0-3]):([0-5]\d)\b/g, (_, h, m) =>
+          (+h % 12 || 12) + (m === "00" ? "" : +m < 10 ? " oh " + +m : " " + +m) + (+h < 12 ? " A M" : " P M"))
+        .replace(/\b(\d+)h\b/g, (_, n) => n + (+n === 1 ? " hour" : " hours"))
+        .replace(/\b(\d+)m\b/g, (_, n) => n + (+n === 1 ? " minute" : " minutes"))
+        .replace(/(\d)%/g, "$1 percent").replace(/\s*·\s*/g, ", ").replace(/\n+/g, ". ");
+    }
+    function phrasesFor(text) {
+      // Bound CPU and memory for very long lists. All details remain in the chat.
+      const source = text.length > 800 ? text.slice(0, 760).replace(/\s+\S*$/, "") + ". More details are in the chat." : text;
+      const words = source.replace(/\.{2,}/g, ".").split(/\s+/);
+      const phrases = [];
+      let line = "";
+      for (const word of words) {
+        if (line && (line.length + word.length > 95 || /[.!?]$/.test(line) && line.length > 16)) {
+          phrases.push(line);
+          line = "";
+        }
+        line += (line ? " " : "") + word;
+      }
+      if (line) phrases.push(/[.!?]$/.test(line) ? line : line + ".");
+      return phrases;
+    }
+
+    let speechJob = null, neuralEngine = null, engineIdle = null;
+    function releaseEngine() {
+      clearTimeout(engineIdle);
+      if (!neuralEngine) return;
+      const engine = neuralEngine;
+      neuralEngine = null;
+      engine.reject?.(Error("Cancelled"));
+      engine.worker?.terminate();
+      if (engine.url) URL.revokeObjectURL(engine.url);
+      if (engine.wasm) URL.revokeObjectURL(engine.wasm);
+    }
+    function stopNatural() {
+      const job = speechJob;
+      if (!job) return;
+      speechJob = null;
+      clearTimeout(job.timeout);
+      job.context.close().catch(() => {});
+      if (!job.sample && !job.done) releaseEngine();
+      if ($("#stopReading")) $("#stopReading").hidden = true;
+      if ($("#readingStatus")) $("#readingStatus").textContent = "";
+    }
+    function prepareEngine() {
+      clearTimeout(engineIdle);
+      engineIdle = setTimeout(releaseEngine, 60000);
+      if (neuralEngine) return neuralEngine.ready;
+      const engine = {};
+      neuralEngine = engine;
+      engine.ready = loadEngine(engine).catch(err => {
+        if (neuralEngine === engine) releaseEngine();
+        throw err;
+      });
+      return engine.ready;
+    }
+    async function loadEngine(engine) {
+      const pack = await checkedPack(await voiceStore("get"));
+      if (neuralEngine !== engine) throw Error("Cancelled");
+      // No executable code comes from the voice pack. This asset is embedded
+      // in the application. Verify its uncompressed digest before execution.
+      const response = await fetch("/nova-engine.bin");
+      const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      if (await checksum(bytes) !== engineHash) throw Error("Engine mismatch");
+      if (neuralEngine !== engine) throw Error("Cancelled");
+      const split = 4 + new DataView(bytes).getUint32(0, true);
+      engine.url = URL.createObjectURL(new Blob([bytes.slice(4, split)], {type:"text/javascript"}));
+      engine.wasm = URL.createObjectURL(new Blob([bytes.slice(split)], {type:"application/wasm"}));
+      const worker = engine.worker = new Worker(engine.url);
+      await new Promise((resolve, reject) => {
+        engine.reject = reject;
+        worker.onerror = reject;
+        worker.onmessage = ({data}) => data.ready ? resolve() : reject(Error("Voice unavailable"));
+        worker.postMessage({wasm:engine.wasm, pack}, [pack]);
+      });
+      engine.reject = null;
+      worker.onerror = () => {
+        if (neuralEngine !== engine) return;
+        if (speechJob && !speechJob.sample) speechJob.fail();
+        else releaseEngine();
+      };
+    }
+    function startSynthesis(job) {
+      const worker = neuralEngine.worker;
+      worker.onmessage = ({data}) => {
+        if (speechJob !== job) return;
+        if (data.failed) return job.fail();
+        if (data.done) {
+          worker.onmessage = null;
+          engineIdle = setTimeout(releaseEngine, 60000);
+          return job.finish();
+        }
+        try {
+          const clip = job.context.createBuffer(1, data.pcm.length, 24000);
+          clip.copyToChannel(data.pcm, 0);
+          job.play(clip, 1);
+        } catch { job.fail(); }
+      };
+      worker.postMessage({phrases:phrasesFor(job.text), speaker:Number(job.speaker), rate:Number(job.rate)});
+    }
+    async function playNatural(text, speaker, rate, sample = "") {
+      stopNatural();
+      let context;
+      try { context = new AudioContext(); }
+      catch {
+        if (sample) return voiceProblem("Audio is unavailable. Try Device voice.");
+        return say(text, "device");
+      }
+      const job = { text, speaker, rate, sample, context, count:0, end:0, done:false };
+      speechJob = job;
+      const status = sample ? $("#voiceHint") : $("#readingStatus");
+      if (status) status.textContent = sample ? "Loading sample…" : "Nova is preparing your reply…";
+      if (!sample && $("#stopReading")) $("#stopReading").hidden = false;
+      const finish = () => {
+        if (job !== speechJob || !job.done || job.count) return;
+        stopNatural();
+        if (sample) {
+          previewing = false;
+          if ($("#stopPreview")) $("#stopPreview").hidden = true;
+          status.textContent = "Sample finished. Try another voice or change the pace.";
+        }
+      };
+      job.fail = () => {
+        if (job !== speechJob) return;
+        stopNatural();
+        if (sample) voiceProblem("Couldn’t play the sample. Check audio output or try Device voice.");
+        else {
+          toast("Natural speech unavailable. Using the device voice.");
+          if (db.voice && !locked && !document.hidden) say(text, "device");
+        }
+      };
+      const watch = () => {
+        clearTimeout(job.timeout);
+        job.timeout = setTimeout(job.fail, 60000);
+      };
+      job.finish = () => {
+        clearTimeout(job.timeout);
+        job.done = true;
+        finish();
+      };
+      job.play = (buffer, pace) => {
+        watch();
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = pace;
+        source.connect(context.destination);
+        source.onended = () => { job.count--; finish(); };
+        const start = Math.max(job.end, context.currentTime);
+        job.end = start + buffer.duration / pace + 0.04;
+        job.count++;
+        source.start(start);
+        if (status) status.textContent = sample ? "Playing a local sample…" : "Nova is speaking…";
+      };
+      try {
+        watch();
+        await context.resume();
+        if (job !== speechJob) return;
+        if (sample) {
+          const clips = await (await fetch("/nova-samples.json")).json();
+          if (job !== speechJob) return;
+          const bytes = Uint8Array.from(atob(clips[speaker + sample]), ch => ch.charCodeAt(0));
+          const clip = await context.decodeAudioData(bytes.buffer);
+          if (job !== speechJob) return;
+          job.play(clip, Number(rate));
+          job.finish();
+        } else {
+          await prepareEngine();
+          if (job !== speechJob) return;
+          clearTimeout(engineIdle);
+          startSynthesis(job);
+        }
+      } catch { job.fail(); }
+    }
     function stopVoice() {
+      stopNatural();
       listening = false;
       recognizer?.abort();
       if (win) post({ type: "stopVoice" });
@@ -3776,6 +4137,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       window.speechSynthesis?.cancel();
     }
     async function listen() {
+      stopNatural();
       if (listening) {
         stopVoice();
         draw();
@@ -3822,7 +4184,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
 
     function nativeAction(action, payload) {
       if (action === "hide") {
+        stopPreview();
         stopVoice();
+        releaseEngine();
         lock();
         return;
       }
@@ -3955,6 +4319,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           toast("Added for tomorrow.");
           break;
         }
+        case "stopReading":
+          stopVoice();
+          break;
         case "listen":
           listen();
           break;
@@ -3998,7 +4365,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }, 1000);
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
+          stopPreview();
           stopVoice();
+          releaseEngine();
           if (android && hasPin() && (!modal.open || editorBaseline !== null)) lock();
         } else if (!locked && !modal.open) {
           tick();
@@ -4313,6 +4682,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         theme: db.theme || "System",
         motion: db.motion || "subtle",
         voice: !!db.voice,
+        speaker: speakerFor(db.speaker),
+        speechRate: rateFor(db.speechRate),
         sound: !!db.sound,
         gaps: db.gaps !== false,
         missed: db.missed || "suggest",
@@ -4409,7 +4780,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           ].join(" · ") : "None",
         ],
         reflection: ["Prayer & reflection", d.faith || "No presets"],
-        nova: ["Nova", d.tone + (d.voice ? " · Spoken replies" : " · Text replies") + " · Reflect after " + duration(d.budget)],
+        nova: ["Nova", d.tone + (d.voice ? " · " + speakerLabel(d.speaker) : " · Text replies") + " · Reflect after " + duration(d.budget)],
         remind: ["Reminders", [
           d.remind ? (d.sound ? "With sound" : "Silent") : "Off",
           d.remind && d.quietFrom !== d.quietTo ? "Quiet from " + d.quietFrom + " to " + d.quietTo : "",
@@ -4829,6 +5200,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         case "nova":
           d.budget = +f.get("budget") || 45;
           d.tone = f.get("tone");
+          if (validate && !validVoice(f)) return false;
+          d.speaker = speakerFor(f.get("speaker"));
+          d.speechRate = rateFor(f.get("speechRate"));
           d.voice = f.has("voice");
           break;
         case "remind":
@@ -4870,6 +5244,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         theme,
         motion: d.motion,
         voice: d.voice,
+        speaker: d.speaker,
+        speechRate: d.speechRate,
         sound: d.sound,
         gaps: d.gaps,
         missed: d.missed,
@@ -5119,6 +5495,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (e.key === "Escape" && tourStep >= 0 && !modal.open) endTour();
     });
     function settings() {
+      if (speechJob) stopNatural();
       dialog(
         "Calibrate DayCompass",
         '<div class="flex">' + btn("setup", "Guided setup", "list", "soft") +
@@ -5147,6 +5524,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
  <div class="muted">${esc(db.advice)}</div>
  </div></details><details><summary>Privacy notice</summary><div class="fields">
  <p>Your activities, goals, notes, attachments and optional wellness entries stay on this device. No account, subscription or advertising SDK is required for core planning.</p>
+ <p>Natural voices use KittenTTS Nano. Downloading the optional model contacts GitHub for one shared file. Voice samples and synthesis run locally. You can remove the pack in Nova & voice.</p>
+ <button type="button" data-act="voiceLicenses">Export voice licenses</button>
  <p>Optional Android usage access estimates screen time from device usage history. Optional microphone access is for one-shot on-device speech. Notifications and device authentication are optional. The profile PIN and device authentication restrict the interface but do not encrypt your journal or backups.</p>
  <p>Only when you choose an external AI endpoint and confirm a request are priorities and goal names, model name and any authorization token sent to that provider. Review its terms and costs. Local Nova works offline without it. External links open a browser; optional browser AI may download a model.</p>
  <p>Exports and recovery copies can contain private information. Keep them secure. Clearing app storage or uninstalling deletes local app data. Export first if you want to retain it. DayCompass is a planner, not medical advice or diagnosis.</p>
@@ -5483,6 +5862,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           return;
         case "generate":
           generate(b);
+          return;
+        case "voiceLicenses":
+          fetch("/nova-licenses.txt").then(r => r.text()).then(text => download(text, "Voice-licenses.txt", "text/plain"))
+            .catch(() => error("Cannot open voice licenses."));
           return;
         case "export":
           backup();

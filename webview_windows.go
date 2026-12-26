@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"log"
+	"strings"
 	"syscall"
 	"unsafe"
 
@@ -85,8 +86,13 @@ func (d *desktop) closeBrowser() {
 func (d *desktop) serve(req *edge.ICoreWebView2WebResourceRequest, args *edge.ICoreWebView2WebResourceRequestedEventArgs) {
 	uri, err := req.GetUri()
 	var resp *edge.ICoreWebView2WebResourceResponse
-	if err == nil && uri == appURL {
-		resp, err = d.view.Environment().CreateWebResourceResponse(nil, 200, "OK", "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY")
+	var content []byte
+	var mime string
+	if err == nil && strings.HasPrefix(uri, appURL) {
+		content, mime = localAsset("/" + strings.TrimPrefix(uri, appURL))
+	}
+	if content != nil {
+		resp, err = d.view.Environment().CreateWebResourceResponse(nil, 200, "OK", "Content-Type: "+mime+"\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY")
 	} else {
 		resp, err = d.view.Environment().CreateWebResourceResponse(nil, 404, "Not Found", "")
 	}
@@ -96,8 +102,8 @@ func (d *desktop) serve(req *edge.ICoreWebView2WebResourceRequest, args *edge.IC
 	defer resp.Release()
 	// The v1.0.23 constructor shadows its stream variable. Set the body on
 	// the response explicitly, or the controller receives an empty document.
-	if uri == appURL {
-		if err := resp.PutByteContent(page); err != nil {
+	if content != nil {
+		if err := resp.PutByteContent(content); err != nil {
 			fail(err.Error())
 		}
 	}

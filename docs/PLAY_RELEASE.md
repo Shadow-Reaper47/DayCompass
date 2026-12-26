@@ -1,11 +1,11 @@
 # Google Play release checklist
 
-**Decision for 0.3.0-rc.2** — ready for controlled testing. Production approval is open. No Play Console submission has been made.
+**Decision for 0.3.0-rc.3** — ready for controlled testing. Production approval is open. No Play Console submission has been made.
 
 | Property | Candidate |
 | --- | --- |
 | Application ID | `org.daycompass.planner` |
-| Version | `0.3.0-rc.2` · code 7 |
+| Version | `0.3.0-rc.3` · code 8 |
 | Android support | API 26 minimum · API 36 target and compile |
 | Artifact | Android App Bundle for Play · APK for direct testing |
 | Signing | Temporary test keys locally · unsigned Gradle bundle in CI |

@@ -32,14 +32,13 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		switch r.URL.Path {
-		case "/":
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(page)
-		case "/alive":
+		if body, mime := localAsset(r.URL.Path); body != nil {
+			w.Header().Set("Content-Type", mime)
+			w.Write(body)
+		} else if r.URL.Path == "/alive" {
 			w.Header().Set("X-DayCompass", "1")
 			w.WriteHeader(204)
-		default:
+		} else {
 			http.NotFound(w, r)
 			return
 		}

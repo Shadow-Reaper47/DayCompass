@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-rc.3 · Natural voices
+
+- Added eight optional English voices, offline previews, speaking pace controls and local reply synthesis. [Demo guide](docs/DEMO.md)
+
 ## [0.3.0-rc.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.3.0-rc.2) · Profile deletion
 
 - Added **Delete profile** in **Settings → Profiles & privacy → Manage profiles** on Windows and Android.

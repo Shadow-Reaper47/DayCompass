@@ -12,15 +12,17 @@ DayCompass is a personal timetable, activity journal and goal tracker for Window
 
 ![Today on Windows with a timetable, daily care checklist and Nova’s feedback](docs/images/today.png)
 
+[Two-minute demo](docs/DEMO.md) · [Hear Nova 1](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.3/voice/sample.mp3)
+
 ## Downloads
 
-**0.3.0-rc.2** is a test release. [Release notes](docs/releases/v0.3.0-rc.2.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
+**0.3.0-rc.3** is a test release. [Release notes](docs/releases/v0.3.0-rc.3.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.2/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.2/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.2/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.3/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.3/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.3/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
 **Windows** · Exit DayCompass from the tray before upgrading. Both downloads are unsigned and use the same local profile. For launch problems, check `%LOCALAPPDATA%\DayCompass\startup.log`.
 
@@ -64,7 +66,7 @@ Screenshots show the shared interface in Chromium using sample entries.
 - **Trackers** cover sleep, water, meals, exercise, hygiene, chores, mood, energy and concentration, screen time, study, hobbies, social time, prayer or meditation, and journaling. Add your own categories as needed.
 - **Prayer & reflection** offers optional Hindu, Muslim, Christian, Jewish or personal routines. Set the times yourself. The examples do not calculate local religious times.
 - **Reminders** support quiet hours, snoozing, skipping and rescheduling. Windows must be running. Android schedules the next seven days, up to 64 alerts, when opened or updated. Android power settings can delay delivery.
-- **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Try **Preview Nova** in setup or **Settings → Nova & voice**. It reads a sample using an installed local voice without enabling spoken replies. No always-on microphone.
+- **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Try **Preview Nova** in setup or **Settings → Nova & voice**. Select one of eight English voices to preview it offline. Download the optional 27.6 MB pack for spoken replies. No always-on microphone.
 - **Appearance** includes a system default, seven light and five dark themes. Preview motion in setup or Settings. Device preferences for reduced motion take priority.
 
 ## Manage or delete a profile

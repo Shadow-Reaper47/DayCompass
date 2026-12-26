@@ -58,7 +58,7 @@ jobs:
           trap 'kill "$host_pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:17349/alive
           failed=0
-          for suite in tests/integration/test_http.py tests/integration/test_transfer.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_profiles.py test_recovery.py test_privacy.py test_performance.py; do
+          for suite in tests/integration/test_http.py tests/integration/test_transfer.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_profiles.py test_natural_voice.py test_recovery.py test_privacy.py test_performance.py; do
             log="test-results/$(basename "$suite").log"
             if ! python "$suite" 2>&1 | tee "$log"; then
               failed=1
@@ -191,7 +191,9 @@ jobs:
           bundle=$(find play/build/outputs/bundle/release -name '*.aab' -print -quit)
           test -n "$bundle"
           bash bundle.sh verify "$bundle"
-          unzip -p "$bundle" base/assets/index.html | cmp - web/index.html
+          for asset in index.html nova-engine.bin nova-samples.json nova-licenses.txt; do
+            unzip -p "$bundle" "base/assets/$asset" | cmp - "web/$asset"
+          done
           unzip -p "$bundle" base/dex/classes.dex > /tmp/daycompass.dex
           "$ANDROID_HOME/build-tools/35.0.0/dexdump" /tmp/daycompass.dex > /tmp/daycompass-dex.txt
           grep -F "Lorg/daycompass/planner/MainActivity;" /tmp/daycompass-dex.txt >/dev/null

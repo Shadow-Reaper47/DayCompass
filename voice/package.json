@@ -1,0 +1,13 @@
+{
+  "name": "daycompass-voice-build",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "samples": "node samples.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "onnxruntime-web": "1.18.0",
+    "phonemize": "2.0.1"
+  }
+}
