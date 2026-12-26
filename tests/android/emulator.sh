@@ -38,7 +38,8 @@ for stage in create verify; do
   adb shell am instrument -w -e stage "$stage" \
     org.daycompass.planner.test/org.daycompass.planner.PlannerSmoke | tee "$RUNNER_TEMP/result"
   grep -F "result=PASS-$stage" "$RUNNER_TEMP/result" || {
-    adb logcat -d -s AndroidRuntime:E chromium:E | tail -80
+    adb logcat -d -s AndroidRuntime:E chromium:E | tail -20
+    cat "$RUNNER_TEMP/result"
     exit 1
   }
 done
