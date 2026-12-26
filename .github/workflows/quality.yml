@@ -1,0 +1,95 @@
+name: Quality checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux unit and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Go verification and unit tests
+        run: |
+          mkdir -p test-results
+          go mod verify
+          go test -count=1 -coverprofile=test-results/go-coverage.out ./... | tee test-results/go-tests.log
+          go tool cover -func=test-results/go-coverage.out | tee test-results/go-coverage.txt
+      - name: Planner unit tests
+        run: node --test tests/unit/planner.test.cjs | tee test-results/planner-unit.tap
+      - name: Browser prerequisites
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m playwright install --with-deps chromium
+          chromium_path=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Run HTTP and browser integration tests
+        shell: bash
+        run: |
+          go build -o daycompass .
+          ./daycompass > test-results/host.log 2>&1 &
+          host_pid=$!
+          trap 'kill "$host_pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:17349/alive
+          failed=0
+          for suite in tests/integration/test_http.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py; do
+            if ! python "$suite" 2>&1 | tee "test-results/$(basename "$suite").log"; then failed=1; fi
+          done
+          exit "$failed"
+      - name: Preview package integrity
+        if: always()
+        run: |
+          (cd downloads && sha256sum -c SHA256SUMS)
+          unzip -p downloads/DayCompass.apk assets/index.html | cmp - web/index.html
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-test-results
+          path: test-results/
+          retention-days: 7
+  windows:
+    name: Windows x64 unit and build tests
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Native unit tests
+        shell: bash
+        run: |
+          mkdir -p test-results
+          go test -count=1 -v ./... 2>&1 | tee test-results/windows-tests.log
+      - name: Verify and compile
+        shell: bash
+        run: |
+          go mod verify
+          go vet ./...
+          go build -trimpath -o DayCompass-ci.exe .
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-results
+          path: test-results/
+          retention-days: 7
