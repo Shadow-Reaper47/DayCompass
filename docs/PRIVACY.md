@@ -8,6 +8,8 @@ Only when you select an external AI endpoint and confirm a request are your ente
 
 Exports contain the selected profile and may contain private information. Android cloud backup and device-to-device automatic transfer are explicitly disabled by app configuration; actual behavior must be verified on devices. Clearing app storage or uninstalling may erase local data; export beforehand if you wish to retain it. Explicit damaged-profile recovery preserves a separate local copy of the original data. DayCompass does not provide remote accounts or cloud synchronization.
 
+To erase a profile, open **Settings → Profiles & privacy → Manage profiles → Delete profile**. Only the open profile can be removed. You can save a backup before confirming. The app removes the local journal, goals, settings, attachments, PIN, setup state and stored recovery copies, including damaged versions. Device-wide settings and separately exported or shared files remain. Delete those files separately if necessary.
+
 DayCompass is a planner and reflection tool, not a medical device or medical advice.
 
 Before Play submission the responsible developer must review the actual data flows, complete the required declarations, supply a real developer contact and publish this notice at a publicly accessible URL. This draft needs a stable public address and a working support contact.

@@ -1,4 +1,25 @@
-# DayCompass quality report · 0.3.0-rc.1
+# DayCompass quality report · 0.3.0-rc.2
+
+**26 December 2026 · Profile deletion**
+
+[Release notes](releases/v0.3.0-rc.2.md) · [Test source](../test_profiles.py) · [GitHub Actions](https://github.com/Shadow-Reaper47/DayCompass/actions/workflows/quality.yml)
+
+### Changes since RC 1
+
+Six new Chromium regression tests passed using disposable profiles. The tester used the same exported functions and controls as the packaged app. The Android bridge was simulated for the file and reminder checks. Run the full local suite with `bash scripts/qa.sh` or a focused check with `python3 test_profiles.py -v` against the running test host.
+
+| Scenario | Observed result |
+| --- | --- |
+| Back up, cancel and remove the last profile | Exported a valid .daycompass file. The unchecked form and Cancel retained data. Confirming removed the journal, setup marker, damaged and recovery copies. Guided setup reopened. |
+| Delete a PIN-protected Personal profile | A wrong PIN left the journal and snapshots intact. A correct PIN removed the lock and journal. Personal stayed absent after reload. |
+| Delete a secondary profile | The surviving profile kept its PIN. Android scheduling switched to that profile. |
+| Lock during PIN verification | Verification completed after locking. The pending operation did not remove the data. |
+| Cancel with Escape and exercise similar IDs | Two profiles with identical labels and overlapping numeric IDs remained isolated. |
+| Fail to open recovery storage | The app displayed an error and retained the journal and directory. |
+
+Visual checks covered narrow phone and desktop layouts, including light and dark themes. The Windows installer payload and embedded planner in both platforms matched the build sources. Hardware checks still need real file pickers, lock and notification behavior. Recovery snapshots and the journal use different storage engines. Cleanup removes the recovery copies first, so an interruption can leave a journal without its snapshots. Export a backup before confirming.
+
+## RC 1 baseline and release gates
 
 **26 December 2026 · Release candidate for device testing**
 

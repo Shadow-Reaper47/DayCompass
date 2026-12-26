@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0-rc.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.3.0-rc.2) · Profile deletion
+
+- Added **Delete profile** in **Settings → Profiles & privacy → Manage profiles** on Windows and Android.
+- Offer a backup before removal, require the current PIN on protected profiles and ask for explicit confirmation.
+- Remove the selected open journal and its local recovery copies. Preserve other profiles and start guided setup after the last deletion.
+- Added six regression scenarios to [local testing and CI](docs/QUALITY.md). See [upgrade instructions](docs/releases/v0.3.0-rc.2.md) before installing.
+
 ## [0.3.0-rc.1](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.3.0-rc.1) · Guided setup and reliability
 
 - Added explicit skips for blank answers, clearer daily care names, an optional goal label and an optional religion selector. The review page has a single scrolling region.
