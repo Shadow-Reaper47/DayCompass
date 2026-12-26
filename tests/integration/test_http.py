@@ -26,6 +26,13 @@ class HostContract(unittest.TestCase):
         self.assertEqual(headers.get("x-frame-options"), "DENY")
         self.assertEqual(headers.get("referrer-policy"), "no-referrer")
 
+    def test_voice_assets(self):
+        for asset in ("nova-samples.json", "nova-engine.bin", "nova-licenses.txt"):
+            status, _, body = self.request("GET", "/" + asset)
+            self.assertEqual(status, 200)
+            self.assertEqual(body, (ROOT / "web" / asset).read_bytes())
+        self.assertEqual(self.request("GET", "/voice/kitten-nano-08.bin")[0], 404)
+
     def test_health(self):
         status, headers, body = self.request("GET", "/alive")
         self.assertEqual(status, 204)

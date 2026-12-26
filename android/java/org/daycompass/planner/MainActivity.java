@@ -84,6 +84,20 @@ public class MainActivity extends Activity {
                         return new WebResourceResponse("text/plain", "UTF-8", null);
                     }
                 }
+                if (!request.isForMainFrame() && "GET".equals(request.getMethod())) {
+                    String url = uri.toString();
+                    if ((HOME + "nova-engine.bin").equals(url) || (HOME + "nova-samples.json").equals(url)
+                            || (HOME + "nova-licenses.txt").equals(url)) {
+                        String name = url.substring(HOME.length());
+                        String mime = name.endsWith(".bin") ? "application/octet-stream"
+                            : name.endsWith(".json") ? "application/json" : "text/plain";
+                        try {
+                            return new WebResourceResponse(mime, null, getAssets().open(name));
+                        } catch (IOException ex) {
+                            return new WebResourceResponse("text/plain", "UTF-8", null);
+                        }
+                    }
+                }
                 // The bundled page may fetch HTTPS data, but never load another document.
                 if (request.isForMainFrame() || !"https".equals(uri.getScheme())
                     || "daycompass.invalid".equals(uri.getHost())) {

@@ -65,6 +65,16 @@ public final class PlannerSmoke extends Instrumentation {
                         + "form.elements.title.value='Emulator check'; form.requestSubmit();"
                         + "return db.logs.length===1 && !modal.open && localStorage.getItem(key)!==null})()"))
                     throw new AssertionError("Offline entry was not saved");
+                // Exercise the same secure, offline asset URLs used for preview and synthesis.
+                eval("Promise.all([fetch('/nova-samples.json').then(r=>r.json()),"
+                    + "fetch('/nova-engine.bin').then(r=>r.arrayBuffer())])"
+                    + ".then(([clips,engine])=>window.voicesReady=Object.keys(clips).length===24"
+                    + " && engine.byteLength>1000000); true");
+                deadline = SystemClock.elapsedRealtime() + 20000;
+                while (!eval("window.voicesReady===true")) {
+                    if (SystemClock.elapsedRealtime() > deadline) throw new AssertionError("Voice assets missing");
+                    SystemClock.sleep(250);
+                }
                 // finish() kills the instrumented process immediately. Background the
                 // activity first and allow WebView to commit asynchronous storage.
                 runOnMainSync(() -> activity.moveTaskToBack(true));

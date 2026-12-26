@@ -1,3 +1,7 @@
+# DayCompass quality report · 0.3.0-rc.3
+
+Local QA passed, including [voice tests](../test_natural_voice.py) for offline preview, corrupt data rejection, local install, 24 kHz speech, restart, stop, removal and device fallback. The installer payload matched the EXE. The EXE, APK and test bundle contain identical voice assets. Physical speaker testing remains open.
+
 # DayCompass quality report · 0.3.0-rc.2
 
 **26 December 2026 · Profile deletion**
