@@ -122,6 +122,9 @@ with sync_playwright() as p:
             route.fulfill(json={'choices':[{'message':{'content':'Practice daily for 15 minutes.'}}]},headers={'Access-Control-Allow-Origin':'*'})
         page.route('https://example.invalid/**',mock)
         click('Generate suggestions')
+        page.get_by_text('Confirm the data-sharing checkbox', exact=False).wait_for()
+        field('providerConsent').check()
+        click('Generate suggestions')
         page.get_by_text('Practice daily for 15 minutes.').wait_for()
         click('Save settings')
         assert not errors,errors

@@ -14,7 +14,7 @@ const activity = {title:'Scrolling', cat:'Leisure', date:'2026-12-26', time:'12:
 function scoring(overrides = {}) {
   const db = {goals:[], matters:'Study mathematics', logs:[], budget:60, ...overrides};
   const api = new Function('db','goalOf','duration',
-    section('function words(', 'function logRow(') + 'return {words, similarity, insight};')(
+    section('function words(', 'function logRow(') + 'return {words, similarity, insight, nearestEntries};')(
     db, x => db.goals.find(g => g.id === x.goal), n => String(n) + 'm');
   return api;
 }
@@ -49,4 +49,13 @@ test('invalid structure enters recovery',()=>assert.equal(read('{"name":42}').re
 test('absent profile starts normally',()=>assert.equal(read(null).recovery,null));
 test('empty or null stored JSON is not silently replaced',()=>{
   for(const raw of ['', 'null']) assert.equal(read(raw).recovery.raw,raw);
+});
+
+test('bounded history selection matches stable full sort', () => {
+  const logs = Array.from({length:80}, (_,i)=>({...activity,id:'x'+i,title:['Read','Read notes','Read a book','Other'][i%4],date:'2026-12-'+String(1+i%20).padStart(2,'0'),time:'08:00',rating:1+i%5}));
+  const a=scoring({logs});
+  const x={...activity,title:'Read notes'};
+  const tokens=a.words(x.title);
+  const expected=logs.map(y=>({y,s:a.similarity(tokens,a.words(y.title))})).filter(z=>z.s>0).sort((p,q)=>q.s-p.s||q.y.date.localeCompare(p.y.date)).slice(0,5);
+  assert.deepEqual(a.nearestEntries(x,tokens),expected);
 });

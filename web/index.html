@@ -86,7 +86,7 @@
       gap: 8px;
       border: 0;
       border-radius: 12px;
-      transition: 0.15s;
+      transition: background-color 140ms, color 140ms, border-color 140ms, transform 120ms;
     }
     button:hover,
     .active,
@@ -331,7 +331,7 @@
     }
     dialog::backdrop {
       background: #14382e66;
-      backdrop-filter: blur(4px);
+      /* Avoid full-window GPU blur on low-power devices. */
     }
     form,
     .fields {
@@ -653,9 +653,9 @@
     .card .item {
       min-width: 0;
     }
-    [data-motion="full"] main > *,
+    [data-motion="full"] main[data-page-enter="yes"] > *,
     [data-motion="full"] dialog[open] {
-      animation: rise 0.32s ease-out;
+      animation: rise 0.22s ease-out;
     }
     [data-motion="full"] .card,
     .meters button {
@@ -1704,6 +1704,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       modal.close();
       main.innerHTML = "";
+      renderedView = renderedMarkup = renderedActions = "";
       $("nav").innerHTML = "";
       $("#actions").innerHTML = "";
       $("#toast").textContent = "";
@@ -1810,7 +1811,18 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       t.setDate(t.getDate() + n);
       return local(t);
     }
-    const fmt = (d, args = { month: "short", day: "numeric" }) => asDate(d).toLocaleDateString("en-US", args);
+    const dateFormats = new Map();
+    const fmt = (d, args = { month: "short", day: "numeric" }) => {
+      const k = JSON.stringify(args);
+      let formatter = dateFormats.get(k);
+      if (!formatter) {
+        formatter = new Intl.DateTimeFormat("en-US", args);
+        if (dateFormats.size >= 24) dateFormats.clear();
+        dateFormats.set(k, formatter);
+      }
+      const date = asDate(d);
+      return Number.isNaN(date.getTime()) ? "Invalid Date" : formatter.format(date);
+    };
     const duration = (n) =>
       [n >= 60 ? Math.floor(n / 60) + "h" : "", n % 60 ? (n % 60) + "m" : ""].filter(Boolean).join(" ") ||
       "0m";
@@ -1895,12 +1907,42 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     // Nearest neighbours by words and category estimate value from earlier ratings.
     function words(s) {
-      return new Set(
+      const cached = renderMemo?.words.get(s);
+      if (cached) return cached;
+      const result = new Set(
         s
           .toLowerCase()
           .split(/[^\p{L}\p{N}]+/u)
           .filter((w) => w.length > 1 && !["the", "and", "my", "to", "for", "of", "in", "with"].includes(w)),
       );
+      renderMemo?.words.set(s, result);
+      return result;
+    }
+    // Cache only inside a synchronous draw, never across edits or profiles.
+    let renderMemo = null;
+    function nearestEntries(x, tokens) {
+      let entries = db.logs;
+      if (renderMemo) {
+        if (!renderMemo.categories) {
+          renderMemo.categories = new Map();
+          for (const y of db.logs) {
+            if (!renderMemo.categories.has(y.cat)) renderMemo.categories.set(y.cat, []);
+            renderMemo.categories.get(y.cat).push(y);
+          }
+        }
+        entries = renderMemo.categories.get(x.cat) || [];
+      }
+      const nearest = [], stamp = x.date + x.time;
+      for (const y of entries) {
+        if (y.cat !== x.cat || y.date + y.time >= stamp) continue;
+        const s = similarity(tokens, words(y.title));
+        if (!s) continue;
+        const at = nearest.findIndex(z => s > z.s || (s === z.s && y.date.localeCompare(z.y.date) > 0));
+        if (at >= 0) nearest.splice(at, 0, {y, s});
+        else if (nearest.length < 5) nearest.push({y, s});
+        if (nearest.length > 5) nearest.pop();
+      }
+      return nearest;
     }
     function similarity(a, b) {
       let n = 0;
@@ -1908,6 +1950,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return n / Math.max(1, a.size + b.size - n);
     }
     function insight(x) {
+      const cached = renderMemo?.insights.get(x);
+      if (cached) return cached;
       let tokens = words(x.title),
         g = goalOf(x);
       let related = db.goals.find((t) => similarity(tokens, words(t.title)) > 0);
@@ -1924,12 +1968,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         "Reflection",
         "Journal",
       ].includes(x.cat);
-      const nearest = db.logs
-        .filter((y) => y.date + y.time < x.date + x.time && y.cat === x.cat)
-        .map((y) => ({ y, s: similarity(tokens, words(y.title)) }))
-        .filter((z) => z.s > 0)
-        .sort((a, b) => b.s - a.s || b.y.date.localeCompare(a.y.date))
-        .slice(0, 5);
+      const nearest = nearestEntries(x, tokens);
       const avg = nearest.length ? nearest.reduce((v, z) => v + z.y.rating, 0) / nearest.length : x.rating;
       const extra = x.min > db.budget;
       const low =
@@ -1959,7 +1998,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             : x.rating >= 4
               ? "You valued this time. Enjoyment and rest count too."
               : "Did this leave you feeling better or move you toward a goal?";
-      return {
+      const result = {
         label,
         low,
         reason:
@@ -1976,6 +2015,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             : "") +
           (nearest.length ? " Similar past entries averaged " + avg.toFixed(1) + "/5." : ""),
       };
+      renderMemo?.insights.set(x, result);
+      return result;
     }
     function logRow(x) {
       const a = insight(x);
@@ -2554,30 +2595,43 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       draw();
     });
 
+    let renderedView = "", renderedMarkup = "", renderedActions = "";
     function draw() {
       history = undefined;
       if (locked) return;
       applyTheme();
-      if (recovery) { showRecovery(); return; }
-      $("nav").innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
-        .map((n, i) =>
-          btn(
-            "nav",
-            n,
-            ["today", "list", "calendar", "week", "goal", "spark"][i],
-            n === view ? "active" : "",
-            n,
-          ),
-        )
-        .join("");
-      $("#actions").innerHTML =
+      if (recovery) {
+        renderedView = renderedMarkup = renderedActions = "";
+        if (!$("#recoverProfile")) showRecovery();
+        return;
+      }
+      const nav = $("nav");
+      if (nav.childElementCount !== 6)
+        nav.innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
+          .map((n, i) => btn("nav", n, ["today", "list", "calendar", "week", "goal", "spark"][i], "", n))
+          .join("");
+      for (const button of nav.children) {
+        const active = button.dataset.val === view;
+        button.classList.toggle("active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      }
+      const actions =
         '<div id="collapse">' +
         btn("collapse", "", db.narrow ? "right" : "left", "icon", "", "Toggle sidebar") +
         "</div>" +
         btn("settings", "", "settings", "icon", "", "Settings") +
         btn("log", "", "plus", "primary", "", "Add activity") +
         (hasPin() ? btn("lock", "Lock", "", "plain") : "");
-      main.innerHTML =
+      const actionsNode = $("#actions");
+      if (renderedActions !== actions || !actionsNode.childElementCount) {
+        actionsNode.innerHTML = actions;
+        renderedActions = actions;
+      }
+      renderMemo = {words:new Map(), insights:new Map(), categories:null};
+      let markup;
+      try {
+        markup =
         view === "Today"
           ? home()
           : view === "Week"
@@ -2602,6 +2656,16 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                               .map((r) => routineRow(r, true))
                               .join(""),
                         )}${card(head("Your rhythm") + empty("Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.") + btn("settings", "Tracking options", "settings"))}</div>`;
+      } finally {
+        renderMemo = null;
+      }
+      const entering = renderedView !== view;
+      if (entering || renderedMarkup !== markup || !main.childElementCount) {
+        main.dataset.pageEnter = entering ? "yes" : "no";
+        main.innerHTML = markup;
+        renderedMarkup = markup;
+        renderedView = view;
+      }
       markTarget();
     }
 
@@ -2693,7 +2757,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     };
     const media = matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", () => applyTheme());
+    let appliedTheme = "";
     function applyTheme(theme = setup?.theme ?? db.theme) {
+      const signature = JSON.stringify([theme, media.matches, db.color, db.motion, !!db.narrow]);
+      if (signature === appliedTheme) return;
+      appliedTheme = signature;
       const [paper, surface, primary, mint, dark] =
         palettes[Object.hasOwn(palettes, theme) ? theme : media.matches ? "Midnight" : "Meadow"];
       const c = typeof db.color === "string" && /^#[a-f0-9]{6}$/i.test(db.color) ? db.color : primary;
@@ -3154,8 +3222,13 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function usageCard() {
       if (android && db.androidUsage) {
-        const ls = JSON.parse(android.usageToday());
-        if (!ls) return card(head("Device time") + btn("access", "Allow usage access"));
+        let ls;
+        try { ls = JSON.parse(android.usageToday()); } catch { ls = null; }
+        if (ls?.loading) return card(head("Device time today") + empty("Reading device time…"));
+        if (!Array.isArray(ls)) {
+          usage = {};
+          return card(head("Device time") + btn("access", "Allow usage access"));
+        }
         usage = Object.fromEntries(ls.map((x) => [x.name, x.minutes]));
       }
       if (!((android && db.androidUsage) || (win && preferences.usage))) return "";
@@ -3442,6 +3515,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         else toast("Notifications disabled by Android.");
         return;
       }
+      if (action === "androidUsage") {
+        if (android && db.androidUsage && !locked && !recovery && view === "Life" && !modal.open) draw();
+        return;
+      }
       if (action === "usage") {
         usage = payload || {};
         if (!locked && view === "Life" && !modal.open) draw();
@@ -3572,10 +3649,16 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       post({ type: "ready" });
       schedulePhone();
       if (db.voice && !win && !android) window.speechSynthesis?.getVoices();
+      let widgetStatus = null;
       setInterval(() => {
         tick();
-        if (win && preferences.widget)
-          post({ type: "status", text: db.running && !locked ? displayTime() : "DayCompass" });
+        if (win && preferences.widget) {
+          const text = db.running && !locked ? displayTime() : "DayCompass";
+          if (text !== widgetStatus) {
+            post({ type: "status", text });
+            widgetStatus = text;
+          }
+        } else widgetStatus = null;
         if (db.running && !locked) {
           const t = displayTime();
           for (const el of document.querySelectorAll("#clock,[data-act=timer] span")) el.textContent = t;
@@ -4642,11 +4725,17 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
  ${input("Optional chat completions URL", "endpoint", "", "url", 'placeholder="https://…/v1/chat/completions"')}
  ${input("Model name for endpoint", "model", "", "text", 'autocomplete="off"')}
  ${input("Optional API key (never saved)", "token", "", "password", 'autocomplete="off"')}
- <small>With a URL, Generate sends only your priorities and goal names to that provider. Check its price and privacy terms first. The endpoint must allow browser requests.</small>
+ <small>With a URL, Generate sends your priorities and goal names to the chosen provider. Its own privacy terms and costs apply. Avoid entering passwords, private health information or other sensitive information. The endpoint must allow browser requests.</small>
+ ${check("providerConsent", "yes", "I agree to send these priorities and goal names to this provider for this request.", false)}
  ${btn("generate", "Generate suggestions", "spark", "soft")}
  <div id="advice" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
  <small>Saved advice appears below. Add any suggestions you like to your priorities, goals or timetable.</small>
  <div class="muted">${esc(db.advice)}</div>
+ </div></details><details><summary>Privacy notice</summary><div class="fields">
+ <p>Your activities, goals, notes, attachments and optional wellness entries stay on this device. No account, subscription or advertising SDK is required for core planning.</p>
+ <p>Optional Android usage access estimates screen time from device usage history. Optional microphone access is for one-shot on-device speech. Notifications and device authentication are optional. The profile PIN and device authentication restrict the interface but do not encrypt your journal or backups.</p>
+ <p>Only when you choose an external AI endpoint and confirm a request are priorities and goal names, model name and any authorization token sent to that provider. Review its terms and costs. Local Nova works offline without it. External links open a browser; optional browser AI may download a model.</p>
+ <p>Exports and recovery copies can contain private information. Keep them secure. Clearing app storage or uninstalling deletes local app data. Export first if you want to retain it. DayCompass is a planner, not medical advice or diagnosis.</p>
  </div></details>
  `,
         (f) => {
@@ -4677,7 +4766,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (win && !db.configured) form.elements.startup.closest("details").open = true;
       form.elements.faith.onchange = faithOptions;
       faithOptions();
-      form.elements.matters.oninput = showSuggestions;
+      const revokeConsent = () => { form.elements.providerConsent.checked = false; };
+      form.elements.matters.oninput = () => { revokeConsent(); showSuggestions(); };
+      for (const name of ["endpoint", "model", "token"])
+        form.elements[name].addEventListener("input", revokeConsent);
       form.querySelectorAll("[name=enabled]").forEach((c) => (c.onchange = showSuggestions));
       showSuggestions();
     }
@@ -4687,8 +4779,14 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         url = f.get("endpoint").trim(),
         model = f.get("model").trim(),
         token = f.get("token").trim();
+      const tokenField = form.elements.token;
+      const consentField = form.elements.providerConsent;
       delete out.dataset.ready;
       if (!f.get("matters").trim()) return (out.textContent = "Enter your priorities first.");
+      if (url && !f.has("providerConsent"))
+        return (out.textContent = "Confirm the data-sharing checkbox before contacting this provider. Nova remains available offline.");
+      if (url) consentField.checked = false;
+      tokenField.value = "";
       const prompt =
         "Suggest one realistic weekly goal in minutes and two short daily routines with times. Be kind and concise, under 80 words. Priorities: " +
         f.get("matters") +
@@ -4701,8 +4799,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         if (url) {
           const u = new URL(url);
           if (
-            u.protocol !== "https:" &&
-            !(u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname))
+            u.username || u.password ||
+            (u.protocol !== "https:" &&
+            !(u.protocol === "http:" && !android && ["127.0.0.1", "localhost"].includes(u.hostname)))
           )
             throw Error();
           if (!model) return (out.textContent = "Enter a model name.");
@@ -4744,6 +4843,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           }
         }
         if (typeof answer !== "string" || !answer.trim()) throw Error();
+        if (!out.isConnected || locked) return;
         out.textContent = answer.slice(0, 3000);
         out.dataset.ready = "yes";
       } catch (e) {
@@ -4752,7 +4852,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           : "This device does not have a usable browser AI. Offline guidance still works. Try a free provider or use the search link.";
       } finally {
         button.disabled = false;
-        form.elements.token && (form.elements.token.value = "");
+        // The submitted token was cleared before the request. Do not erase a new draft token.
       }
     }
 

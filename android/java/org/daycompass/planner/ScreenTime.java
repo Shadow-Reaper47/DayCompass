@@ -17,10 +17,14 @@ import java.util.Map;
 
 /** Estimate foreground time since local midnight. Never persist the event stream. */
 final class ScreenTime {
-    static String today(Context context) {
+    static boolean allowed(Context context) {
         AppOpsManager ops = context.getSystemService(AppOpsManager.class);
-        if (ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(),
-            context.getPackageName()) != AppOpsManager.MODE_ALLOWED) return "null";
+        return ops != null && ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(),
+            context.getPackageName()) == AppOpsManager.MODE_ALLOWED;
+    }
+
+    static String today(Context context) {
+        if (!allowed(context)) return "null";
 
         long midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
         long now = System.currentTimeMillis();

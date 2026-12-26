@@ -8,7 +8,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir "$out/classes" "$out/generated"
 "$bt/aapt" package -f -m -M android/AndroidManifest.xml -S android/res -A web -I "$api" -J "$out/generated" -F "$out/raw.apk"
-java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$api:$bt/core-lambda-stubs.jar" -d "$out/classes" android/*.java "$out"/generated/org/daycompass/planner/R.java
+java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$api:$bt/core-lambda-stubs.jar" -d "$out/classes" android/java/org/daycompass/planner/*.java "$out"/generated/org/daycompass/planner/R.java
 "$bt/d8" --min-api 26 --lib "$api" --output "$out" "$out"/classes/org/daycompass/planner/*.class
 (cd "$out" && zip -q raw.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/raw.apk" "$out/app.apk"

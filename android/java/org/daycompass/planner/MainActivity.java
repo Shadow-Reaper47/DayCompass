@@ -22,6 +22,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.time.LocalDate;
+import android.os.SystemClock;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://daycompass.invalid/";
@@ -32,6 +35,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooser;
     private CancellationSignal authentication;
     private boolean loaded;
+    // Only in-memory aggregates; never make the WebView wait for UsageEvents scans.
+    private final AtomicBoolean usageBusy = new AtomicBoolean(false);
+    private volatile String usageCache = null;
+    private volatile long usageAt = 0;
+    private volatile LocalDate usageDay = null;
     private final ArrayDeque<String> callbacks = new ArrayDeque<>();
 
     @Override public void onCreate(Bundle state) {
@@ -42,11 +50,20 @@ public class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this);
         frame.addView(web);
         frame.setOnApplyWindowInsetsListener((view, ins) -> {
-            view.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(),
-                ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets safe = ins.getInsets(
+                    android.view.WindowInsets.Type.systemBars() |
+                    android.view.WindowInsets.Type.displayCutout() |
+                    android.view.WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            } else {
+                view.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(),
+                    ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
+            }
             return ins;
         });
         setContentView(frame);
+        frame.requestApplyInsets();
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -163,8 +180,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void listen() { runOnUiThread(voice::listen); }
         @JavascriptInterface public void stopListening() { runOnUiThread(voice::cancelListening); }
         @JavascriptInterface public String usageToday() {
-            try { return ScreenTime.today(MainActivity.this); }
-            catch (SecurityException ex) { return "null"; }
+            try {
+                if (!ScreenTime.allowed(MainActivity.this)) {
+                    usageCache = null;
+                    usageAt = 0;
+                    usageDay = null;
+                    return "null";
+                }
+                LocalDate today = LocalDate.now();
+                long now = SystemClock.elapsedRealtime();
+                String cached = today.equals(usageDay) ? usageCache : null;
+                if ((cached == null || now - usageAt >= 30000L) && usageBusy.compareAndSet(false, true)) {
+                    new Thread(() -> {
+                        String result;
+                        try { result = ScreenTime.today(MainActivity.this); }
+                        catch (RuntimeException ex) { result = "null"; }
+                        usageCache = result;
+                        usageDay = today;
+                        usageAt = SystemClock.elapsedRealtime();
+                        usageBusy.set(false);
+                        runOnUiThread(() -> dispatch("androidUsage", ""));
+                    }, "DayCompass usage").start();
+                }
+                return cached == null ? "{\"loading\":true}" : cached;
+            } catch (RuntimeException ex) { return "null"; }
         }
         @JavascriptInterface public void requestUsageAccess() {
             runOnUiThread(() -> openSettings(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
