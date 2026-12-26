@@ -39,6 +39,8 @@ class FirstRun(unittest.TestCase):
     def advance(self, n=1):
         for _ in range(n):
             self.click("Continue")
+            if self.el("#skipStep").count():
+                self.click("Skip this step")
 
     def test_offline_personalization_and_pin(self):
         self.p.add_init_script("""
@@ -108,6 +110,129 @@ class FirstRun(unittest.TestCase):
         expect(self.el("#coach")).to_be_hidden()
         expect(self.el("h1")).to_contain_text("River <&>")
 
+    def test_explicit_skips_and_validation(self):
+        self.p.goto(URL)
+        for field, message in (("name", "No name"), ("matters", "No priorities")):
+            self.field(field).fill("  ")
+            self.click("Continue")
+            expect(self.el("[role=alert]")).to_contain_text(message)
+            expect(self.field(field)).to_be_visible()
+            self.click("Skip this step")
+        self.advance()
+        expect(self.el(".question")).to_contain_text("Clean your shoes")
+        for box in self.field("chores").all():
+            box.uncheck()
+        self.click("Continue")
+        expect(self.el("[role=alert]")).to_contain_text("No tasks")
+        self.click("Skip this step")
+        expect(self.el(".question")).to_contain_text("Goal title (optional)")
+        expect(self.field("target")).to_be_disabled()
+        self.click("Continue")
+        expect(self.el("[role=alert]")).to_contain_text("No goal title")
+        self.field("goal").fill("Stretch")
+        expect(self.el("#skipStep")).to_have_count(0)
+        self.field("target").fill("")
+        self.click("Continue")
+        self.assertTrue(self.field("target").evaluate("el=>el.validity.valueMissing"))
+        self.field("goal").fill("")
+        self.advance()
+        for box in self.field("routine").all():
+            box.uncheck()
+        self.click("Continue")
+        expect(self.el("[role=alert]")).to_contain_text("No routines")
+        self.click("Skip this step")
+        expect(self.el(".question")).to_contain_text("Religion (optional)")
+        self.click("Continue")
+        expect(self.el("[role=alert]")).to_contain_text("No religion")
+        self.click("Skip this step")
+        self.advance(3)
+        self.click("Continue")
+        expect(self.el("[role=alert]")).to_contain_text("No PIN")
+        self.click("Skip this step")
+        self.field("tour").uncheck()
+        self.click("Finish setup")
+        self.assertTrue(self.js("!db.plan.length && !db.goals.length && !db.chores.length && !hasPin()"))
+
+    def test_previews_preferences_and_review_scroll(self):
+        self.p.add_init_script("""
+            window.calls=[]
+            window.AndroidBackup={schedule(){}, notificationsEnabled:()=>true,
+              speak:text=>calls.push(text), stopListening(){}, stopSpeaking:()=>calls.push("stopped")}
+        """)
+        self.p.goto(URL)
+        self.p.context.set_offline(True)
+        self.advance(5)
+        self.field("adapt").uncheck()
+        self.advance(2)
+        self.field("tone").select_option("Gentle")
+        self.click("Preview Nova")
+        self.assertEqual(self.js("calls[0]"), self.el("#voiceSample").inner_text())
+        self.assertIn("own pace", self.js("calls[0]"))
+        self.assertFalse(self.js("!!db.voice"))
+        self.field("tone").select_option("Direct")
+        self.assertEqual(self.js("calls.at(-1)"), "stopped")
+        self.click("Preview Nova")
+        self.assertEqual(self.js("calls.at(-1)"), "Your morning walk starts at eight.")
+        self.field("voice").check()
+        self.advance()
+        self.assertEqual(self.js("calls.at(-1)"), "stopped")
+        self.field("remind").check()
+        self.field("sound").check()
+        self.field("gaps").uncheck()
+        self.field("missed").select_option("mark")
+        self.advance()
+        self.assertEqual(self.el(".theme-group b").all_text_contents(), ["System (default)", "Light", "Dark"])
+        self.assertTrue(self.js("""[...document.querySelectorAll('.theme-group')].every((group, i)=>
+            [...group.querySelectorAll('button')].every(b=>i===0 ? b.dataset.theme==="System" :
+            !!palettes[b.dataset.theme][4] === (i===2)))"""))
+        self.click("Pine")
+        self.field("motion").select_option("off")
+        expect(self.el("#previewMotion")).to_be_disabled()
+        self.field("motion").select_option("full")
+        self.click("Replay animation")
+        self.assertTrue(self.js("$('#motionSample').getAnimations().length===1"))
+        self.advance(2)
+        for width,height in ((320,568),(844,390),(1280,800)):
+            self.p.set_viewport_size({"width":width,"height":height})
+            self.assertTrue(self.js("""() => {
+                const q=$('.question'), before=scrollY
+                q.scrollTop=q.scrollHeight
+                scrollBy(0, 120)
+                return scrollY===before && q.scrollTop>0 && form.scrollHeight===form.clientHeight &&
+                    modal.scrollHeight===modal.clientHeight && q.scrollWidth<=q.clientWidth &&
+                    $('.setup-below').getBoundingClientRect().bottom<=innerHeight+1
+            }"""),width)
+        self.el("[data-revise=pin]").click()
+        self.field("pin").fill("1234")
+        self.field("repeat").fill("5678")
+        self.click("Review")
+        expect(self.el("[role=alert]")).to_contain_text("match")
+        self.click("Back")
+        self.field("tour").uncheck()
+        self.click("Finish setup")
+        self.assertTrue(self.js("""!hasPin() && db.motion==='full' && db.theme==='Pine' && db.voice &&
+            db.sound && !db.gaps && db.missed==='mark' && db.plan.every(r=>!r.adapt) &&
+            !document.documentElement.classList.contains('setting-up')"""))
+
+    def test_settings_windows_voice_error_and_reduced_motion(self):
+        self.p.add_init_script("window.calls=[];window.chrome.webview={postMessage:s=>calls.push(JSON.parse(s))}")
+        self.p.emulate_media(reduced_motion="reduce")
+        self.p.goto(URL)
+        self.click("Skip setup")
+        self.click("Settings")
+        self.el("summary").filter(has_text="Appearance & motion").click()
+        self.assertEqual(self.el("select[name=theme] optgroup").count(), 3)
+        self.field("motion").select_option("full")
+        expect(self.el("#previewMotion")).to_be_disabled()
+        expect(self.el("#motionHint")).to_contain_text("device limits motion")
+        self.el("summary").filter(has_text="Nova & voice").click()
+        self.click("Preview Nova")
+        self.assertTrue(self.js("calls.at(-1).type==='speak' && !calls.some(c=>c.type==='listen')"))
+        self.js("nativeAction('error','Install a local voice')")
+        expect(self.el("#voiceHint")).to_contain_text("Install a local voice")
+        expect(self.el("#stopPreview")).to_be_hidden()
+        self.assertFalse(self.field("voice").is_checked())
+
     def test_skip_and_upgrade(self):
         self.p.goto(URL)
         self.click("Skip setup")
@@ -131,7 +256,9 @@ class FirstRun(unittest.TestCase):
         self.click("Settings")
         self.click("Guided setup")
         self.field("name").fill("Updated")
-        while self.el("dialog #setup-title").inner_text() != "Ready to make it yours?":
+        for _ in range(12):
+            if self.el("dialog #setup-title").inner_text() == "Ready to make it yours?":
+                break
             self.advance()
         self.click("Finish setup")
         self.click("Skip tour")

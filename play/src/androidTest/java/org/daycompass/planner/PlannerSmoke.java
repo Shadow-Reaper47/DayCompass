@@ -65,10 +65,18 @@ public final class PlannerSmoke extends Instrumentation {
                         + "form.elements.title.value='Emulator check'; form.requestSubmit();"
                         + "return db.logs.length===1 && !modal.open && localStorage.getItem(key)!==null})()"))
                     throw new AssertionError("Offline entry was not saved");
+                // finish() kills the instrumented process immediately. Background the
+                // activity first and allow WebView to commit asynchronous storage.
+                runOnMainSync(() -> activity.moveTaskToBack(true));
+                waitForIdleSync();
+                SystemClock.sleep(5000);
             } else if ("verify".equals(stage)) {
-                if (!eval("!modal.open && db.logs.length===1 && db.logs[0].title==='Emulator check'"
-                        + " && document.querySelector('main').innerText.includes('Emulator check')"))
-                    throw new AssertionError("Entry missing after package reinstall");
+                if (!eval("localStorage.getItem(key)!==null"))
+                    throw new AssertionError("WebView profile storage absent after package reinstall");
+                if (!eval("db.logs.length===1 && db.logs[0].title==='Emulator check'"))
+                    throw new AssertionError("Saved profile did not restore the entry");
+                if (!eval("!modal.open && document.querySelector('main').innerText.includes('Emulator check')"))
+                    throw new AssertionError("Restored entry not visible in Today");
             } else throw new AssertionError("Unknown stage");
             result.putString("result", "PASS-" + stage);
             finish(Activity.RESULT_OK, result);

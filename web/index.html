@@ -1042,8 +1042,16 @@
       overflow-wrap: anywhere;
     }
     /* First-run questions use the same native dialog and focus trap as the editors. */
+    html.setting-up, html.setting-up body {
+      height: 100%;
+      max-height: 100%;
+      overflow: hidden;
+      overflow: clip;
+      overscroll-behavior: none;
+    }
     dialog.setup[open] {
       display: grid;
+      grid-template-rows: minmax(0, 1fr);
       grid-template-columns: 36% minmax(0, 1fr);
       width: min(944px, 94vw);
       height: min(658px, 93dvh);
@@ -1081,7 +1089,9 @@
       color: #153d34;
     }
     .setup form {
+      min-width: 0;
       min-height: 0;
+      overflow: clip;
       display: flex;
       flex-direction: column;
       gap: 0;
@@ -1193,6 +1203,24 @@
       height: 18px;
       border-radius: 50%;
     }
+    .setup .theme-group {
+      display: grid;
+      gap: 6px;
+    }
+    .theme-group .flex { gap: 6px; }
+    .preview-box {
+      border-radius: 16px;
+      background: var(--mint);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+    }
+    .preview-box button { background: var(--surface); }
+    .preview-box small { display: block; }
+    #motionSample { color: var(--green); font-weight: 600; }
+    #stopPreview[hidden] { display: none; }
+    #skipStep { padding: 8px; color: var(--green); text-decoration: underline; }
     .setup .review {
       gap: 0;
     }
@@ -1805,6 +1833,14 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
 
     const basics = ["Make the bed", "Check and wear clean clothes", "Tidy the room", "Clean shoes"];
+    // Backups store the original labels as keys, including daily completion history.
+    const careLabels = new Map([
+      ["Make the bed", "Make your bed"],
+      ["Check and wear clean clothes", "Check your clothes and put on a clean outfit"],
+      ["Tidy the room", "Tidy your room"],
+      ["Clean shoes", "Clean your shoes"],
+    ]);
+    const careLabel = (key) => careLabels.get(key) || key;
     const initial = {
       name: "",
       matters: "",
@@ -1815,7 +1851,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       logs: [],
       goals: [],
       plan: [
-        ["Wake up & make the bed", "07:00", 10, "Home"],
+        ["Wake up and get ready", "07:00", 10, "Home"],
         ["Breakfast", "07:30", 20, "Meals"],
         ["Morning walk", "08:00", 30, "Exercise"],
         ["Focus time", "09:00", 60, "Focus"],
@@ -2095,7 +2131,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           db.chores
             .map(
               (c, i) =>
-                `<button class="item" data-act="check" data-val="${i}" ${future ? "disabled" : ""} aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c) ? "checked" : ""}">${done.includes(c) ? icon("check", 16) : ""}</span><span class="${done.includes(c) ? "done" : ""}">${esc(c)}</span></button>`,
+                `<button class="item" data-act="check" data-val="${i}" ${future ? "disabled" : ""} aria-pressed="${done.includes(c)}"><span class="check ${done.includes(c) ? "checked" : ""}">${done.includes(c) ? icon("check", 16) : ""}</span><span class="${done.includes(c) ? "done" : ""}">${esc(careLabel(c))}</span></button>`,
             )
             .join("") +
           btn("settings", "Customize", "settings"),
@@ -2747,6 +2783,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       $("#discardPrompt button").focus();
     }
     function dialog(title, content, submit, label = "Save", remove) {
+      stopPreview();
       cancelProvider();
       editorBaseline = null;
       form.innerHTML =
@@ -2811,7 +2848,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     media.addEventListener("change", () => applyTheme());
     let appliedTheme = "";
     function applyTheme(theme = setup?.theme ?? db.theme) {
-      const signature = JSON.stringify([theme, media.matches, db.color, db.motion, !!db.narrow]);
+      const motion = setup?.motion ?? db.motion ?? "subtle";
+      const signature = JSON.stringify([theme, media.matches, db.color, motion, !!db.narrow]);
       if (signature === appliedTheme) return;
       appliedTheme = signature;
       const [paper, surface, primary, mint, dark] =
@@ -2832,7 +2870,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       };
       for (const [k, v] of Object.entries(variables)) document.documentElement.style.setProperty("--" + k, v);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
-      document.body.dataset.motion = db.motion || "subtle";
+      document.body.dataset.motion = motion;
       document.body.classList.toggle("narrow", !!db.narrow);
     }
     const pairs = (arr) => arr.map((c) => [c, c]);
@@ -2874,20 +2912,103 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             .join("")
         : "";
     }
+    const themeGroups = [
+      ["System (default)", ["System"]],
+      ["Light", Object.keys(palettes).filter((key) => !palettes[key][4])],
+      ["Dark", Object.keys(palettes).filter((key) => palettes[key][4])],
+    ];
+    function themeOptions(current, tiles) {
+      const groups = themeGroups.map(([title, names]) => {
+        const items = names.map((name) => {
+          const selected = name === current;
+          if (!tiles) return `<option ${selected ? "selected" : ""}>${name}</option>`;
+          const swatch = palettes[name]?.[2] || "linear-gradient(90deg,#e6f3e9 50%,#253443 50%)";
+          return `<button type="button" data-theme="${name}" aria-pressed="${selected}"><span class="swatch" style="background:${swatch}"></span>${name}</button>`;
+        }).join("");
+        return tiles
+          ? `<div class="theme-group" role="group" aria-label="${title}"><b>${title}</b><div class="flex">${items}</div></div>`
+          : `<optgroup label="${title}">${items}</optgroup>`;
+      }).join("");
+      return tiles ? groups : `<label>Theme<select name="theme">${groups}</select></label>`;
+    }
+    const motionNames = { subtle: "Subtle", full: "Expressive", off: "None" };
+    const motionOptions = (d) =>
+      select("Motion", "motion", d.motion, Object.entries(motionNames)) +
+      `<div class="preview-box">
+        <div id="motionSample">${icon("check", 16)} Morning walk completed</div>
+        <small id="motionHint" role="status"></small>
+        <button type="button" id="previewMotion">Replay animation</button>
+      </div>`;
+    function bindMotion() {
+      const field = form.elements.motion;
+      const replay = (play) => {
+        const sample = $("#motionSample");
+        sample.getAnimations().forEach((a) => a.cancel());
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const full = field.value === "full", off = field.value === "off";
+        $("#motionHint").textContent = reduced ? "Your device limits motion. Animations are paused."
+          : off ? "No animations. Changes appear instantly."
+          : full ? "Pages slide gently into view." : "Controls change color with a soft fade.";
+        $("#previewMotion").disabled = reduced || off;
+        if (!play || reduced || off) return;
+        sample.animate(full
+          ? [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }]
+          : [{ color: "transparent" }, { color: "var(--green)" }],
+          { duration: 420, easing: "ease-out" });
+      };
+      field.onchange = () => replay(true);
+      $("#previewMotion").onclick = () => replay(true);
+      replay(false);
+    }
+    const missedChoices = [
+      ["suggest", "Offer a new time"],
+      ["mark", "Mark as missed"],
+      ["auto", "Move once to the next free slot"],
+    ];
+    const missedOptions = (d) => select("If a routine is missed", "missed", d.missed, missedChoices);
+    const voiceOptions = (d) =>
+      select("Tone", "tone", d.tone, pairs(["Friendly", "Gentle", "Direct"])) +
+      `<div class="preview-box">
+        <span id="voiceSample"></span>
+        <div class="flex"><button type="button" id="previewVoice">${icon("spark", 18)}Preview Nova</button>
+        <button type="button" id="stopPreview" hidden>Stop</button></div>
+        <small role="status" id="voiceHint"></small>
+      </div>` + check("voice", "yes", "Speak replies with a local voice", d.voice);
+    let previewing = false;
+    function stopPreview() {
+      if (!previewing) return;
+      previewing = false;
+      stopVoice();
+      if ($("#stopPreview")) $("#stopPreview").hidden = true;
+    }
+    function bindVoice() {
+      const sample = $("#voiceSample"), hint = $("#voiceHint");
+      const update = () => {
+        stopPreview();
+        sample.textContent = novaReply(form.elements.tone.value, "Your morning walk starts at eight.");
+        hint.textContent = "Try an example with your device’s offline voice.";
+      };
+      form.elements.tone.onchange = update;
+      $("#stopPreview").onclick = update;
+      $("#previewVoice").onclick = () => {
+        stopPreview();
+        previewing = true;
+        $("#stopPreview").hidden = false;
+        hint.textContent = "Using your device’s local voice. Change the tone to try another example.";
+        say(sample.textContent);
+      };
+      update();
+    }
     function optionFields() {
       return (
         details(
           "Appearance & motion",
-          select("Theme", "theme", db.theme, pairs(["System", ...Object.keys(palettes)])) +
+          themeOptions(db.theme, false) +
             two(
               check("tint", "yes", "Custom accent", !!db.color),
               input("Accent color", "color", db.color || "#19634f", "color"),
             ) +
-            select("Motion", "motion", db.motion, [
-              ["subtle", "Subtle"],
-              ["full", "Expressive"],
-              ["off", "None"],
-            ]),
+            motionOptions(db),
         ) +
         details(
           "Schedule & reminders",
@@ -2897,11 +3018,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               input("Quiet from", "quietFrom", db.quietFrom || "22:00", "time"),
               input("Until", "quietTo", db.quietTo || "07:00", "time"),
             ) +
-            select("If a task is missed", "missed", db.missed, [
-              ["suggest", "Offer a new time"],
-              ["mark", "Mark missed"],
-              ["auto", "Move once to the next free slot"],
-            ]) +
+            missedOptions(db) +
             check("gaps", "yes", "Ask about gaps over 30 minutes", db.gaps !== false) +
             check("streaks", "yes", "Show goal streaks", db.streaks) +
             check("rewards", "yes", "Show rewards", db.rewards) +
@@ -2909,8 +3026,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         ) +
         details(
           "Nova & voice",
-          select("Personality", "tone", db.tone, pairs(["Friendly", "Direct", "Gentle"])) +
-            check("voice", "yes", "Speak replies with a local voice", db.voice) +
+          voiceOptions(db) +
             "<small>Use Listen in Nova to start a voice request. Only local recognition is allowed. No always-on microphone.</small>",
         ) +
         (win
@@ -2938,7 +3054,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           : "") +
         details(
           "Prayer & reflection",
-          select("Optional tradition", "faith", db.faith, [
+          select("Religion (optional)", "faith", db.faith, [
             ["", "None / prefer not to say"],
             ...pairs(Object.keys(religions)),
           ]) +
@@ -2957,7 +3073,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "<small>Separate custom categories with commas. Removing a category preserves its old logs.</small>" +
             input("Custom categories", "custom", (db.custom || []).join(", "), "text", 'maxlength="400"'),
         ) +
-        details("Daily care", basics.map((c) => check("chores", c, c, db.chores.includes(c))).join("")) +
+        details("Daily care", basics.map((c) => check("chores", c, careLabel(c), db.chores.includes(c))).join("")) +
         details(
           "Backup & restore",
           "<small>Transfer a single file to another device. Backups include your private notes and attachments in plain text. Protect them. Import replaces the current profile’s data.</small>" +
@@ -3468,19 +3584,24 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const monday = goalMonday(today());
       return db.logs.filter((x) => x.date >= monday && x.date <= today());
     }
+    function novaReply(tone, answer) {
+      return (!tone || tone === "Friendly" ? "Here’s what I found. "
+        : tone === "Gentle" ? "Take this at your own pace. " : "") + answer;
+    }
     function askNova(text) {
       if (!text.trim()) return;
-      const reply =
-        (!db.tone || db.tone === "Friendly"
-          ? "Here’s what I found. "
-          : db.tone === "Gentle"
-            ? "Take this at your own pace. "
-            : "") + novaAnswer(text);
+      const reply = novaReply(db.tone, novaAnswer(text));
       messages.push({ mine: true, text }, { text: reply });
       messages = messages.slice(-30);
       draw();
       $("#chat").scrollTop = $("#chat").scrollHeight;
       if (db.voice) say(reply);
+    }
+    function voiceProblem(message) {
+      if (previewing && $("#voiceHint")) {
+        $("#voiceHint").textContent = message;
+        stopPreview();
+      } else toast(message);
     }
     function say(text) {
       if (win) {
@@ -3493,9 +3614,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       const engine = window.speechSynthesis;
       const voice = engine?.getVoices().find((v) => v.localService && v.lang.startsWith("en"));
-      if (!voice) return toast("Install a local English voice to hear replies.");
+      if (!voice) return voiceProblem("Install a local English voice to hear replies.");
       const u = new SpeechSynthesisUtterance(text);
       u.voice = voice;
+      u.onerror = (e) => {
+        if (!["canceled", "interrupted"].includes(e.error)) voiceProblem("Couldn’t play audio. Check your local voice settings.");
+      };
       engine.cancel();
       engine.speak(u);
     }
@@ -3598,7 +3722,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         return;
       }
       if (action === "error") {
-        toast(payload);
+        voiceProblem(payload);
         return;
       }
       if (modal.open) {
@@ -3879,7 +4003,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       [
         "focus study studying homework school learn learning exams work career skills coding education",
         "Focus",
-        "Focused practice",
+        "Study or work without distractions",
         30,
         "09:00",
       ],
@@ -3893,7 +4017,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       [
         "clean home organized organisation organization organise organize tidy cleaning chores room",
         "Home",
-        "Reset the room",
+        "Tidy your room",
         10,
         "18:30",
       ],
@@ -3908,7 +4032,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       [
         "creativity music guitar piano instrument art painting drawing writing creative hobby hobbies",
         "Focus",
-        "Creative practice",
+        "Work on a creative project",
         25,
         "17:00",
       ],
@@ -4036,6 +4160,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         tone: db.tone || "Friendly",
         budget: db.budget,
         theme: db.theme || "System",
+        motion: db.motion || "subtle",
+        voice: !!db.voice,
+        sound: !!db.sound,
+        gaps: db.gaps !== false,
+        missed: db.missed || "suggest",
+        adapt: true,
         remind: !!db.remind,
         quietFrom: db.quietFrom || "22:00",
         quietTo: db.quietTo || "07:00",
@@ -4046,13 +4176,17 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         pin: "",
         repeat: "",
       };
+      stopPreview();
       setup = d;
+      document.documentElement.classList.add("setting-up");
       modal.classList.add("setup");
       modal.setAttribute("aria-labelledby", "setup-title");
       form.insertAdjacentHTML("beforebegin", welcomeArt);
       showQuestion();
     }
     function closeSetup() {
+      stopPreview();
+      document.documentElement.classList.remove("setting-up");
       setup = null;
       modal.classList.remove("setup");
       modal.removeAttribute("aria-labelledby");
@@ -4113,16 +4247,25 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         name: ["Name", d.name || profiles()[profile]],
         matters: ["Priorities", d.matters || "No priorities yet"],
         trackers: ["Tracking", d.enabled.join(", ")],
-        care: ["Daily care", d.chores.join(", ") || "Off"],
+        care: ["Daily care", d.chores.map(careLabel).join(", ") || "Off"],
         goal: ["New weekly goal", d.goal ? d.goal + " · " + duration(d.target) : "None"],
         schedule: [
           d.first ? "Timetable" : "Additional routines",
-          rows.map((r) => r.time + " " + r.title).join(", ") || "None",
+          rows.length ? [
+            rows.map((r) => r.time + " " + r.title).join(", "),
+            goalWeekdays.filter((_, i) => d.days.includes((i + 1) % 7)).map((day) => day.slice(0, 3)).join(", "),
+            d.adapt ? "Adaptive times" : "Fixed times",
+          ].join(" · ") : "None",
         ],
         reflection: ["Prayer & reflection", d.faith || "No presets"],
-        nova: ["Nova", d.tone + " · Reflect after " + duration(d.budget)],
-        remind: ["Reminders", d.remind ? "Quiet from " + d.quietFrom + " to " + d.quietTo : "Off"],
-        theme: ["Appearance", d.theme],
+        nova: ["Nova", d.tone + (d.voice ? " · Spoken replies" : " · Text replies") + " · Reflect after " + duration(d.budget)],
+        remind: ["Reminders", [
+          d.remind ? (d.sound ? "With sound" : "Silent") : "Off",
+          d.remind && d.quietFrom !== d.quietTo ? "Quiet from " + d.quietFrom + " to " + d.quietTo : "",
+          missedChoices.find(([value]) => value === d.missed)?.[1],
+          d.gaps ? "Ask about gaps" : "",
+        ].filter(Boolean).join(" · ")],
+        theme: ["Appearance", d.theme + " · Motion · " + motionNames[d.motion]],
         pin: ["Profile PIN", d.pin ? "Enabled" : "Off"],
       };
       return (
@@ -4148,7 +4291,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               ? "Welcome to DayCompass. A few questions will shape your planner, then you can take a guided tour."
               : "Review your preferences one step at a time. Your entries, goals and routines stay in place.",
             input(
-              "Your name or nickname",
+              "Your name or nickname (optional)",
               "name",
               d.name,
               "text",
@@ -4168,7 +4311,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "Choose a few interests or write your own. Nova uses them to suggest routines and reflect on your time.",
             '<div class="flex">' +
               interests.map((s) => `<button type="button" data-like="${s}">${s}</button>`).join("") +
-              `</div><label>What matters to you?<textarea rows="3" maxlength="500" name="matters" placeholder="Learning piano, time outdoors…">${esc(d.matters)}</textarea></label>` +
+              `</div><label>What matters to you? (optional)<textarea rows="3" maxlength="500" name="matters" placeholder="Learning piano, time outdoors…">${esc(d.matters)}</textarea></label>` +
               tip("spark", "For example, choosing Reading can suggest a 20-minute reading routine."),
           ];
         case "trackers":
@@ -4179,7 +4322,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             '<div class="flex"><button type="button" data-all="yes">Select all</button><button type="button" data-all="no">Clear all</button></div>' +
               pickList("enabled", categories, d.enabled) +
               input(
-                "Add categories, separated by commas",
+                "Other categories (optional, comma-separated)",
                 "extra",
                 d.extra,
                 "text",
@@ -4193,7 +4336,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "Pick the small things you’d like to remember. Leave these unchecked to skip the checklist.",
             '<div class="rows">' +
               basics
-                .map((c) => '<div class="choice">' + check("chores", c, c, d.chores.includes(c)) + "</div>")
+                .map((c) => '<div class="choice">' + check("chores", c, careLabel(c), d.chores.includes(c)) + "</div>")
                 .join("") +
               "</div>" +
               tip(
@@ -4206,8 +4349,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "Goals",
             "What would you like to make time for?",
             "Add a weekly time goal, or leave the title blank. You can set milestones and other targets in Goals later.",
-            input("Goal title", "goal", d.goal, "text", 'maxlength="80" placeholder="Practice piano"') +
-              input("Minutes per week", "target", d.target, "number", 'min="1" max="10080"') +
+            input("Goal title (optional)", "goal", d.goal, "text", 'maxlength="80" placeholder="Practice piano"') +
+              input("Minutes per week (required with a title)", "target", d.target, "number", 'min="1" max="10080"') +
               tip(
                 "goal",
                 "When you log an activity, select this goal. Three 20-minute sessions add up to an hour.",
@@ -4232,9 +4375,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                 .map((w, i) => check("days", (i + 1) % 7, w.slice(0, 2), d.days.includes((i + 1) % 7)))
                 .join("") +
               "</div>" +
+              check("adapt", "yes", "Learn my usual start times after three logs", d.adapt) +
               tip(
                 "calendar",
-                "After three logs, adaptive routines learn your usual start time. You can turn this off for fixed appointments.",
+                "Keep this off for fixed schedules. You can also change it for individual routines later.",
               ),
           ];
         }
@@ -4243,7 +4387,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "Reflection",
             "Would you like prayer times?",
             "Optional presets create daily routines. Your choice stays on this device and in your backups.",
-            select("Tradition", "faith", d.faith, [["", "No presets"], ...pairs(Object.keys(religions))]) +
+            select("Religion (optional)", "faith", d.faith, [["", "None / prefer not to say"], ...pairs(Object.keys(religions))]) +
               '<div id="setup-prayers" class="fields"></div>',
           ];
         case "nova":
@@ -4251,7 +4395,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "Offline assistant",
             "How should Nova give feedback?",
             "Nova looks at your priorities, goals and ratings to help you spot time you might want to spend differently.",
-            select("Tone", "tone", d.tone, pairs(["Friendly", "Gentle", "Direct"])) +
+            voiceOptions(d) +
               input(
                 "Reflect on low-rated time over (minutes)",
                 "budget",
@@ -4269,10 +4413,13 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             '<div class="choice">' +
               check("remind", "yes", "Send routine reminders", d.remind) +
               "</div>" +
+              check("sound", "yes", "Play a sound for reminders", d.sound) +
               two(
                 input("Quiet from", "quietFrom", d.quietFrom, "time", "required"),
                 input("Until", "quietTo", d.quietTo, "time", "required"),
               ) +
+              missedOptions(d) +
+              check("gaps", "yes", "Ask about gaps over 30 minutes", d.gaps) +
               tip(
                 "bell",
                 "Open Reminders on Today to mark a task done, snooze it for 10 minutes, skip it or pick another time.",
@@ -4281,16 +4428,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         case "theme":
           return [
             "Appearance",
-            "Which colors feel right?",
-            "Choose a theme to preview it. System follows your device’s light or dark mode.",
-            '<div class="flex">' +
-              ["System", ...Object.keys(palettes)]
-                .map(
-                  (t) =>
-                    `<button type="button" data-theme="${t}" aria-pressed="${d.theme === t}"><span class="swatch" style="background:${palettes[t]?.[2] || "linear-gradient(90deg,#e6f3e9 50%,#253443 50%)"}"></span>${t}</button>`,
-                )
-                .join("") +
-              "</div>",
+            "How should your planner look?",
+            "Preview a theme and try an animation. System follows your device’s light or dark mode.",
+            themeOptions(d.theme, true) + motionOptions(d),
           ];
         case "pin":
           return [
@@ -4298,7 +4438,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             "Protect your profile with a PIN?",
             "Leave both fields empty to open directly. With a PIN, you’ll need it to unlock your profile when you return.",
             input(
-              "PIN (4–12 digits)",
+              "PIN (optional, 4–12 digits)",
               "pin",
               "",
               "password",
@@ -4330,6 +4470,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
 
     function showQuestion() {
+      stopPreview();
       const d = setup,
         steps = questionList(d),
         key = steps[d.step];
@@ -4351,6 +4492,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       $("#setup-title").focus({ preventScroll: true });
       $(".question").scrollTop = 0;
       $("#skipSetup").onclick = skipSetup;
+      const clearWarning = () => form.querySelector("[role=alert]").replaceChildren();
+      $(".question").oninput = clearWarning;
       if (d.step)
         $("#previous").onclick = () => {
           if (d.busy) return;
@@ -4389,6 +4532,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               );
               if (next.length > 500) return error("Keep priorities under 500 characters.");
               box.value = next;
+              clearWarning();
               mark();
             }),
         );
@@ -4398,9 +4542,32 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       form.querySelectorAll("[data-all]").forEach(
         (b) =>
           (b.onclick = () => {
+            clearWarning();
             form.querySelectorAll("[name=enabled]").forEach((c) => (c.checked = b.dataset.all === "yes"));
           }),
       );
+      if (key === "nova") bindVoice();
+      if (key === "remind") {
+        const { remind, sound } = form.elements;
+        remind.onchange = () => { sound.disabled = !remind.checked; };
+        remind.onchange();
+      }
+      if (key === "theme") bindMotion();
+      if (key === "goal") {
+        const { goal, target } = form.elements;
+        goal.oninput = () => {
+          target.disabled = !goal.value.trim();
+          target.required = !target.disabled;
+        };
+        goal.oninput();
+      }
+      if (key === "schedule") {
+        form.querySelectorAll("[name=routine]").forEach((box, i) => {
+          const time = form.elements["time" + i];
+          box.onchange = () => { time.disabled = !box.checked; };
+          box.onchange();
+        });
+      }
       if (key === "reflection") {
         const faith = form.elements.faith;
         faith.onchange = () => {
@@ -4430,9 +4597,34 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               .forEach((other) => other.setAttribute("aria-pressed", other === b));
           }),
       );
+      let confirmingSkip = false;
       form.onsubmit = (e) => {
         e.preventDefault();
-        if (d.busy || !readQuestion(key, d, true)) return;
+        if (d.busy) return;
+        // Validate a draft so a rejected edit cannot leak into the final review via Back.
+        const draft = clone(d);
+        if (!readQuestion(key, draft, true)) return;
+        const empty = {
+          name: !draft.name && "No name entered. Use the profile name instead?",
+          matters: !draft.matters && "No priorities selected. Set them later?",
+          care: !draft.chores.length && "No tasks selected. Leave daily care empty?",
+          goal: !draft.goal && "No goal title entered. Continue without a new goal?",
+          schedule: key === "schedule" && !chosenRoutines(draft).length && "No routines selected. Add them later?",
+          reflection: !draft.faith && "No religion selected. Continue without prayer reminders?",
+          pin: !draft.pin && "No PIN entered. Leave this profile unlocked?",
+        }[key];
+        if (empty && !confirmingSkip) {
+          error(empty);
+          const alert = form.querySelector("[role=alert]");
+          alert.insertAdjacentHTML("beforeend", ' <button type="button" id="skipStep">Skip this step</button>');
+          $("#skipStep").onclick = () => {
+            confirmingSkip = true;
+            form.requestSubmit();
+            confirmingSkip = false;
+          };
+          return;
+        }
+        Object.assign(d, draft);
         if (finish) return finishSetup(d);
         d.step = d.revising ? questionList(d).length - 1 : d.step + 1;
         d.revising = false;
@@ -4466,6 +4658,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             return error("You already have this goal. Choose a new title or leave it blank.");
           break;
         case "schedule":
+          d.adapt = f.has("adapt");
           d.days = f.getAll("days").join("");
           routineChoices(d).forEach((r, i) => {
             d.routines[r.title] = {
@@ -4485,11 +4678,18 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         case "nova":
           d.budget = +f.get("budget") || 45;
           d.tone = f.get("tone");
+          d.voice = f.has("voice");
           break;
         case "remind":
           d.remind = f.has("remind");
+          d.sound = form.elements.sound.checked;
+          d.missed = f.get("missed");
+          d.gaps = f.has("gaps");
           d.quietFrom = f.get("quietFrom") || "22:00";
           d.quietTo = f.get("quietTo") || "07:00";
+          break;
+        case "theme":
+          d.motion = f.get("motion");
           break;
         case "pin":
           d.pin = f.get("pin");
@@ -4517,6 +4717,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         quietFrom,
         quietTo,
         theme,
+        motion: d.motion,
+        voice: d.voice,
+        sound: d.sound,
+        gaps: d.gaps,
+        missed: d.missed,
         custom: [...new Set([...(db.custom || []), ...normalizeCustom(d.extra)])],
         goals: [...db.goals],
         plan: d.first ? [] : [...db.plan],
@@ -4524,7 +4729,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (d.goal) data.goals.push({ id: id(), title: d.goal, min: d.target, type: "time", period: "weekly" });
       for (const r of chosenRoutines(d)) {
         const { title, time, min, cat } = r;
-        data.plan.push({ id: r.id || id(), title, time, min, cat, days: d.days, adapt: true });
+        data.plan.push({ id: r.id || id(), title, time, min, cat, days: d.days, adapt: d.adapt });
       }
       if (d.faith && enabled.includes("Reflection") && !db.faith) {
         data.faith = d.faith;
@@ -4822,6 +5027,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         "Save settings",
       );
       if (win && !db.configured) form.elements.startup.closest("details").open = true;
+      bindVoice();
+      bindMotion();
       form.elements.faith.onchange = faithOptions;
       faithOptions();
       const revokeConsent = () => {
@@ -5150,6 +5357,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     });
     modal.addEventListener("close", () => {
       if (!modal.open) {
+        stopPreview();
         cancelProvider();
         editorBaseline = null;
         form.replaceChildren();
