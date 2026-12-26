@@ -10,4 +10,4 @@ Exports contain the selected profile and may contain private information. Androi
 
 DayCompass is a planner and reflection tool, not a medical device or medical advice.
 
-Before Play submission the responsible developer must review the actual data flows, complete the required declarations, supply a real developer contact and publish this notice at a publicly accessible URL. The private repository is not a public privacy-policy host.
+Before Play submission the responsible developer must review the actual data flows, complete the required declarations, supply a real developer contact and publish this notice at a publicly accessible URL. This draft needs a stable public address and a working support contact.

@@ -1,9 +1,10 @@
 # Privacy and compatibility verification
 
 ## Current evidence
-- Run [51917097965](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51917097965): Linux and Windows passed, including the original consent smoke tests. Android failed before compilation because sdkmanager was absent from the runner.
-- This increment provisions Android command-line tools explicitly and introduces privacy regression checks for no-consent, changed endpoint, one-time consent, minimized payload, key non-persistence, invalid provider response and rejected unsafe URL schemes/credentials. All new checks require a fresh CI result.
-- Android backup configuration disables automatic cloud and device transfer (see https://developer.android.com/identity/data/autobackup). Manual user exports remain supported; test real devices for OEM behavior.
+
+The [QA report](QUALITY.md) covers consent, one-time use of a provider, cancellation, timeouts, URL and response handling, local recovery and manual transfer. Tests use synthetic entries and simulated providers. Testing the actual system services remains a release gate.
+
+Android disables automatic cloud and device transfer in the [backup configuration](https://developer.android.com/identity/data/autobackup). Check device-specific restore behavior separately from the app’s file export and import.
 
 ## Device matrix (pending manual evidence)
 | Platform | Minimum and representative | Verify |
@@ -14,7 +15,7 @@
 
 ## Privacy release gates
 - [ ] Verify zero external requests without opt-in on actual devices (excluding local host health checks).
-- [ ] Verify optional provider CORS, timeout, cancel/failure, no credential persistence and consent reset.
+- [ ] Verify the optional provider flow on both native runtimes against a controlled endpoint, including CORS and timeout handling.
 - [ ] Check Android backup exclusion and manual transfer.
 - [ ] Complete privacy policy public hosting and truthful Play Data safety/health declarations with responsible publisher.
 - [ ] Verify native permissions, app signing, signed upgrade and device compatibility.

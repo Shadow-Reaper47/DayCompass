@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="210" viewBox="0 0 1050 210" role="img" aria-labelledby="title">
+  <title id="title">DayCompass • Offline daily planner</title>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1=".4" y2=".7"><stop stop-color="#e2f2e7"/><stop offset=".66" stop-color="#deefe3"/><stop offset="1" stop-color="#ffedc7"/></linearGradient>
+    <clipPath id="edge"><rect width="1050" height="210" rx="24"/></clipPath>
+    <path id="tree" d="M0 0l-8 22 4-1-10 19 6-2-11 21 16-3v13h6V56l16 3-11-21 6 2L4 21l4 1Z"/>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="1050" height="210" fill="url(#sky)"/>
+    <circle cx="102" cy="105" r="61" fill="#16644f"/>
+    <path fill="#ffbd66" d="M136 65l-21 53-26-26Z"/><path fill="#fff" d="M68 145l47-27-26-26Z"/>
+    <text x="193" y="115" font-family="Georgia,serif" font-weight="bold" font-size="73" letter-spacing="-3" fill="#17493d">DayCompass</text>
+    <text x="197" y="154" font-family="Arial,sans-serif" font-size="19" letter-spacing="4" fill="#306b5a">OFFLINE DAILY PLANNER</text>
+    <circle cx="873" cy="94" r="68" fill="#ffebbb"/><circle cx="873" cy="94" r="51" fill="#ffba6a"/>
+    <path stroke="#355f54" stroke-width="3" fill="none" d="M696 45q10-2 14 7 4-9 14-10M747 29q8-1 12 6 3-8 12-8M723 67q6-2 10 4 4-7 10-6"/>
+    <path d="M590 210 760 90 870 147 1001 73 1050 104V210" fill="#97bdae"/>
+    <path d="M580 210Q680 99 781 139T1050 88V210" fill="#679b83"/>
+    <path d="M530 210Q715 136 825 153T1050 120V210" fill="#abc980"/>
+    <path d="M892 146Q716 171 816 184T790 210H714Q798 195 769 189T744 173 892 146" fill="#fae4b2"/>
+    <path d="M870 210Q958 146 1050 127V210" fill="#266654"/>
+    <g fill="#185347"><use href="#tree" transform="translate(1006 22) scale(2.5)"/><use href="#tree" transform="translate(947 96) scale(1.4)"/><use href="#tree" transform="translate(651 123) scale(1.2)"/><use href="#tree" transform="translate(683 151) scale(.8)"/></g>
+    <path d="M536 210Q650 168 710 210M887 210Q980 162 1050 174V210" fill="#164c42"/>
+  </g>
+</svg>

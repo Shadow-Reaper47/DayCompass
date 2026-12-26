@@ -1,17 +1,37 @@
-# Performance and accessibility
+# Rendering performance · 0.3.0-rc.1
 
-The release candidate reduces repeated date-format construction, bounds Nova nearest-neighbour sorting to five candidates, reuses tokenization and insight results only within one render, and avoids replacing unchanged navigation, action controls and page content. Theme styles and unchanged desktop widget status are no longer repeatedly applied. Page-entry motion is limited to view changes; backdrop blur is removed to reduce GPU work. System reduced-motion preferences remain respected.
+At 5,000 activities, the median time to render and lay out the weekly review fell from **51.60 ms to 14.75 ms** in a paired Chromium run. At 1,200 activities it fell from 29.10 ms to 16.95 ms. The smaller Goals fixture was 0.20 ms slower. Treat changes this small as inconclusive.
 
-A synthetic 1,200-entry browser regression checks navigation, unchanged DOM identity, horizontal overflow and reduced motion, and logs a diagnostic redraw duration. A separate unit test compares the optimized history selection against the previous stable sort. These checks are not a measured physical-device FPS guarantee.
+## Measurements
 
-Android Java files now live in a conventional package directory shared by the legacy APK and Gradle AAB builds; Android 30+ window insets explicitly include system bars, cutouts and keyboard. CI reports the full Android lint text and checks the bundle's native entry classes and shared page. Previous run 51917705534 passed Linux, Windows and four privacy tests but failed Android lint before AAB validation.
+The table shows the baseline followed by the candidate. Times are medians in milliseconds. Lower is faster.
 
-## Device sign-off still needed
+| Screen | 1,200 entries | 5,000 entries |
+| --- | ---: | ---: |
+| Today | 10.25 → 6.85 | 16.90 → 6.50 |
+| Week | 29.10 → 16.95 | 51.60 → 14.75 |
+| Calendar | 11.80 → 8.10 | 17.10 → 7.40 |
+| Goals | 1.55 → 1.75 | 2.05 → 1.50 |
+| Timetable | 3.05 → 1.95 | 4.70 → 1.75 |
+| Nova | 3.65 → 3.25 | 6.45 → 3.00 |
 
-Measure cold/warm startup, scrolling and navigation on a low-power Android phone and Windows laptop. Test 60/90/120 Hz where available, font scaling, keyboard, portrait/landscape, reduced motion, memory, battery, accessibility and long histories. Record device model, OS/WebView, dataset size, frame metrics and reproducible steps. Do not claim a stable release or a universal frame rate without this evidence.
+[Recorded medians](qa/render-medians.json) · [Benchmark source](../tests/integration/benchmark.py)
 
-## Recorded evidence
+## What changed
 
-CI [51940992239](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51940992239) passed the Linux unit and browser integration steps (18 Node cases, five HTTP tests, all planner/setup/recovery/privacy cases and the large-history regression), and the Windows job. The synthetic browser unchanged redraw was 3.5 ms on that runner. A separate isolated before/after check scored 70 entries against 1,200 historical logs, repeated five times, with identical serialized results: baseline 453 ms, candidate 226 ms. This is a single synthetic measurement, not a physical-device FPS or startup guarantee.
+- Calculate the date bounds of each week once per review. Previously each entry triggered calendar arithmetic.
+- Reuse timetable training samples when switching between views. Entries, schedule changes and midnight invalidate the cache.
+- Rank prior activity matches in descending date order within one render. Once five exact matches are available, earlier entries cannot displace them. A unit test compares the optimized path with the exhaustive result on shuffled and tied entries.
+- Android app usage is read on a worker thread. Native reminders retain eligible delayed alarms during a refresh and avoid showing titles from an earlier profile.
 
-The next Android build reached lint and reported the optional PACKAGE_USAGE_STATS declaration and an unchecked reminder broadcast. Android's documentation expressly allows user-granted usage access through Settings (https://developer.android.com/reference/android/Manifest.permission#PACKAGE_USAGE_STATS). The Play manifest now scopes the lint exception to that one permission; all other lint checks stay enabled and runtime AppOps is required. Reminder broadcasts now validate their action. Native usage history is calculated on a background thread with a short in-memory cache and UI refresh signal, avoiding synchronous event scans on the rendering path. The browser test uses synthetic bridge responses; the real native worker and permission/upgrade paths remain device checks.
+## Reproduction and limits
+
+The comparison used the planner from `c6051f9` and the packaged page from `4c0e174` in the same Linux Chromium 156 process. Each used a clean profile with a 390 × 840 viewport and reduced motion. The fixture contains ten entries per day, four repeating titles and no attachments. It cycles through six screens 12 times, discards two warm-up cycles, and measures JavaScript rendering plus forced layout with `performance.now()`. Run the two hosts on separate loopback ports, then pass their URLs in baseline-first order.
+
+```bash
+DAYCOMPASS_URL=http://127.0.0.1:17565/,http://127.0.0.1:17349/ python3 tests/integration/benchmark.py
+```
+
+This workload favors repeated titles. An earlier run on the development page measured 40.50 → 10.50 ms for the same 5,000-entry weekly view. Scheduling, browser optimizations and sample order affect these numbers. They do not establish cold-start latency, GPU paint, battery use or a sustained frame rate.
+
+Before stable distribution, capture cold and warm starts, scroll frame times, keyboard behavior, font scaling and memory on a physical low-memory Android device and a Windows laptop. Repeat with varied titles, attachments, active reminders and the display’s native refresh rate.

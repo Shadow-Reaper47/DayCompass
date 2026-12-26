@@ -11,7 +11,9 @@ DayCompass is a free, offline-first planner. Keep the core usable without an acc
 
 ## Local checks
 
-See [build guide](docs/BUILD.md) for Go 1.26.6, Chromium, Windows and Android prerequisites. Linux commands (with Node.js 20+ and Python installed):
+Run `bash scripts/qa.sh` for a full local pass. For individual suites use the commands below.
+
+See [build guide](docs/BUILD.md) for Go 1.26.6, Chromium, Windows and Android prerequisites. Linux commands (with Node.js 22+ and Python installed):
 
 ```sh
 python3 -m pip install -r requirements-test.txt
@@ -31,6 +33,10 @@ python3 test_v02.py
 python3 test_routines.py
 python3 test_planner.py
 python3 test_setup.py
+python3 test_recovery.py
+python3 test_privacy.py
+python3 test_performance.py
+python3 tests/integration/test_transfer.py
 (cd downloads && sha256sum -c SHA256SUMS)
 ```
 

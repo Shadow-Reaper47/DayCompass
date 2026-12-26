@@ -1,79 +1,63 @@
-# DayCompass — quality assurance baseline
+# DayCompass quality report · 0.3.0-rc.1
 
-**Assessment date:** 2026-12-26 | **Version:** 0.2.3 preview  
-**Audited revision:** `ba9fa05afa7b50d404e7325c26cd4a31470711c0`  
-**Release gate:** Not approved for stable distribution; preview testing only.
+**26 December 2026 · Release candidate for device testing**
 
-## Executive summary
+[Pull request #6](https://github.com/Shadow-Reaper47/DayCompass/pull/6) · [Passing CI run](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51978188297) · [Performance results](PERFORMANCE.md) · [0.2.3 baseline](qa/0.2.3-baseline.md)
 
-Reviewed the repository structure, release/build documentation, existing automated suites, and selected core source paths. The project already has a substantial offline planner, Go native tests and Chromium regression scripts. The baseline main branch had no protected status checks, no workflow files, and no recorded Actions runs. Existing release notes report passing tests, but are not independent execution logs for this audit.
+The code and downloads at `4c0e174` passed the Linux, Windows and Android jobs. The same embedded planner was verified inside the Windows executable and Android APK. **Production approval remains open** pending physical device testing, release signing, the privacy review and publisher checks.
 
-### Independent execution evidence
+## Test results
 
-Fourteen isolated checks were executed against the exact retrieved JavaScript function bodies with synthetic in-memory state and dependencies. **13 passed, 1 failed.** These were unit-level checks, not browser or native device runs.
+All fixtures used synthetic profiles. Test counts in different environments overlap. Repeating a test does not add to its count.
 
-| Area | Passed | Failed |
-| --- | ---: | ---: |
-| Nova scoring: goal alignment, rating, duration boundary, historical ratings, essential care and Unicode matching | 7 | 0 |
-| Routine matching: nearest, explicit link, category, tie and single assignment | 5 | 0 |
-| Storage loading: valid profile and malformed JSON | 1 | 1 |
-| Total | 13 | 1 |
-
-Correction: the earlier isolated Go/HTTP fixture results were not backed by independently verified execution logs and are withdrawn. Subsequent GitHub Actions run 51915644380 independently verified Go tests on Linux and Windows and Windows compilation/vet, along with all three published package checksums and the embedded APK page. Browser prerequisites failed because the runner moved to Ubuntu 26.04 (unsupported by the pinned Playwright). Artifact uploads failed because the repository account reached its storage quota. Full browser and HTTP checks were skipped in that run.
-
-The failing storage check supplied malformed JSON to `readData()`; the unhandled parse exception prevents initialization. The new Node suite reproduces these cases; the known failure is marked TODO, not represented as a pass. Do not treat a green CI status as resolution of this finding.
-
-### Automated test matrix
-
-| Suite | Scope | Evidence at baseline |
+| Layer | Result | Evidence and scope |
 | --- | --- | --- |
-| Go unit tests | Desktop settings, usage data and midnight rollover | Passed on Linux and Windows (run 51915644380) |
-| Win64 callback test | COM callbacks and navigation denial with mock object | Source reviewed; Windows runner required |
-| Node planner unit tests | Exact pure planner logic with isolated synthetic state | 13 pass / 1 known fail in direct checks; new runner pending |
-| HTTP integration | Real loopback host, embedded page, status and security headers | Pending: baseline browser setup failed before HTTP integration |
-| smoke.py | Offline logging, goals, adaptation, backup, mock provider | Source reviewed; pending independent run |
-| test_v02.py | Mock Windows/Android bridges, reminders, calendar, profiles, voice | Source reviewed; pending independent run |
-| test_routines.py | Duplicate matching, skips and adaptation | Source reviewed; pending independent run |
-| test_planner.py | Planner regression, timer, lock, restore and overnight intervals | Source reviewed; pending independent run |
-| test_setup.py | Guided setup, offline configuration, upgrade and tour | Source reviewed; pending independent run |
-| APK and download integrity | Published files, hash and embedded page | CI checks added; pending execution |
-| Real Windows and Android devices | Native integrations, install/update, accessibility and battery | Not tested in this audit |
+| Planner logic | 28 passed, 0 skipped | [Node tests](../tests/unit/planner.test.cjs) for scoring, matching, calendar boundaries, recovery, goals and quiet hours |
+| Native Go | 2 passed on Linux, 13 passed on Windows x64 | [Linux CI](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51978188297/job/160708302844) · [Windows CI](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51978188297/job/160708302467) runs native tests three times and starts a freshly built app with real WebView2 |
+| Android logic | 2 Java suites passed | [Reminder queue and export files](../tests/android) on a host JVM |
+| Host and transfers | 5 HTTP tests and 2 transfer tests passed | [Integration tests](../tests/integration) for routing, offline backups, linked goals, attachments, midnight and scheduling with simulated bridges |
+| Shared planner | 12 planner, 6 setup, 6 recovery, 7 privacy and 2 performance tests passed | Chromium, disposable profiles, simulated speech and provider responses |
+| End-to-end scenarios | Passed | [Phone and desktop smoke tests](../smoke.py), [native bridge simulations](../test_v02.py) and [routine edits](../test_routines.py) |
+| Android runtime | Passed | [API 36 job](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51978188297/job/160708302824) installed a debug APK, turned off Wi-Fi and mobile data, saved an entry, backgrounded the app, stopped it, reinstalled the same build with data retained and checked the restored entry in Today |
+| Packaging | Passed | Go module verification, Linux and Windows vet, NSIS payload comparison, APK alignment, signature, bridge allowlist, DEX checks, Gradle lint, app bundle validation and [download checksums](../downloads/SHA256SUMS) |
 
-## Findings and corrective actions
+Local Go statement coverage was **42.9%** on Linux and **27.9%** in the Windows test binary under Wine. These figures describe different build targets and exclude the JavaScript, Java, installer and device integration paths. The real Windows runner separately confirmed the embedded page reached `Planner ready`.
 
-| ID | Severity | Finding | Required action |
-| --- | --- | --- | --- |
-| QA-001 | High | Invalid JSON in active local storage causes uncaught startup error (reproduced). | Preserve original data; offer recovery from valid snapshots or export; add browser reload regression. |
-| QA-002 | High for stable release | Android preview uses a new test signing certificate; updates may require uninstalling, which deletes local data. Windows builds unsigned. | Establish secure persistent Android signing and a documented upgrade test; keep Windows preview warnings, evaluate signing before stable release. |
-| QA-003 | Medium | No CI history or required checks at audited revision. | Review proposed workflow, obtain successful runs, then enable required checks if account/repository plan supports them. |
-| QA-004 | Medium | Provider integration supports a chat-completions-shaped endpoint and runtime-dependent browser AI, not every AI; real provider compatibility and free access are unverified. | Publish supported adapters and test failure, timeout, CORS, explicit data consent and offline fallback. Never require paid API access. |
-| QA-005 | Medium | PIN is a UI lock, not encryption. Corrupted storage and snapshot recovery need real-device testing. | Retain plain-language privacy warnings; verify isolation, recovery and export on devices. |
-| QA-006 | Medium | No root license file at baseline; repository is private. | Owner must choose a license before public open-source distribution. Do not silently select one or change repository visibility. |
-| QA-007 | Medium | Large shared HTML/JS file couples UI and business logic. | Gradually extract pure logic without breaking the embedded offline bundle; expand unit and accessibility tests. |
+## Setup acceptance checks
 
-## Requirements traceability
+| User action | Verified behavior |
+| --- | --- |
+| Continue with an empty answer | A blank optional step explains the consequence and offers **Skip this step**. Required categories, days for selected routines and matching PINs still block invalid input. |
+| Leave the weekly goal empty | The title says **optional**. Minutes are required only with a title. No empty goal is created. |
+| Choose prayer times | The selector says **Religion (optional)**. Example times are editable. Daily care uses clearer names and retains existing completion keys. |
+| Try Nova | The example uses the selected tone without enabling speech or asking for microphone input. Changing tone or leaving the step stops playback. A simulated voice failure shows inline guidance. |
+| Customize appearance | Setup and Settings group System, Light and Dark separately. Animation replay respects disabled and reduced motion. |
+| Review choices | At 320 × 568, 844 × 390 and 1280 × 800 only the question area scrolls. The footer stays accessible. Back after an invalid PIN edit cannot save that edit. |
+| Keep using an existing profile | Existing data bypasses first-run setup. Cancelling guided setup preserves the saved profile. The tour can be replayed. |
 
-- Offline planning and Nova: implemented using deterministic local rules; browser tests exist. A general-purpose offline LLM is not claimed.
-- Calibration: guided setup is offline; optional external provider/search requires internet. Fully automatic free AI orchestration is not verified.
-- No ads, subscription or compulsory account: documented product policy. Confirm package behavior and dependency/network traffic before stable release.
-- Time value: protect sleep, meals, recovery and essential care; suggestions are advisory, not a judgment of a person's worth.
-- Android APK and Windows EXE: preview files are in the repo; integrity checks do not establish native runtime correctness.
-- Privacy: no live provider credentials or real user data should enter tests.
+See [the six setup scenarios](../test_setup.py). The voice assertions check the messages sent to the native bridges. Listening to output on supported hardware remains a manual check.
 
-## Release criteria
+## Findings and disposition
 
-- [ ] All required CI jobs green at the release commit, with logs and test artifacts.
-- [ ] Resolve QA-001 and verify non-destructive recovery from malformed data.
-- [ ] Verify Windows 10/11 x64 real WebView2 launch, tray, restart, hotkey, widget and uninstall.
-- [ ] Verify Android 8+ installation, permissions, reminder behavior, restart, backup and upgrade with consistent signing.
-- [ ] Verify cross-platform backup transfer and data preservation.
-- [ ] Test offline operation, provider error paths, keyboard navigation, screen reader basics, contrast and reduced motion.
-- [ ] Confirm checksums, build provenance, known limitations and release notes.
+| ID | Finding | Disposition |
+| --- | --- | --- |
+| QA-001 | Malformed local data could prevent startup | Fixed and regression tested. Preserve the source, keep a damaged PIN locked and offer explicit recovery. Test low-storage recovery on devices. |
+| QA-002 | Disposable Android certificate and unsigned Windows downloads | Open for production. Export before uninstalling. Test upgrades with the actual release key. |
+| QA-003 | Branch checks lacked server enforcement | Three CI jobs now run on pull requests. GitHub denied administrative writes. An administrator must [activate the rules](BRANCH_PROTECTION.md). |
+| QA-004 | Pending provider requests could return after input changes | Fixed. Tests cover consent, payload limits, edits, close, timeout and rejected responses. Real provider compatibility and cost vary. |
+| QA-005 | PIN and recovery files | The PIN restricts the interface. Journal data and backup files remain unencrypted. See [privacy](PRIVACY.md). |
+| QA-006 | Distribution license | A root license has not been selected. The owner decides which reuse rights to grant. |
+| QA-007 | Shared UI and logic in one file | Regression tests cover the embedded page. Isolating more logic remains a maintainability improvement. |
+| QA-008 | Windows startup and reminder reliability | Tested launch requests during startup, usage opt-out, voice cancellation, overdue reminders and profile isolation. Physical tray, audio and notification delivery remain open. |
+| QA-009 | Slow weekly rendering | Paired 5,000-entry median fell from 51.60 to 14.75 ms. [Method and limitations](PERFORMANCE.md) include a small regression in one Goals sample. |
 
-## Repeatability and evidence
+### Investigated failures
 
-Run the commands in CONTRIBUTING.md. The proposed CI runs on pull requests and manual dispatch, records Go coverage and test logs in Actions job summaries, and performs Windows compile/tests and packaged APK checks. Actual workflow results are authoritative; this document does not assign an invented coverage percentage or claim unexecuted tests passed. Real device sign-off remains manual.
+- Earlier runs surfaced [a Linux failure](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51947208800) and [a Windows test failure](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51947564953). The original logs were unavailable. Added diagnostic annotations and repeated the Windows tests. No definitive cause is assigned to those two failures.
+- The Android SDK tools initially used different virtual device directories. After setting a shared directory, [the next run](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/51977550722) saved an entry but could not verify it after immediate instrumentation shutdown and reinstall. The test now backgrounds the activity and allows five seconds for asynchronous WebView writes before ending instrumentation. The check still requires the saved profile, entry and visible text. **An abrupt process kill immediately after a save remains a data durability risk to investigate.**
 
-## Stabilization increment (QA-001)
+## Reproduce and release
 
-Added a non-destructive recovery screen for corrupt active profiles. The planner cannot write defaults over a damaged profile; recovery requires an explicit valid snapshot/file and confirmation, and preserves the original in a separate local key before replacing the active profile. PIN-protected profiles must unlock first. Recovery tests now include malformed JSON, malformed structure, export, import and PIN gating. CI is pinned to Ubuntu 24.04 and uses job summaries rather than quota-limited artifact uploads. Published preview APK verification compares against the tagged source, not unreleased changes. New results remain pending until the latest workflow completes.
+Run the [build instructions](BUILD.md), then `bash scripts/qa.sh` from the repository root. The script writes logs under `test-results/`. Use the [workflow](../.github/workflows/quality.yml) for real Windows startup and Android instrumentation. Run `bash bundle.sh test` to validate a disposable test bundle. Keep passwords, personal journals and signing keys out of test evidence.
+
+Before promoting a build, complete the [device matrix](PRIVACY_COMPATIBILITY.md) and [Play checklist](PLAY_RELEASE.md). Record the version, hardware, OS, WebView, steps and observed outcome. If a release shows a startup or data regression, suspend distribution, preserve a profile export and reproduce with a synthetic case before attempting rollback. Avoid uninstalling an Android build with the only copy of the data.

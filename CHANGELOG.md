@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0-rc.1](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.3.0-rc.1) · Guided setup and reliability
+
+- Added explicit skips for blank answers, clearer daily care names, an optional goal label and an optional religion selector. The review page has a single scrolling region.
+- Added a local Nova speech preview, grouped themes and motion samples. Setup now offers fixed or adaptive schedules, reminder sounds, missed routine handling and gap prompts.
+- Protected unreadable profiles from replacement. Added recovery from local copies or a backup. Cancelling a provider request now prevents stale results from being saved.
+- Reduced repeated weekly date calculations and routine matching. Added tests for large histories, cross-device backups and reminder timing.
+- Improved Windows startup and tray handling. Updated Android to target API 36 and added automated startup and bundle checks.
+- See the [release notes](docs/releases/v0.3.0-rc.1.md) and [test report](docs/QUALITY.md) for installation requirements and remaining device checks.
+
 ## [0.2.3](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.3) · Guided setup and interactive tour
 
 - Added an illustrated, one-time introduction for new profiles, with a review screen and an optional local PIN.

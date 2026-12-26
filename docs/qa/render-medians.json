@@ -1,0 +1,50 @@
+[
+  {
+    "entries": 1200,
+    "median_ms": {
+      "Today": 10.25,
+      "Week": 29.1,
+      "Calendar": 11.8,
+      "Goals": 1.55,
+      "Timetable": 3.05,
+      "Nova": 3.65
+    },
+    "revision": "c6051f9"
+  },
+  {
+    "entries": 5000,
+    "median_ms": {
+      "Today": 16.9,
+      "Week": 51.6,
+      "Calendar": 17.1,
+      "Goals": 2.05,
+      "Timetable": 4.7,
+      "Nova": 6.45
+    },
+    "revision": "c6051f9"
+  },
+  {
+    "entries": 1200,
+    "median_ms": {
+      "Today": 6.85,
+      "Week": 16.95,
+      "Calendar": 8.1,
+      "Goals": 1.75,
+      "Timetable": 1.95,
+      "Nova": 3.25
+    },
+    "revision": "4c0e174"
+  },
+  {
+    "entries": 5000,
+    "median_ms": {
+      "Today": 6.5,
+      "Week": 14.75,
+      "Calendar": 7.4,
+      "Goals": 1.5,
+      "Timetable": 1.75,
+      "Nova": 3.0
+    },
+    "revision": "4c0e174"
+  }
+]
