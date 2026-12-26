@@ -4683,7 +4683,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (win && !db.configured) form.elements.startup.closest("details").open = true;
       form.elements.faith.onchange = faithOptions;
       faithOptions();
-      form.elements.matters.oninput = showSuggestions;
+      const revokeConsent = () => { form.elements.providerConsent.checked = false; };
+      form.elements.matters.oninput = () => { revokeConsent(); showSuggestions(); };
+      for (const name of ["endpoint", "model", "token"])
+        form.elements[name].addEventListener("input", revokeConsent);
       form.querySelectorAll("[name=enabled]").forEach((c) => (c.onchange = showSuggestions));
       showSuggestions();
     }
@@ -4699,10 +4702,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (!f.get("matters").trim()) return (out.textContent = "Enter your priorities first.");
       if (url && !f.has("providerConsent"))
         return (out.textContent = "Confirm the data-sharing checkbox before contacting this provider. Nova remains available offline.");
-      if (url) {
-        consentField.checked = false;
-        tokenField.value = "";
-      }
+      if (url) consentField.checked = false;
+      tokenField.value = "";
       const prompt =
         "Suggest one realistic weekly goal in minutes and two short daily routines with times. Be kind and concise, under 80 words. Priorities: " +
         f.get("matters") +
@@ -4759,6 +4760,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           }
         }
         if (typeof answer !== "string" || !answer.trim()) throw Error();
+        if (!out.isConnected || locked) return;
         out.textContent = answer.slice(0, 3000);
         out.dataset.ready = "yes";
       } catch (e) {
@@ -4767,7 +4769,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           : "This device does not have a usable browser AI. Offline guidance still works. Try a free provider or use the search link.";
       } finally {
         button.disabled = false;
-        if (tokenField.isConnected) tokenField.value = "";
+        // The submitted token was cleared before the request. Do not erase a new draft token.
       }
     }
 

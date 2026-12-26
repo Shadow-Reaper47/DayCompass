@@ -6,7 +6,7 @@ Optional voice features use supported on-device speech services and require micr
 
 Only when you select an external AI endpoint and confirm a request are your entered priorities and goal names, model name and any supplied authorization token transmitted to the selected provider. Its own terms and privacy practices apply. The token is not saved in the profile. Local Nova remains available without a provider. External links open your browser; browser AI may download a model.
 
-Exports contain the selected profile and may contain private information. Clearing app storage or uninstalling may erase local data; export beforehand if you wish to retain it. Explicit damaged-profile recovery preserves a separate local copy of the original data. DayCompass does not provide remote accounts or cloud synchronization.
+Exports contain the selected profile and may contain private information. Android cloud backup and device-to-device automatic transfer are explicitly disabled by app configuration; actual behavior must be verified on devices. Clearing app storage or uninstalling may erase local data; export beforehand if you wish to retain it. Explicit damaged-profile recovery preserves a separate local copy of the original data. DayCompass does not provide remote accounts or cloud synchronization.
 
 DayCompass is a planner and reflection tool, not a medical device or medical advice.
 
