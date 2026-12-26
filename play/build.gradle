@@ -57,7 +57,11 @@ tasks.register('verifySharedManifest') {
         def legacy = file('../android/AndroidManifest.xml').getText('UTF-8')
             .replaceFirst(/ package="[^"]+" android:versionCode="[^"]+" android:versionName="[^"]+"/, '')
             .replaceFirst(/(?m)^\s*<uses-sdk[^>]+\/>\n/, '')
+        // The only allowed Play-only attributes are lint metadata; Android's usage
+        // access is granted explicitly by the user through Settings/AppOps.
         def play = file('src/main/AndroidManifest.xml').getText('UTF-8')
+            .replace(' xmlns:tools="http://schemas.android.com/tools"', '')
+            .replace(' tools:ignore="ProtectedPermissions"', '')
         if (legacy.replace('\r\n','\n').trim() != play.replace('\r\n','\n').trim()) {
             throw new GradleException('Play manifest and shared Android manifest have diverged.')
         }

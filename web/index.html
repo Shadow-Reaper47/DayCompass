@@ -3222,8 +3222,13 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function usageCard() {
       if (android && db.androidUsage) {
-        const ls = JSON.parse(android.usageToday());
-        if (!ls) return card(head("Device time") + btn("access", "Allow usage access"));
+        let ls;
+        try { ls = JSON.parse(android.usageToday()); } catch { ls = null; }
+        if (ls?.loading) return card(head("Device time today") + empty("Reading device time…"));
+        if (!Array.isArray(ls)) {
+          usage = {};
+          return card(head("Device time") + btn("access", "Allow usage access"));
+        }
         usage = Object.fromEntries(ls.map((x) => [x.name, x.minutes]));
       }
       if (!((android && db.androidUsage) || (win && preferences.usage))) return "";
@@ -3508,6 +3513,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (action === "notifications") {
         if (payload === "granted") schedulePhone();
         else toast("Notifications disabled by Android.");
+        return;
+      }
+      if (action === "androidUsage") {
+        if (android && db.androidUsage && !locked && !recovery && view === "Life" && !modal.open) draw();
         return;
       }
       if (action === "usage") {

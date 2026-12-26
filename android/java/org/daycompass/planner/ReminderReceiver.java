@@ -17,6 +17,7 @@ import java.util.UUID;
 
 /** One inexact alarm for the earliest reminder, even for a large timetable. */
 public final class ReminderReceiver extends BroadcastReceiver {
+    private static final String ALARM = "org.daycompass.planner.REMINDER_ALARM";
     private static final String SOUND = "reminders", SILENT = "quiet_reminders";
     private static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
 
@@ -29,7 +30,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
     }
 
     private static PendingIntent alarm(Context context) {
-        return PendingIntent.getBroadcast(context, 0, new Intent(context, ReminderReceiver.class), FLAGS);
+        return PendingIntent.getBroadcast(context, 0, new Intent(context, ReminderReceiver.class).setAction(ALARM), FLAGS);
     }
 
     // The launcher activity is exported. Accept actions only from our own pending intents.
@@ -119,6 +120,10 @@ public final class ReminderReceiver extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context context, Intent intent) {
-        update(context, null);
+        String action = intent == null ? null : intent.getAction();
+        if (ALARM.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)
+            || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action)) {
+            update(context, null);
+        }
     }
 }

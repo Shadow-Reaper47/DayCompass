@@ -40,5 +40,27 @@ class Performance(unittest.TestCase):
             self.assertEqual(errors,[])
             browser.close()
 
+    def test_android_usage_loading_and_refresh(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
+            page = browser.new_page(viewport={"width":390,"height":840})
+            page.add_init_script("""window.usageResponse={loading:true};
+                window.AndroidBackup={schedule(){},notificationsEnabled:()=>false,
+                    stopListening(){},stopSpeaking(){},
+                    usageToday:()=>JSON.stringify(window.usageResponse)};""")
+            errors=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            page.goto(URL)
+            page.get_by_role("button",name="Skip setup").click()
+            page.evaluate("db.androidUsage=true;draw()")
+            page.get_by_role("button",name="Life log").click()
+            expect(page.get_by_text("Reading device time…")).to_be_visible()
+            page.evaluate("window.usageResponse=[{name:'Synthetic app',minutes:17}];nativeAction('androidUsage','')")
+            expect(page.get_by_text("Synthetic app")).to_be_visible()
+            page.evaluate("window.usageResponse=null;nativeAction('androidUsage','')")
+            expect(page.get_by_role("button",name="Allow usage access")).to_be_visible()
+            self.assertEqual(errors,[])
+            browser.close()
+
 if __name__ == "__main__":
     unittest.main()
