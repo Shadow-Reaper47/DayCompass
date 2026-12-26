@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.3) · Guided setup and interactive tour
+
+- Added an illustrated, one-time introduction for new profiles, with a review screen and an optional local PIN.
+- Turned interests into selectable routine suggestions and added setup for trackers, care, weekday schedules, a weekly goal, reflection, reminders, Nova and themes.
+- Added 15 tutorial topics with highlights on the real planner and a menu for jumping between topics.
+- Added **Guided setup** and **Replay tour** in Settings. Existing profiles open as usual.
+
 ## [0.2.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.2) · Windows startup and planner fixes
 
 - Fixed a crash before the Windows app could display its first window. Added startup diagnostics and a timeout for WebView2.

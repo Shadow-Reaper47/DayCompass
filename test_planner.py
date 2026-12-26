@@ -23,6 +23,7 @@ class Planner(unittest.TestCase):
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(e.stack))
         self.page.goto(os.environ.get("DAYCOMPASS_URL", "http://127.0.0.1:17349/"))
+        self.page.get_by_role("button", name="Skip setup").click()
         self.js = self.page.evaluate
 
     def tearDown(self):

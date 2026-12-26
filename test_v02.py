@@ -20,6 +20,7 @@ with sync_playwright() as driver:
                 saveAs:(text,name)=>calls.push({text,name}),unlock(){},usageToday:()=>'[]'}
         """)
         page.goto(url)
+        page.get_by_role("button", name="Skip setup").click()
 
         def click(name):
             page.get_by_role("button", name=name, exact=True).first.click()
@@ -137,6 +138,7 @@ with sync_playwright() as driver:
         with page.expect_navigation():
             click("Create & open")
         assert run("!locked&&db.logs.length===0&&!hasPin()")
+        page.get_by_role("button", name="Skip setup").click()
         click("Settings")
         open_section("Profiles & privacy")
         click("Manage profiles")

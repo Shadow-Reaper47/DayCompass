@@ -6,6 +6,7 @@ with sync_playwright() as driver:
     browser = driver.chromium.launch(executable_path="/usr/bin/chromium")
     page = browser.new_page()
     page.goto(os.getenv("DAYCOMPASS_URL", "http://127.0.0.1:17349/"))
+    page.get_by_role("button", name="Skip setup").click()
     page.evaluate("""() => {
       const a = db.plan[1]
       db.plan = [a, {...a, id:'later', time:'15:00'}]

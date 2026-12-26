@@ -13,6 +13,7 @@ with sync_playwright() as p:
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.goto(os.environ.get('DAYCOMPASS_URL','http://127.0.0.1:17349/'))
+        page.get_by_role("button", name="Skip setup").click()
         def click(name):
             page.get_by_role('button',name=name,exact=True).first.click()
         def field(name):
@@ -103,6 +104,7 @@ with sync_playwright() as p:
         click('Close')
         page.evaluate('localStorage.clear()')
         page.reload()
+        page.get_by_role("button", name="Skip setup").click()
         click('Settings')
         page.get_by_text('Backup & restore').click()
         page.locator('#backup').set_input_files(dict(name='test.json',mimeType='application/json',buffer=data))

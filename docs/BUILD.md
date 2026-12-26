@@ -30,6 +30,7 @@ python3 smoke.py
 python3 test_v02.py
 python3 test_routines.py
 python3 test_planner.py
+python3 test_setup.py
 (cd downloads && sha256sum -c SHA256SUMS)
 ```
 
@@ -39,6 +40,7 @@ Run `go test -count=1 ./...` on Windows x64 as well. This runs the Win64 callbac
 
 ## Device checks before a stable release
 
+- On both platforms, create a new profile, finish guided setup offline, try a highlighted action, and relaunch. Confirm the tour can be replayed in Settings and that updating a saved profile bypasses setup.
 - On a clean Windows x64 account, launch each build and confirm the planner appears and `%LOCALAPPDATA%\DayCompass\startup.log` reaches `Planner ready`. Check tray exit and restoration, widget, sign-in launch, hotkey conflict handling, notification clicks, local speech, optional usage tracking and uninstall. Confirm data survives a restart.
 - On Android, test installation, file picker, permission denial and approval, device authentication, quiet hours, notification actions, reboot, local speech and app usage. Try a device without a local recognition service.
 - Transfer a test profile with a small attachment between Windows and Android. Restore a 0.1 JSON file. The destination profile is replaced, so keep backups.

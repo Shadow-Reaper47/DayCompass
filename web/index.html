@@ -1041,6 +1041,320 @@
     dialog .fields {
       overflow-wrap: anywhere;
     }
+    /* First-run questions use the same native dialog and focus trap as the editors. */
+    dialog.setup[open] {
+      display: grid;
+      grid-template-columns: 36% minmax(0, 1fr);
+      width: min(944px, 94vw);
+      height: min(658px, 93dvh);
+      max-height: 100dvh;
+      padding: 0;
+      overflow: hidden;
+      border: none;
+      border-radius: 26px;
+      box-shadow: 0 20px 80px #10362a20;
+    }
+    dialog.setup::backdrop {
+      background: var(--paper);
+      backdrop-filter: none;
+    }
+    #setup-title:focus,
+    #coach h2:focus {
+      outline: none;
+    }
+    .welcome-art {
+      position: relative;
+      overflow: hidden;
+      background: #cce3db;
+    }
+    .welcome-art > svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    .welcome-art .brand {
+      position: absolute;
+      margin: 0;
+      top: 32px;
+      left: 26px;
+      font-size: 25px;
+      color: #153d34;
+    }
+    .setup form {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 0 clamp(20px, 4vw, 54px);
+    }
+    .setup-top {
+      padding: 24px 0 12px;
+    }
+    .setup-top button,
+    .coach-top button {
+      color: var(--dim);
+      padding-right: 6px;
+    }
+    .setup-top progress,
+    #coach progress {
+      margin: 6px 0 0;
+      display: block;
+      height: 5px;
+    }
+    .question {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 6px;
+      margin: 0 -6px;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+    }
+    .question > div {
+      margin-block: auto;
+      overflow-wrap: anywhere;
+    }
+    .setup h1 {
+      font-size: clamp(30px, 3.4vw, 41px);
+      margin: 0 0 12px;
+    }
+    .setup p {
+      color: var(--dim);
+      margin-bottom: 22px;
+    }
+    .setup-below {
+      padding: 18px 0 28px;
+      border-top: 1px solid var(--line);
+    }
+    .setup-below .primary {
+      padding: 13px 23px;
+    }
+    .setup [role="alert"]:not(:empty) {
+      padding-bottom: 10px;
+      font-weight: 600;
+    }
+    .setup [role="alert"] {
+      color: var(--ink);
+    }
+    .setup .tip {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: var(--green);
+      background: var(--mint);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .choices label,
+    .choice {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .choices label:has(:checked),
+    .choice:has(:checked),
+    .setup [aria-pressed="true"] {
+      background: var(--mint);
+      color: var(--green);
+      border-color: var(--green);
+    }
+    .choices input,
+    .choice input {
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .choice input[type="time"] {
+      width: auto;
+      max-width: 48%;
+      min-height: 38px;
+      padding: 4px;
+    }
+    .choice label {
+      flex: 1;
+    }
+    .setup .flex button {
+      border: 1px solid var(--line);
+      padding: 9px 11px;
+    }
+    .setup .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+    }
+    .setup .review {
+      gap: 0;
+    }
+    .review button {
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 4px;
+    }
+    .review button span {
+      flex: 1;
+    }
+    .review small {
+      font-weight: 400;
+    }
+    .setup .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .setup .two label {
+      overflow-wrap: anywhere;
+    }
+    .setup .rows {
+      display: grid;
+      gap: 7px;
+    }
+    .setup .day-picks {
+      display: flex;
+      gap: 4px;
+    }
+    .day-picks label {
+      flex: 1;
+      flex-direction: column;
+      padding-inline: 0;
+    }
+    .guide-target {
+      outline: 3px solid #e79733;
+      outline-offset: 3px;
+      border-radius: 12px;
+    }
+    body.guiding main {
+      padding-bottom: calc(var(--coach-height, 250px) + 125px);
+    }
+    #coach:not([hidden]) {
+      position: fixed;
+      z-index: 4;
+      width: min(540px, 94vw);
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 20px;
+      max-height: 55dvh;
+      overflow-y: auto;
+      padding: 16px 22px 18px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: 0 8px 44px #0a2c2540;
+    }
+    .coach-top {
+      margin-bottom: 6px;
+    }
+    #topics {
+      position: relative;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      gap: 5px;
+      padding-block: 10px;
+      letter-spacing: 0.8px;
+    }
+    #topics svg {
+      transform: rotate(90deg);
+    }
+    #topics select {
+      margin: 0;
+      cursor: pointer;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      min-height: 100%;
+    }
+    #topics:focus-within {
+      outline: 2px solid #e79733;
+    }
+    #coach h2 {
+      font-size: 24px;
+    }
+    #coach p {
+      margin: 7px 0 14px;
+      font-size: 14px;
+    }
+    #coach progress {
+      margin: 0 0 13px;
+    }
+    #coach button {
+      padding: 9px 12px;
+    }
+    @media (min-width: 1000px) {
+      #coach:not([hidden]) {
+        left: calc(50% + var(--rail) / 2);
+      }
+    }
+    @media (max-width: 880px) {
+      #coach:not([hidden]) {
+        bottom: calc(78px + env(safe-area-inset-bottom));
+        padding: 10px 16px 14px;
+      }
+    }
+    @media (max-width: 700px) {
+      dialog.setup[open] {
+        grid-template-columns: 100%;
+        grid-template-rows: clamp(90px, 18dvh, 162px) minmax(0, 1fr);
+        width: 100%;
+        height: 100dvh;
+        max-width: 100%;
+        border-radius: 0;
+      }
+      .welcome-art .brand {
+        left: 14px;
+        top: 14px;
+        font-size: 21px;
+        padding: 5px 13px 5px 6px;
+        border-radius: 24px;
+        background: #fffdf2ed;
+      }
+      .setup-top {
+        padding: 8px 0;
+      }
+      .setup-below {
+        padding: 14px 0 max(16px, env(safe-area-inset-bottom));
+      }
+      .setup .choices label {
+        font-size: 13px;
+        padding: 10px 7px;
+        gap: 6px;
+      }
+      .setup .day-picks label {
+        padding-inline: 0;
+      }
+      .setup .choice {
+        padding: 8px;
+      }
+      .setup .choice label {
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 525px) {
+      dialog.setup[open] {
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: 100%;
+        height: 100dvh;
+      }
+      .welcome-art {
+        display: none;
+      }
+      .setup-top,
+      .setup-below {
+        padding: 4px 0;
+      }
+      #coach:not([hidden]) {
+        bottom: 4px;
+        max-height: 50dvh;
+      }
+    }
   </style>
   <header>
     <div class="wrap">
@@ -1051,6 +1365,7 @@
   </header>
   <main></main>
   <div id="toast" role="status"></div>
+  <aside id="coach" aria-label="Guided tour" hidden></aside>
   <dialog><form></form></dialog>
   <script>
     "use strict";
@@ -1308,6 +1623,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     let editorBaseline = null, suspendedEditor = null;
     function lock() {
       if (locked || !hasPin()) return;
+      endTour();
+      if (setup) closeSetup();
       locked = true;
       if (modal.open && editorBaseline !== null) {
         suspendedEditor = {
@@ -2215,6 +2532,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                               .map((r) => routineRow(r, true))
                               .join(""),
                         )}${card(head("Your rhythm") + empty("Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.") + btn("settings", "Tracking options", "settings"))}</div>`;
+      markTarget();
     }
 
     function editorState() {
@@ -2223,6 +2541,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function requestClose() {
       if (locked) return;
+      if (setup) {
+        if ($("#previous")) $("#previous").click();
+        else skipSetup();
+        return;
+      }
       if (editorBaseline === null || editorState() === editorBaseline) {
         modal.close();
         return;
@@ -2299,10 +2622,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       Ink: ["#000000", "#101010", "#346956", "#1e312c", true],
     };
     const media = matchMedia("(prefers-color-scheme: dark)");
-    media.addEventListener("change", applyTheme);
-    function applyTheme() {
+    media.addEventListener("change", () => applyTheme());
+    function applyTheme(theme = setup?.theme ?? db.theme) {
       const [paper, surface, primary, mint, dark] =
-        palettes[Object.hasOwn(palettes, db.theme) ? db.theme : media.matches ? "Midnight" : "Meadow"];
+        palettes[Object.hasOwn(palettes, theme) ? theme : media.matches ? "Midnight" : "Meadow"];
       const c = typeof db.color === "string" && /^#[a-f0-9]{6}$/i.test(db.color) ? db.color : primary;
       const accent = [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16));
       const luminance = accent.reduce((total, n, i) => total + n * [0.299, 0.587, 0.114][i], 0);
@@ -3169,7 +3492,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function boot() {
       if (hasPin()) lock();
-      else draw();
+      else {
+        draw();
+        if (localStorage.getItem(key) === null && !localStorage.getItem(setupKey())) startSetup(true);
+      }
       post({ type: "ready" });
       schedulePhone();
       if (db.voice && !win && !android) window.speechSynthesis?.getVoices();
@@ -3407,9 +3733,826 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             .join("")
         : "";
     }
+    // A single inline landscape keeps the welcome screen available without a network.
+    const welcomeArt = `<div class="welcome-art" aria-hidden="true">
+      <svg viewBox="0 0 360 660" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="dawn" x2="0" y2="1">
+            <stop stop-color="#b9ddd5"/><stop offset=".46" stop-color="#ffecbc"/><stop offset="1" stop-color="#ffb37d"/>
+          </linearGradient>
+          <linearGradient id="lake" x2="0" y2="1">
+            <stop stop-color="#ffdf9f"/><stop offset=".52" stop-color="#87bba6"/><stop offset="1" stop-color="#267a71"/>
+          </linearGradient>
+          <g id="fir"><path d="M0 0l-8 25 4-2-9 20 6-3-12 23 9-4-14 23 22-4v12h4V78l22 4-14-23 9 4-12-23 6 3-9-20 4 2Z"/></g>
+        </defs>
+        <path fill="url(#dawn)" d="M0 0H360V660H0Z"/>
+        <g fill="#fff9de"><circle cx="251" cy="279" r="73" opacity=".38"/><circle cx="251" cy="279" r="54" fill="#ffb46b"/>
+          <path d="M-8 210Q14 174 47 193q32-51 75-6 22-8 42 10l38 8Zm193 24 31-4q18-16 36-4 27-38 67-5 26-8 50 13Z"/></g>
+        <path stroke="#2c6059" stroke-width="2.6" stroke-linecap="round" fill="none" d="M140 139q10-3 17 7 3-12 14-13m-70 22q9-2 14 5 4-8 11-8m60 10q7-2 12 4 3-8 10-9"/>
+        <path fill="#97b7a4" d="M0 305 52 278 78 292 136 243 218 312 270 295 360 269V399H0Z"/>
+        <path fill="#fff2ca" d="m101 273 35-30 37 31-24-10-5 8-12-14-9 13-3-6Z"/>
+        <path fill="#729f90" d="M0 271 94 321 121 307 237 365 305 311 360 297V392H0Z"/>
+        <path fill="#478478" d="M0 332Q75 310 135 350L236 390 360 306V452H0Z"/>
+        <path fill="url(#lake)" d="M0 375H360V573H0Z"/>
+        <path stroke="#fff1b4" stroke-linecap="round" stroke-width="3" d="M216 384h57m-69 7h46m-30 9h41m-55 12h41m-11 12h25m-19 9h-42m17 16h18m-57-17h-26m-45-26h23m127 12h20"/>
+        <path fill="#28685e" d="M0 356Q79 359 148 385H0ZM360 326Q305 345 248 400H360Z"/>
+        <g fill="#306e5b">
+          ${Array.from({ length: 14 }, (_, i) => `<use href="#fir" transform="translate(${4 + i * 8} ${306 + ((i * 47) % 33) + i * 2}) scale(${0.57 - i * 0.021})"/>`).join("")}
+          <use href="#fir" transform="translate(321 318) scale(.88)"/><use href="#fir" transform="translate(342 289) scale(1.1)"/>
+        </g>
+        <path fill="#7ba56b" d="M0 411Q76 469 207 477T360 512V660H0Z"/>
+        <path fill="#b1c875" d="M0 484Q211 515 360 424V660H0Z"/>
+        <path fill="#fbe3a3" d="M177 485Q305 497 198 528T232 584 200 665H46Q218 606 162 591T176 516 177 485Z"/>
+        <path fill="#4e935e" d="M0 481Q63 501 127 586L0 639ZM360 482Q254 503 200 548L360 589Z"/>
+        <g fill="#18554b">
+          <use href="#fir" transform="translate(34 236) scale(3.2)"/><use href="#fir" transform="translate(88 359) scale(1.74)"/>
+          <use href="#fir" transform="translate(325 375) scale(1.9)"/><use href="#fir" transform="translate(281 411) scale(1.26)"/>
+        </g>
+        <g transform="translate(145 429)"><path fill="#ffe6aa" d="M0 27 21 6 42 27V56H0Z"/><path fill="#efa560" d="M42 27H74V56H42Z"/>
+          <path fill="#bd5836" d="M-6 29 20 0H54L80 29H38L20 9 3 29Z"/><path fill="#285344" d="M14 56V35H26V56ZM52 34H64V46H52Z"/></g>
+        <path fill="#195647" d="M0 508Q112 552 119 592L0 657ZM360 478Q307 516 269 593L238 660H360Z"/>
+        <path fill="#103f39" d="M0 585Q67 586 95 660H0ZM360 563Q239 588 216 660H360Z"/>
+        ${Array.from({ length: 36 }, (_, i) => `<circle fill="${i % 3 ? "#ffbf60" : "#fff7d2"}" cx="${i % 2 ? (i * 43) % 73 : 282 + ((i * 37) % 76)}" cy="${566 + ((i * 29) % 95)}" r="${2 + (i % 3)}"/>`).join("")}
+      </svg><div class="brand">${logo}DayCompass</div></div>`;
+
+    const setupKey = () => "setup." + profile;
+    let setup = null;
+    // Miniature examples teach the controls without creating sample entries.
+    const guideArt = {
+      Home: '<path fill="#edac60" stroke="none" d="M11 29 35 8 59 29Z"/><path d="M16 29v19h38V29M29 48V34h12v14M8 30 35 7l27 23"/>',
+      spark:
+        '<path d="M10 10h50v28H32L20 48V38H10Z"/><path fill="#edac60" stroke="none" d="M34 11q2 10 12 12-10 2-12 12-2-10-12-12 10-2 12-12"/><path d="M48 16v6m-3-3h6"/>',
+      check:
+        '<rect x="11" y="5" width="48" height="46" rx="6"/><path d="M20 16l3 3 6-7m-9 16 3 3 6-7M35 16h15M35 28h15M35 40h15M20 40h6"/><circle cx="24" cy="40" r="5" fill="#edac60" stroke="none"/>',
+      goal: '<circle cx="31" cy="30" r="21"/><circle cx="31" cy="30" r="12"/><circle cx="31" cy="30" r="5" fill="#edac60" stroke="none"/><path d="M31 30 55 6m-5 5V5l-6 6v6h7l6-6Z"/>',
+      bell: '<path d="M18 38h34l-4-8V20a13 13 0 0 0-26 0v10ZM30 43q5 9 10 0M15 14l-3 10m43-10 3 10"/><circle fill="#edac60" stroke="none" cx="48" cy="12" r="7"/>',
+      calendar:
+        '<rect x="8" y="10" width="54" height="39" rx="6"/><path d="M8 21h54M21 6v9M49 6v9M17 29h4m7 0h4m7 0h4m7 0h4M17 39h4m7 0h4m18 0h4"/><circle cx="41" cy="39" r="5" fill="#edac60" stroke="none"/>',
+      lock: '<rect x="15" y="22" width="40" height="29" rx="6"/><path d="M23 22V16a12 12 0 1 1 24 0v6M35 35v7"/><circle cx="35" cy="34" r="5" fill="#edac60" stroke="none"/>',
+    };
+    const tip = (ic, text) =>
+      `<div class="tip"><svg width="58" height="48" viewBox="0 0 70 56" fill="none" stroke="currentColor"
+        stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${guideArt[ic]}</svg><span>${text}</span></div>`;
+    const pickList = (name, items, chosen) =>
+      '<div class="choices">' + items.map((c) => check(name, c, c, chosen.includes(c))).join("") + "</div>";
+    const interests = [
+      "Exercise",
+      "Reading",
+      "Family",
+      "Creative hobbies",
+      "Sleep",
+      "Study",
+      "Quiet time",
+      "Home",
+    ];
+    function startSetup(first = false) {
+      endTour();
+      if (!first) stopVoice();
+      editorBaseline = null;
+      const d = {
+        first,
+        step: 0,
+        name: db.name || (profile === "main" ? "" : profiles()[profile]),
+        matters: db.matters,
+        enabled: [...db.enabled],
+        chores: [...db.chores],
+        extra: "",
+        goal: "",
+        target: 60,
+        tone: db.tone || "Friendly",
+        budget: db.budget,
+        theme: db.theme || "System",
+        remind: !!db.remind,
+        quietFrom: db.quietFrom || "22:00",
+        quietTo: db.quietTo || "07:00",
+        faith: "",
+        prayerTimes: {},
+        routines: {},
+        days: "1234560",
+        pin: "",
+        repeat: "",
+      };
+      setup = d;
+      modal.classList.add("setup");
+      modal.setAttribute("aria-labelledby", "setup-title");
+      form.insertAdjacentHTML("beforebegin", welcomeArt);
+      showQuestion();
+    }
+    function closeSetup() {
+      setup = null;
+      modal.classList.remove("setup");
+      modal.removeAttribute("aria-labelledby");
+      modal.querySelector(".welcome-art")?.remove();
+      form.replaceChildren();
+      form.onsubmit = null;
+      modal.close();
+      applyTheme();
+    }
+    function skipSetup() {
+      if (setup.busy) return;
+      if (setup.first) {
+        try {
+          localStorage.setItem(setupKey(), "skipped");
+        } catch {
+          return error("Free some device storage to remember this choice.");
+        }
+      }
+      closeSetup();
+      draw();
+    }
+
+    function routineChoices(d) {
+      const starters = d.first ? db.plan.filter((r) => d.enabled.includes(r.cat)) : [];
+      const proposed = suggestions(d.matters + " " + d.goal, d.enabled);
+      const rows = [
+        ...starters,
+        ...proposed.filter((r) => !starters.some((s) => s.cat === r.cat && s.time === r.time)),
+      ];
+      return rows.map((r) => ({
+        ...r,
+        selected: !!r.id,
+        ...d.routines[r.title],
+      }));
+    }
+    function chosenRoutines(d) {
+      return routineChoices(d).filter((r) => r.selected);
+    }
+    function questionList(d) {
+      return [
+        "name",
+        "matters",
+        "trackers",
+        "care",
+        "goal",
+        ...(routineChoices(d).length ? ["schedule"] : []),
+        ...(d.enabled.includes("Reflection") && !db.faith ? ["reflection"] : []),
+        "nova",
+        "remind",
+        "theme",
+        ...(!hasPin() ? ["pin"] : []),
+        "review",
+      ];
+    }
+    function reviewAnswers(d) {
+      const rows = chosenRoutines(d);
+      const values = {
+        name: ["Name", d.name || profiles()[profile]],
+        matters: ["Priorities", d.matters || "No priorities yet"],
+        trackers: ["Tracking", d.enabled.join(", ")],
+        care: ["Daily care", d.chores.join(", ") || "Off"],
+        goal: ["New weekly goal", d.goal ? d.goal + " · " + duration(d.target) : "None"],
+        schedule: [
+          d.first ? "Timetable" : "Additional routines",
+          rows.map((r) => r.time + " " + r.title).join(", ") || "None",
+        ],
+        reflection: ["Prayer & reflection", d.faith || "No presets"],
+        nova: ["Nova", d.tone + " · Reflect after " + duration(d.budget)],
+        remind: ["Reminders", d.remind ? "Quiet from " + d.quietFrom + " to " + d.quietTo : "Off"],
+        theme: ["Appearance", d.theme],
+        pin: ["Profile PIN", d.pin ? "Enabled" : "Off"],
+      };
+      return (
+        '<div class="fields review">' +
+        questionList(d)
+          .slice(0, -1)
+          .map((k) => {
+            const [label, value] = values[k];
+            return `<button type="button" data-revise="${k}"><span>${label}<small>${esc(value)}</small></span>${icon("edit", 16)}</button>`;
+          })
+          .join("") +
+        "</div>"
+      );
+    }
+
+    function questionContent(key, d) {
+      switch (key) {
+        case "name":
+          return [
+            "Your profile",
+            "What should we call you?",
+            d.first
+              ? "Welcome to DayCompass. A few questions will shape your planner, then you can take a guided tour."
+              : "Review your preferences one step at a time. Your entries, goals and routines stay in place.",
+            input(
+              "Your name or nickname",
+              "name",
+              d.name,
+              "text",
+              'maxlength="36" autocomplete="given-name" placeholder="Optional"',
+            ) +
+              tip(
+                "Home",
+                hasPin()
+                  ? "Your existing PIN will stay in place. Manage it in Settings → Profiles & privacy."
+                  : "This profile lives on this device. You can add a PIN later in setup. No email or internet needed.",
+              ),
+          ];
+        case "matters":
+          return [
+            "Priorities",
+            "What do you enjoy?",
+            "Choose a few interests or write your own. Nova uses them to suggest routines and reflect on your time.",
+            '<div class="flex">' +
+              interests.map((s) => `<button type="button" data-like="${s}">${s}</button>`).join("") +
+              `</div><label>What matters to you?<textarea rows="3" maxlength="500" name="matters" placeholder="Learning piano, time outdoors…">${esc(d.matters)}</textarea></label>` +
+              tip("spark", "For example, choosing Reading can suggest a 20-minute reading routine."),
+          ];
+        case "trackers":
+          return [
+            "Life log",
+            "What would you like to track?",
+            "Keep at least one category. You can turn the others back on in Settings.",
+            '<div class="flex"><button type="button" data-all="yes">Select all</button><button type="button" data-all="no">Clear all</button></div>' +
+              pickList("enabled", categories, d.enabled) +
+              input(
+                "Add categories, separated by commas",
+                "extra",
+                d.extra,
+                "text",
+                'maxlength="400" placeholder="Gardening, Piano"',
+              ),
+          ];
+        case "care":
+          return [
+            "Daily care",
+            "Which everyday tasks help you?",
+            "Pick the small things you’d like to remember. Leave these unchecked to skip the checklist.",
+            '<div class="rows">' +
+              basics
+                .map((c) => '<div class="choice">' + check("chores", c, c, d.chores.includes(c)) + "</div>")
+                .join("") +
+              "</div>" +
+              tip(
+                "check",
+                "On Today, tap a task to check it off. Tap it again to undo. Each day starts fresh.",
+              ),
+          ];
+        case "goal":
+          return [
+            "Goals",
+            "What would you like to make time for?",
+            "Add a weekly time goal, or leave the title blank. You can set milestones and other targets in Goals later.",
+            input("Goal title", "goal", d.goal, "text", 'maxlength="80" placeholder="Practice piano"') +
+              input("Minutes per week", "target", d.target, "number", 'min="1" max="10080"') +
+              tip(
+                "goal",
+                "When you log an activity, select this goal. Three 20-minute sessions add up to an hour.",
+              ),
+          ];
+        case "schedule": {
+          const rows = routineChoices(d);
+          return [
+            "Timetable",
+            d.first ? "How does your day look?" : "Add a routine to your day?",
+            "Select routines, edit their start times and choose the days they repeat. You can fine-tune each one in Timetable.",
+            '<div class="rows">' +
+              rows
+                .map(
+                  (r, i) => `<div class="choice">
+              ${check("routine", i, r.title + " · " + duration(r.min), r.selected)}
+              <input type="time" aria-label="${esc(r.title)} start" name="time${i}" value="${esc(r.time)}" required></div>`,
+                )
+                .join("") +
+              '</div><b>Repeat on</b><div class="choices day-picks">' +
+              goalWeekdays
+                .map((w, i) => check("days", (i + 1) % 7, w.slice(0, 2), d.days.includes((i + 1) % 7)))
+                .join("") +
+              "</div>" +
+              tip(
+                "calendar",
+                "After three logs, adaptive routines learn your usual start time. You can turn this off for fixed appointments.",
+              ),
+          ];
+        }
+        case "reflection":
+          return [
+            "Reflection",
+            "Would you like prayer times?",
+            "Optional presets create daily routines. Your choice stays on this device and in your backups.",
+            select("Tradition", "faith", d.faith, [["", "No presets"], ...pairs(Object.keys(religions))]) +
+              '<div id="setup-prayers" class="fields"></div>',
+          ];
+        case "nova":
+          return [
+            "Offline assistant",
+            "How should Nova give feedback?",
+            "Nova looks at your priorities, goals and ratings to help you spot time you might want to spend differently.",
+            select("Tone", "tone", d.tone, pairs(["Friendly", "Gentle", "Direct"])) +
+              input(
+                "Reflect on low-rated time over (minutes)",
+                "budget",
+                d.budget,
+                "number",
+                'min="1" max="1440" required',
+              ) +
+              tip("spark", "Try asking Nova “How was my week?” once you’ve logged a few days."),
+          ];
+        case "remind":
+          return [
+            "Reminders",
+            "Would you like a heads-up?",
+            "Choose whether to receive routine reminders. Equal start and end times turn off quiet hours.",
+            '<div class="choice">' +
+              check("remind", "yes", "Send routine reminders", d.remind) +
+              "</div>" +
+              two(
+                input("Quiet from", "quietFrom", d.quietFrom, "time", "required"),
+                input("Until", "quietTo", d.quietTo, "time", "required"),
+              ) +
+              tip(
+                "bell",
+                "Open Reminders on Today to mark a task done, snooze it for 10 minutes, skip it or pick another time.",
+              ),
+          ];
+        case "theme":
+          return [
+            "Appearance",
+            "Which colors feel right?",
+            "Choose a theme to preview it. System follows your device’s light or dark mode.",
+            '<div class="flex">' +
+              ["System", ...Object.keys(palettes)]
+                .map(
+                  (t) =>
+                    `<button type="button" data-theme="${t}" aria-pressed="${d.theme === t}"><span class="swatch" style="background:${palettes[t]?.[2] || "linear-gradient(90deg,#e6f3e9 50%,#253443 50%)"}"></span>${t}</button>`,
+                )
+                .join("") +
+              "</div>",
+          ];
+        case "pin":
+          return [
+            "Privacy",
+            "Protect your profile with a PIN?",
+            "Leave both fields empty to open directly. With a PIN, you’ll need it to unlock your profile when you return.",
+            input(
+              "PIN (4–12 digits)",
+              "pin",
+              "",
+              "password",
+              'autocomplete="new-password" inputmode="numeric" pattern="[0-9]{4,12}"',
+            ) +
+              input(
+                "Repeat PIN",
+                "repeat",
+                "",
+                "password",
+                'autocomplete="new-password" inputmode="numeric"',
+              ) +
+              tip(
+                "lock",
+                "A PIN hides the interface. Your files and backups remain unencrypted. There’s no PIN recovery.",
+              ),
+          ];
+        case "review":
+          return [
+            "Review",
+            "Ready to make it yours?",
+            "Tap any row to change an answer. Nothing is saved until you finish.",
+            '<div class="choice">' +
+              check("tour", "yes", "Show me around after setup", d.tour !== false) +
+              "</div>" +
+              reviewAnswers(d),
+          ];
+      }
+    }
+
+    function showQuestion() {
+      const d = setup,
+        steps = questionList(d),
+        key = steps[d.step];
+      const [section, title, note, fields] = questionContent(key, d);
+      const finish = key === "review";
+      form.innerHTML = `
+        <div class="setup-top">
+          <div class="row"><span class="eyebrow">${section} · ${d.step + 1} / ${steps.length}</span>
+            <button type="button" id="skipSetup">${d.first ? "Skip setup" : "Cancel"}</button></div>
+          <progress aria-label="Setup progress" value="${d.step + 1}" max="${steps.length}"></progress>
+        </div>
+        <div class="question"><div><h1 id="setup-title" tabindex="-1">${title}</h1><p>${note}</p>
+          <div class="fields">${fields}</div></div></div>
+        <div class="setup-below"><div role="alert"></div>
+          <div class="row">${d.step ? '<button type="button" id="previous">' + icon("left") + "Back</button>" : "<span></span>"}
+          <button class="primary">${finish ? "Finish setup" : d.revising ? "Review" : "Continue"}${icon(finish ? "check" : "right")}</button>
+        </div></div>`;
+      if (!modal.open) modal.showModal();
+      $("#setup-title").focus({ preventScroll: true });
+      $(".question").scrollTop = 0;
+      $("#skipSetup").onclick = skipSetup;
+      if (d.step)
+        $("#previous").onclick = () => {
+          if (d.busy) return;
+          if (!d.revising) readQuestion(key, d, false);
+          d.step = d.revising ? questionList(d).length - 1 : d.step - 1;
+          d.revising = false;
+          showQuestion();
+        };
+      form.querySelectorAll("[data-revise]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            if (d.busy) return;
+            d.tour = form.elements.tour.checked;
+            d.step = steps.indexOf(b.dataset.revise);
+            d.revising = true;
+            showQuestion();
+          }),
+      );
+      if (key === "matters") {
+        const box = form.elements.matters;
+        const likes = () =>
+          box.value
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+        const buttons = form.querySelectorAll("[data-like]");
+        const mark = () =>
+          buttons.forEach((b) => b.setAttribute("aria-pressed", likes().includes(b.dataset.like)));
+        buttons.forEach(
+          (b) =>
+            (b.onclick = () => {
+              const tag = b.dataset.like,
+                values = likes();
+              const next = (values.includes(tag) ? values.filter((x) => x !== tag) : [...values, tag]).join(
+                ", ",
+              );
+              if (next.length > 500) return error("Keep priorities under 500 characters.");
+              box.value = next;
+              mark();
+            }),
+        );
+        box.oninput = mark;
+        mark();
+      }
+      form.querySelectorAll("[data-all]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            form.querySelectorAll("[name=enabled]").forEach((c) => (c.checked = b.dataset.all === "yes"));
+          }),
+      );
+      if (key === "reflection") {
+        const faith = form.elements.faith;
+        faith.onchange = () => {
+          const items = religions[faith.value] || [];
+          $("#setup-prayers").innerHTML = items.length
+            ? "<small>These are example times. Set your own local times for each prayer.</small>" +
+              items
+                .map(([name, time], i) =>
+                  input(name, "prayer" + i, d.prayerTimes[faith.value + i] || time, "time", "required"),
+                )
+                .join("")
+            : "";
+        };
+        faith.onchange();
+      }
+      if (key === "pin") {
+        form.elements.pin.value = d.pin;
+        form.elements.repeat.value = d.repeat;
+      }
+      form.querySelectorAll("[data-theme]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            d.theme = b.dataset.theme;
+            applyTheme(d.theme);
+            form
+              .querySelectorAll("[data-theme]")
+              .forEach((other) => other.setAttribute("aria-pressed", other === b));
+          }),
+      );
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        if (d.busy || !readQuestion(key, d, true)) return;
+        if (finish) return finishSetup(d);
+        d.step = d.revising ? questionList(d).length - 1 : d.step + 1;
+        d.revising = false;
+        showQuestion();
+      };
+    }
+    function readQuestion(key, d, validate) {
+      const f = new FormData(form);
+      switch (key) {
+        case "name":
+          d.name = f.get("name").trim();
+          break;
+        case "matters":
+          d.matters = f.get("matters").trim();
+          break;
+        case "trackers": {
+          d.extra = f.get("extra");
+          const extra = normalizeCustom(d.extra);
+          d.enabled = [...new Set([...f.getAll("enabled"), ...extra])];
+          if (validate && !d.enabled.length) return error("Select a category or add your own.");
+          break;
+        }
+        case "care":
+          d.chores = f.getAll("chores");
+          break;
+        case "goal":
+          d.goal = f.get("goal").trim();
+          d.target = Number(f.get("target")) || 60;
+          if (validate && d.goal && !f.get("target")) return error("Enter a weekly target in minutes.");
+          if (validate && d.goal && db.goals.some((g) => g.title.toLowerCase() === d.goal.toLowerCase()))
+            return error("You already have this goal. Choose a new title or leave it blank.");
+          break;
+        case "schedule":
+          d.days = f.getAll("days").join("");
+          routineChoices(d).forEach((r, i) => {
+            d.routines[r.title] = {
+              selected: f.getAll("routine").includes(String(i)),
+              time: f.get("time" + i) || r.time,
+            };
+          });
+          if (validate && chosenRoutines(d).length && !d.days)
+            return error("Choose at least one day for your routines.");
+          break;
+        case "reflection":
+          d.faith = f.get("faith");
+          (religions[d.faith] || []).forEach(([, time], i) => {
+            d.prayerTimes[d.faith + i] = f.get("prayer" + i) || time;
+          });
+          break;
+        case "nova":
+          d.budget = +f.get("budget") || 45;
+          d.tone = f.get("tone");
+          break;
+        case "remind":
+          d.remind = f.has("remind");
+          d.quietFrom = f.get("quietFrom") || "22:00";
+          d.quietTo = f.get("quietTo") || "07:00";
+          break;
+        case "pin":
+          d.pin = f.get("pin");
+          d.repeat = f.get("repeat");
+          if (validate && d.pin !== d.repeat) return error("The PINs don’t match. Please try again.");
+          break;
+        case "review":
+          d.tour = f.has("tour");
+          break;
+      }
+      return true;
+    }
+
+    async function finishSetup(d) {
+      const { name, matters, enabled, chores, budget, tone, remind, quietFrom, quietTo, theme } = d;
+      const data = {
+        ...db,
+        name,
+        matters,
+        enabled,
+        chores,
+        budget,
+        tone,
+        remind,
+        quietFrom,
+        quietTo,
+        theme,
+        custom: [...new Set([...(db.custom || []), ...normalizeCustom(d.extra)])],
+        goals: [...db.goals],
+        plan: d.first ? [] : [...db.plan],
+      };
+      if (d.goal) data.goals.push({ id: id(), title: d.goal, min: d.target, type: "time", period: "weekly" });
+      for (const r of chosenRoutines(d)) {
+        const { title, time, min, cat } = r;
+        data.plan.push({ id: r.id || id(), title, time, min, cat, days: d.days, adapt: true });
+      }
+      if (d.faith && enabled.includes("Reflection") && !db.faith) {
+        data.faith = d.faith;
+        religions[d.faith].forEach(([title], i) => {
+          const prayer = d.faith + i;
+          data.plan.push({
+            id: id(),
+            title,
+            prayer,
+            cat: "Reflection",
+            time: d.prayerTimes[prayer],
+            min: 10,
+            days: "1234560",
+            adapt: false,
+          });
+        });
+      }
+      if (!valid(data)) return error("Check your answers and routine times before saving.");
+      d.busy = true;
+      form.querySelector(".primary").disabled = true;
+      let addedPin = false;
+      try {
+        if (d.pin && !hasPin()) {
+          const salt = id(),
+            hash = await digest(d.pin, salt);
+          if (setup !== d) return;
+          localStorage.setItem(pinKey(), JSON.stringify({ salt, hash, bio: false }));
+          addedPin = true;
+        }
+        db = data;
+        if (!persist()) throw Error();
+      } catch {
+        if (addedPin) localStorage.removeItem(pinKey());
+        d.busy = false;
+        form.querySelector(".primary").disabled = false;
+        return error("Couldn’t save your profile. Check device storage and try again.");
+      }
+      categories = [...presets, ...db.custom];
+      closeSetup();
+      draw();
+      schedulePhone();
+      if (d.tour) startTour();
+      else toast("Setup complete. You can start the tour in Settings.");
+      if (android && remind && !android.notificationsEnabled()) android.requestNotifications();
+    }
+
+    // Tour controls stay outside the editor. The highlighted controls remain usable.
+    const lessons = [
+      [
+        "Today",
+        ".hero [data-act=log]",
+        "plus",
+        "Log an activity",
+        "Choose Log activity. Enter what you did, when and for how long. Rate its usefulness, then save it. You can try each highlighted control or just follow along.",
+      ],
+      [
+        "Today",
+        ".columns .stack .card",
+        "edit",
+        "Edit an earlier entry",
+        "Use the arrows beside Day log to find a date. Tap a saved entry to change the time, rating, notes or attachment. You can also add an activity on a past day.",
+      ],
+      [
+        "Today",
+        "#tools [data-act=timer]",
+        "timer",
+        "Time something as you go",
+        "Start the Stopwatch with a name and category. When you finish, choose Stop & log, check the details and save the activity.",
+      ],
+      [
+        "Today",
+        ".columns .stack:last-child .card",
+        "check",
+        "Check off daily care",
+        "Tap a task to mark it done for that date. Tap again to undo. Choose Customize, then Daily care to change the list.",
+      ],
+      [
+        "Life",
+        ".meters",
+        "Exercise",
+        "Check in with yourself",
+        "Open Life log from Today. Choose a tracker to record sleep, meals, mood or another check-in. Pick more in Settings → Tracking categories.",
+      ],
+      [
+        "Timetable",
+        "main [data-act=routine]",
+        "list",
+        "Build a timetable",
+        "Choose Add routine, then set the time, duration and weekdays. Tap a routine to edit it. On Today, select a planned activity to log what actually happened.",
+      ],
+      [
+        "Reminders",
+        "main > .row",
+        "bell",
+        "Adjust a busy day",
+        "Open Reminders from Today to finish, skip, snooze or move a task. In Options, open Schedule & reminders to choose quiet hours and what happens if you miss one.",
+      ],
+      [
+        "Goals",
+        "main [data-act=goal]",
+        "goal",
+        "Connect activities to goals",
+        "Create a goal for time, quantity, entries or milestones. Pick the goal when logging an activity to count it. Check off milestones directly in Goals.",
+      ],
+      [
+        "Calendar",
+        ".cal-switch",
+        "calendar",
+        "Find any day",
+        "Switch between Daily, Weekly and Monthly. Choose a date to see its activities and plans. Use the arrows to move between periods.",
+      ],
+      [
+        "Week",
+        ".goal-chart",
+        "week",
+        "Review your week",
+        "Tap a bar to revisit that day. Scroll down for your weekly review, goal progress and time by category. The arrows at the top change weeks.",
+      ],
+      [
+        "Nova",
+        "#askNova",
+        "spark",
+        "Ask Nova for help",
+        "Try “How was my week?” or choose Plan tomorrow. Nova uses your local history and priorities. Review a proposed activity before adding it.",
+      ],
+      [
+        "Nova",
+        "main [data-act=listen]",
+        "spark",
+        "Talk to Nova",
+        "Choose Listen, then say “Nova, what is next?” Listening stops after one request. For spoken replies, open Personalize → Nova & voice. Voice features depend on your device.",
+      ],
+      [
+        "Today",
+        "#actions [data-act=settings]",
+        "settings",
+        "Make the app yours",
+        win
+          ? "Open Settings → Windows & tray to set a hotkey, start at sign-in or enable a floating widget. Closing the window keeps DayCompass in the tray. Choose Exit there to quit."
+          : android
+            ? "Open Settings → Schedule & reminders to turn on alerts. Allow notifications when Android asks. Open DayCompass regularly to refresh the next seven days of reminders."
+            : "Open Settings → Appearance & motion to choose a custom accent and motion level. Use Guided setup to revisit your preferences.",
+      ],
+      [
+        "Today",
+        "#actions [data-act=settings]",
+        "Home",
+        "Share a device",
+        "In Settings → Profiles & privacy, choose Manage profiles to create or switch planners. Set a PIN to hide your entries when locked. Keep a copy of your PIN somewhere safe.",
+      ],
+      [
+        "Today",
+        "#actions [data-act=settings]",
+        "settings",
+        "Back up your planner",
+        "In Settings → Backup & restore, export a .daycompass file. On the other device, choose the file and confirm replacement. This overwrites that profile. Keep your backup private.",
+      ],
+    ];
+    const coach = $("#coach");
+    let tourStep = -1;
+    function endTour() {
+      tourStep = -1;
+      coach.hidden = true;
+      coach.replaceChildren();
+      document.body.classList.remove("guiding");
+      $(".guide-target")?.classList.remove("guide-target");
+    }
+    function markTarget() {
+      if (tourStep < 0 || locked) return;
+      const [page, selector] = lessons[tourStep];
+      $(".guide-target")?.classList.remove("guide-target");
+      if (view === page) {
+        const target = $(selector);
+        if (target?.offsetHeight) target.classList.add("guide-target");
+        else $("main > .row")?.classList.add("guide-target");
+      }
+    }
+    function placeLesson() {
+      if (tourStep < 0 || modal.open) return;
+      document.body.style.setProperty("--coach-height", coach.offsetHeight + "px");
+      const target = $(".guide-target");
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      const panel = coach.getBoundingClientRect();
+      if (box.right < panel.left || box.left > panel.right) return;
+      const space = panel.top;
+      if (box.top < 10 || box.bottom > space - 14)
+        window.scrollBy(0, box.top - Math.max(16, (space - box.height) / 2));
+    }
+    function startTour() {
+      modal.close();
+      stopVoice();
+      day = today();
+      document.body.classList.add("guiding");
+      showLesson(0);
+    }
+    function showLesson(i) {
+      if (i >= lessons.length) {
+        endTour();
+        view = "Today";
+        draw();
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (view === "Nova") stopVoice();
+      tourStep = i;
+      const [page, , ic, title, description] = lessons[i];
+      view = page;
+      draw();
+      window.scrollTo(0, 0);
+      coach.hidden = false;
+      coach.innerHTML = `<div class="row coach-top">
+        <label id="topics" class="eyebrow">${page} · ${i + 1} / ${lessons.length}${icon("right", 15)}
+          <select aria-label="Jump to a tutorial topic">${lessons
+            .map(
+              (lesson, n) =>
+                `<option value="${n}" ${n === i ? "selected" : ""}>${n + 1}. ${esc(lesson[3])}</option>`,
+            )
+            .join("")}</select>
+        </label>
+        <button id="stopTour">Skip tour</button></div>
+        <progress aria-label="Tour progress" max="${lessons.length}" value="${i + 1}"></progress>
+        <div class="group">${icon(ic, 22)}<h2 tabindex="-1">${title}</h2></div><p>${description}</p>
+        <div class="row">${i ? '<button id="tourBack">Back</button>' : "<span></span>"}
+          <button class="primary" id="tourNext">${i + 1 === lessons.length ? "Finish tour" : "Next tip"}${icon("right")}</button></div>`;
+      $("#topics select").onchange = (e) => showLesson(+e.target.value);
+      $("#stopTour").onclick = endTour;
+      if (i) $("#tourBack").onclick = () => showLesson(i - 1);
+      $("#tourNext").onclick = () => showLesson(i + 1);
+      $("#coach h2").focus({ preventScroll: true });
+      coach.scrollTop = 0;
+      placeLesson();
+    }
+    window.addEventListener("resize", placeLesson);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && tourStep >= 0 && !modal.open) endTour();
+    });
     function settings() {
       dialog(
         "Calibrate DayCompass",
+        '<div class="flex">' + btn("setup", "Guided setup", "list", "soft") +
+          btn("tour", "Replay tour", "right", "soft") + "</div>" +
         input("Your name (optional)", "name", db.name, "text", 'maxlength="36"') +
           `<label>What matters to you?<textarea name="matters" maxlength="500" rows="3" placeholder="Family, learning piano, quiet evenings…">${esc(db.matters)}</textarea></label>` +
           input(
@@ -3716,6 +4859,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           return;
         case "goal":
           goalEditor(db.goals.find((x) => x.id === val));
+          return;
+        case "setup":
+          startSetup();
+          return;
+        case "tour":
+          startTour();
           return;
         case "settings":
           settings();

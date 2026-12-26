@@ -4,7 +4,7 @@
 
 **Plan your day, record what happened and see what helped.**
 
-[Download 0.2.2](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.2) · [Getting started](#your-first-day) · [Privacy](#your-data) · [Build guide](docs/BUILD.md) · [Changelog](CHANGELOG.md)
+[Download 0.2.3](https://github.com/Shadow-Reaper47/DayCompass/releases/tag/v0.2.3) · [Getting started](#your-first-day) · [Privacy](#your-data) · [Build guide](docs/BUILD.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -16,19 +16,23 @@ DayCompass is an offline planner for Windows and Android. The two apps share one
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.2/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.2/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.2/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.3/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.3/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.2.3/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
-**Preview builds.** The Windows files are unsigned. The APK uses a temporary test certificate. [Verify file checksums](downloads/SHA256SUMS) and read the [release notes](docs/releases/v0.2.2.md) for testing limits. If Android requires reinstalling, export your data **before** uninstalling.
+**Preview builds.** The Windows files are unsigned. The APK uses a temporary test certificate. [Verify file checksums](downloads/SHA256SUMS) and read the [release notes](docs/releases/v0.2.3.md) for testing limits. If Android requires reinstalling, export your data **before** uninstalling.
 
-**If Windows would not open 0.2 or 0.2.1**, download 0.2.2 above. You can run the portable EXE without uninstalling. If startup still fails, check `%LOCALAPPDATA%\DayCompass\startup.log` for the last step and any error message.
+**If Windows would not open 0.2 or 0.2.1**, download 0.2.3 above. You can run the portable EXE without uninstalling. If startup still fails, check `%LOCALAPPDATA%\DayCompass\startup.log` for the last step and any error message.
 
 **Coming from 0.1?** Open your old app in its original browser profile and export a JSON backup. Start 0.2 and use **Settings → Backup & restore → Choose backup**. Confirm replacement only after saving any existing data in the destination profile.
 
 ## Your first day
 
-1. Select **Set priorities** and describe what matters to you. Pick a theme, choose trackers and save any suggested routines you want.
+New profiles open an illustrated setup. If you already use DayCompass, go to **Settings → Guided setup** or **Settings → Replay tour**. Both work offline. The tour highlights real controls, so any activities you save during it stay in your planner.
+
+![Guided setup showing optional interests and how they inform routine suggestions](docs/images/setup.png)
+
+1. Choose your interests, trackers and schedule. You can add a weekly goal and a PIN. Review the answers and select **Finish setup**. Use the topic menu in the tour to jump to any feature.
 2. Open **Timetable** to set times and groups of weekdays. Adaptive routines use the median start time of up to nine recent entries once you have three examples. Leave adaptation off for fixed appointments.
 3. Create a **Goal** and choose its period. Link entries to track minutes, quantities or activity counts, or check off individual milestones.
 4. Use **Log activity**, **Stopwatch** or **Life log**. Select a past entry to change its time, ratings, notes or attachment.

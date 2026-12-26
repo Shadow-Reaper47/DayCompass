@@ -113,7 +113,7 @@ func main() {
 		defer file.Close()
 		log.SetOutput(file)
 	}
-	log.Print("Starting DayCompass 0.2.2")
+	log.Print("Starting DayCompass 0.2.3")
 	// Make bundled notices accessible for both portable and installed copies.
 	_ = os.WriteFile(filepath.Join(dir, "Third-Party-Notices.txt"), notices, 0600)
 	d := &desktop{taskbarCreated: win.RegisterWindowMessage(utf16("TaskbarCreated"))}
