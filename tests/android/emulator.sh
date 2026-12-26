@@ -5,8 +5,16 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 sdk="$ANDROID_HOME"
 image="system-images;android-36;google_apis;x86_64"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 sdkmanager --install "emulator" "$image" > /dev/null
-echo no | avdmanager create avd -n daycompass-ci --package "$image" --device pixel_6
+avd_path="$ANDROID_AVD_HOME/daycompass-ci.avd"
+echo no | avdmanager create avd --force -n daycompass-ci --package "$image" --device pixel_6 --path "$avd_path"
+test -s "$avd_path/config.ini"
+if [[ ! -s "$ANDROID_AVD_HOME/daycompass-ci.ini" ]]; then
+  printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-36\n' "$avd_path" > "$ANDROID_AVD_HOME/daycompass-ci.ini"
+fi
+"$sdk/emulator/emulator" -list-avds
 test -e /dev/kvm
 sudo chgrp "$(id -gn)" /dev/kvm
 sudo chmod g+rw /dev/kvm
