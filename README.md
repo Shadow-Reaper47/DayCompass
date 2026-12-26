@@ -68,3 +68,7 @@ Profiles and recovery copies stay on the device. The PIN hides a profile's inter
 - Web search and **Generate suggestions** are optional. An external chat completions endpoint receives your priorities and goal names when you request suggestions. Check its privacy and pricing first. The app does not save API keys. On-device generative models depend on runtime support and may require a separate download.
 
 See [build and testing instructions](docs/BUILD.md) and [third-party notices](windows/Third-Party-Notices.txt).
+
+## Development & quality
+
+DayCompass is a preview, not a stable release. See the [quality baseline](docs/QUALITY.md) for test evidence and known limitations, [contributing guide](CONTRIBUTING.md) for the verification procedure, and [security policy](SECURITY.md) for private vulnerability reporting. Automated check results are available in [Actions](https://github.com/Shadow-Reaper47/DayCompass/actions); a green browser test does not replace native device testing.

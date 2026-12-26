@@ -1,0 +1,2 @@
+# Browser regression tests; install in an isolated virtual environment.
+playwright==1.51.0
