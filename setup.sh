@@ -15,7 +15,7 @@ sdk() {
   echo "$sha  $file" | sha256sum -c -
   unzip -qo "$file"
 }
-sdk platform-35_r02.zip 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0
+sdk platform-36_r02.zip 37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e
 sdk build-tools_r35_linux.zip bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88
 java -m jdk.compiler/com.sun.tools.javac.Main -version
-test -x android-15/d8 && test -f android-35/android.jar
+test -x android-15/d8 && test -f android-36/android.jar

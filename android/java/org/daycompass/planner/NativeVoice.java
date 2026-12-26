@@ -23,6 +23,7 @@ final class NativeVoice {
     private boolean ready;
     private String pending;
     private SpeechRecognizer recognizer;
+    private boolean waitingForPermission;
 
     NativeVoice(MainActivity activity) { this.activity = activity; }
 
@@ -75,6 +76,7 @@ final class NativeVoice {
             return;
         }
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            waitingForPermission = true;
             activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE);
             return;
         }
@@ -90,7 +92,16 @@ final class NativeVoice {
         }
     }
 
+    void permissionResult(boolean granted) {
+        // The user may have stopped listening or left the app during the permission prompt.
+        if (!waitingForPermission) return;
+        waitingForPermission = false;
+        if (granted) listen();
+        else activity.dispatch("voiceError", "Microphone permission was denied.");
+    }
+
     void cancelListening() {
+        waitingForPermission = false;
         SpeechRecognizer previous = recognizer;
         recognizer = null;
         if (previous != null) {

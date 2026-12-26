@@ -2,6 +2,7 @@ package org.daycompass.planner;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -12,8 +13,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.SystemClock;
 import android.provider.Settings;
-import android.util.Base64;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -21,9 +24,8 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.time.LocalDate;
-import android.os.SystemClock;
+import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
@@ -35,6 +37,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooser;
     private CancellationSignal authentication;
     private boolean loaded;
+    private boolean stopped;
     // Only in-memory aggregates; never make the WebView wait for UsageEvents scans.
     private final AtomicBoolean usageBusy = new AtomicBoolean(false);
     private volatile String usageCache = null;
@@ -76,7 +79,10 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame() && HOME.equals(uri.toString())) {
                     try {
                         return new WebResourceResponse("text/html", "UTF-8", getAssets().open("index.html"));
-                    } catch (IOException ex) { throw new IllegalStateException(ex); }
+                    } catch (IOException ex) {
+                        runOnUiThread(() -> offerReload("The planner could not be opened."));
+                        return new WebResourceResponse("text/plain", "UTF-8", null);
+                    }
                 }
                 // The bundled page may fetch HTTPS data, but never load another document.
                 if (request.isForMainFrame() || !"https".equals(uri.getScheme())
@@ -89,25 +95,43 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                    catch (ActivityNotFoundException ex) { notice("No browser installed"); }
+                    catch (ActivityNotFoundException | SecurityException ex) { notice("No browser available."); }
                 }
                 return true;
             }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                loaded = false;
+            }
             @Override public void onPageFinished(WebView v, String url) {
+                if (v != web) return;
                 loaded = HOME.equals(url);
                 if (loaded) while (!callbacks.isEmpty()) web.evaluateJavascript(callbacks.remove(), null);
+            }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                // Android cannot reuse a WebView whose renderer exited (including low memory).
+                if (v == web) {
+                    chooser = null;
+                    voice.destroy();
+                    releaseWebView();
+                    offerReload("The planner stopped. Unsaved edits may have been lost.");
+                }
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
-                if (chooser != null) chooser.onReceiveValue(null);
+                if (chooser != null || pending != null) {
+                    cb.onReceiveValue(null);
+                    notice("Finish choosing a file first.");
+                    return true;
+                }
                 chooser = cb;
                 String[] types = params.getAcceptTypes();
                 String type = types.length == 1 && types[0].startsWith("image/") ? types[0] : "*/*";
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type)
                         .putExtra(Intent.EXTRA_LOCAL_ONLY, true).addCategory(Intent.CATEGORY_OPENABLE), OPEN);
-                } catch (ActivityNotFoundException ex) {
+                } catch (ActivityNotFoundException | SecurityException ex) {
                     chooser = null;
                     cb.onReceiveValue(null);
                     notice("No file picker available.");
@@ -120,13 +144,30 @@ public class MainActivity extends Activity {
         ReminderReceiver.consume(this, getIntent());
     }
 
+    private void offerReload(String message) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this).setTitle("DayCompass").setMessage(message)
+            .setPositiveButton("Reload", (dialog, which) -> recreate())
+            .setNegativeButton("Close", (dialog, which) -> finish())
+            .setCancelable(false).show();
+    }
+
+    private void releaseWebView() {
+        if (web == null) return;
+        WebView previous = web;
+        web = null;
+        callbacks.clear();
+        if (previous.getParent() instanceof ViewGroup) ((ViewGroup)previous.getParent()).removeView(previous);
+        previous.destroy();
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         ReminderReceiver.consume(this, intent);
     }
 
     void dispatch(String action, String payload) {
-        if (isDestroyed()) return;
+        if (web == null || isDestroyed()) return;
         // Cold starts from an action can race asynchronous page initialization.
         String js = "(function deliver(n){if(typeof window.nativeAction==='function')window.nativeAction("
             + JSONObject.quote(action) + "," + JSONObject.quote(payload)
@@ -146,12 +187,8 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void saveBinary(String base64, String filename) {
             if (base64 == null) return;
-            String raw = base64.startsWith("data:") ? base64.substring(base64.indexOf(',') + 1) : base64;
-            int limit = 512 * 1024;
             try {
-                if (raw.length() > 4 * ((limit + 2) / 3)) throw new IllegalArgumentException();
-                byte[] bytes = Base64.decode(raw, Base64.DEFAULT);
-                if (bytes.length > limit) throw new IllegalArgumentException();
+                byte[] bytes = ExportFile.attachment(base64);
                 runOnUiThread(() -> export(bytes, filename));
             } catch (IllegalArgumentException ex) {
                 runOnUiThread(() -> notice("Invalid attachment or file exceeds 512 KiB."));
@@ -175,9 +212,13 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void unlock() { runOnUiThread(MainActivity.this::authenticate); }
-        @JavascriptInterface public void speak(String text) { runOnUiThread(() -> voice.speak(text)); }
+        @JavascriptInterface public void speak(String text) {
+            runOnUiThread(() -> { if (!stopped && web != null) voice.speak(text); });
+        }
         @JavascriptInterface public void stopSpeaking() { runOnUiThread(voice::stopSpeaking); }
-        @JavascriptInterface public void listen() { runOnUiThread(voice::listen); }
+        @JavascriptInterface public void listen() {
+            runOnUiThread(() -> { if (!stopped && web != null) voice.listen(); });
+        }
         @JavascriptInterface public void stopListening() { runOnUiThread(voice::cancelListening); }
         @JavascriptInterface public String usageToday() {
             try {
@@ -213,16 +254,20 @@ public class MainActivity extends Activity {
 
     private void openSettings(Intent intent, int code) {
         try { startActivityForResult(intent, code); }
-        catch (ActivityNotFoundException ex) {
+        catch (ActivityNotFoundException | SecurityException ex) {
             if (intent.getData() != null) openSettings(intent.setData(null), code);
             else notice("Please open Android settings to change this permission.");
         }
     }
 
     private void export(byte[] bytes, String filename) {
-        if (pending != null) return;
+        if (web == null || isFinishing()) return;
+        if (pending != null || chooser != null) {
+            notice("Finish choosing a file first.");
+            return;
+        }
         pending = bytes;
-        String name = filename == null ? "DayCompass.daycompass" : filename.replaceAll("[^\\p{L}\\p{N}_. -]", "_");
+        String name = ExportFile.name(filename);
         String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
         String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
         if (type == null) type = "application/octet-stream";
@@ -230,7 +275,7 @@ public class MainActivity extends Activity {
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type)
                 .putExtra(Intent.EXTRA_TITLE, name).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                 .addCategory(Intent.CATEGORY_OPENABLE), SAVE);
-        } catch (ActivityNotFoundException ex) {
+        } catch (ActivityNotFoundException | SecurityException ex) {
             pending = null;
             notice("No file picker available.");
         }
@@ -241,7 +286,8 @@ public class MainActivity extends Activity {
             try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                 if (out == null) throw new IOException();
                 out.write(bytes);
-            } catch (IOException | SecurityException ex) {
+            } catch (IOException | RuntimeException ex) {
+                // Document providers can also reject the URI or write mode at runtime.
                 runOnUiThread(() -> notice("Could not save file."));
                 return;
             }
@@ -259,7 +305,10 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 29) {
             Intent prompt = keyguard.createConfirmDeviceCredentialIntent("Unlock DayCompass", null);
             if (prompt == null) dispatch("unlock", "unavailable");
-            else startActivityForResult(prompt, CREDENTIAL);
+            else {
+                try { startActivityForResult(prompt, CREDENTIAL); }
+                catch (ActivityNotFoundException | SecurityException ex) { dispatch("unlock", "unavailable"); }
+            }
             return;
         }
         BiometricPrompt.Builder prompt = new BiometricPrompt.Builder(this).setTitle("Unlock DayCompass");
@@ -283,8 +332,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, permissions, results);
         boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
         if (code == NativeVoice.MICROPHONE) {
-            if (granted) voice.listen();
-            else dispatch("voiceError", "Microphone permission was denied.");
+            voice.permissionResult(granted);
         } else if (code == NOTIFICATIONS) dispatch("notifications", granted ? "granted" : "denied");
     }
 
@@ -292,9 +340,11 @@ public class MainActivity extends Activity {
         super.onActivityResult(code, result, data);
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
         if (uri != null && !"content".equals(uri.getScheme())) uri = null;
-        if (code == OPEN && chooser != null) {
-            chooser.onReceiveValue(uri == null ? null : new Uri[]{uri});
+        if (code == OPEN) {
+            ValueCallback<Uri[]> callback = chooser;
             chooser = null;
+            if (callback != null) callback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+            if (result == RESULT_OK && (callback == null || uri == null)) notice("Please choose the file again.");
         } else if (code == SAVE) {
             if (uri != null && pending != null) writeDocument(uri, pending);
             else if (result == RESULT_OK) notice("Please export the file again.");
@@ -303,7 +353,24 @@ public class MainActivity extends Activity {
         else if (code == NOTIFICATIONS) dispatch("notifications", ReminderReceiver.enabled(this) ? "granted" : "denied");
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        stopped = false;
+    }
+
+    @Override protected void onPause() {
+        // Older Android releases lack setRecentsScreenshotEnabled.
+        if (Build.VERSION.SDK_INT < 33) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (Build.VERSION.SDK_INT < 33) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
     @Override protected void onStop() {
+        stopped = true;
         voice.cancelListening();
         if (pending == null && chooser == null && authentication == null) dispatch("hide", "");
         voice.stopSpeaking();
@@ -314,7 +381,7 @@ public class MainActivity extends Activity {
         if (authentication != null) authentication.cancel();
         if (chooser != null) chooser.onReceiveValue(null);
         voice.destroy();
-        web.destroy();
+        releaseWebView();
         super.onDestroy();
     }
 }

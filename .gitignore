@@ -12,3 +12,6 @@ __pycache__/
 /play/.gradle/
 /play/build/
 /play/local.properties
+
+/*.aab
+/test-results/

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 tools=${TOOLS:-/workspace/daycompass-tools}
 bt="$tools/android-15"
-api="$tools/android-35/android.jar"
+api="$tools/android-36/android.jar"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir "$out/classes" "$out/generated"
