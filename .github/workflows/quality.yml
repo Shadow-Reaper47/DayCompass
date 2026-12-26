@@ -18,13 +18,17 @@ concurrency:
 jobs:
   linux:
     name: Linux unit and integration tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -54,7 +58,7 @@ jobs:
           trap 'kill "$host_pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:17349/alive
           failed=0
-          for suite in tests/integration/test_http.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py; do
+          for suite in tests/integration/test_http.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_recovery.py; do
             if ! python "$suite" 2>&1 | tee "test-results/$(basename "$suite").log"; then failed=1; fi
           done
           exit "$failed"
@@ -62,23 +66,32 @@ jobs:
         if: always()
         run: |
           (cd downloads && sha256sum -c SHA256SUMS)
-          unzip -p downloads/DayCompass.apk assets/index.html | cmp - web/index.html
-      - name: Upload test evidence
+          unzip -p downloads/DayCompass.apk assets/index.html | cmp - <(git show v0.2.3:web/index.html)
+      - name: Record test evidence in job summary
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-test-results
-          path: test-results/
-          retention-days: 7
+        run: |
+          for log in test-results/*.log test-results/*.tap test-results/*coverage.txt; do
+            [ -f "$log" ] || continue
+            {
+              echo "### $(basename "$log")"
+              echo '~~~text'
+              tail -n 150 "$log"
+              echo '~~~'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
   windows:
     name: Windows x64 unit and build tests
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: false
       - name: Native unit tests
         shell: bash
         run: |
@@ -90,10 +103,15 @@ jobs:
           go mod verify
           go vet ./...
           go build -trimpath -o DayCompass-ci.exe .
-      - name: Upload test evidence
+      - name: Record test evidence in job summary
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-test-results
-          path: test-results/
-          retention-days: 7
+        run: |
+          for log in test-results/*.log test-results/*.tap test-results/*coverage.txt; do
+            [ -f "$log" ] || continue
+            {
+              echo "### $(basename "$log")"
+              echo '~~~text'
+              tail -n 150 "$log"
+              echo '~~~'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done

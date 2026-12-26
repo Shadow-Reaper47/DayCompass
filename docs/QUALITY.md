@@ -19,9 +19,7 @@ Fourteen isolated checks were executed against the exact retrieved JavaScript fu
 | Storage loading: valid profile and malformed JSON | 1 | 1 |
 | Total | 13 | 1 |
 
-In addition, the retrieved Go source files and existing Go tests were copied into an isolated Linux test harness using Go 1.23.2 (the project specifies 1.26.6). Both Go tests passed; statement coverage was **87.5% for usage.go only**, not whole-project coverage. The actual retrieved loopback host source was built with a synthetic HTML fixture, and all five HTTP integration checks passed: embedded fixture, security headers, health endpoint, Host/method rejection and unknown route. These do not establish that the real bundled application or native binaries work.
-
-Combined independent checks: **20 passed, 1 failed (21 total)**. This count comprises 14 JavaScript cases, 2 Go tests and 5 fixture-based HTTP integration tests; it excludes unexecuted full-browser and device tests.
+Correction: the earlier isolated Go/HTTP fixture results were not backed by independently verified execution logs and are withdrawn. Subsequent GitHub Actions run 51915644380 independently verified Go tests on Linux and Windows and Windows compilation/vet, along with all three published package checksums and the embedded APK page. Browser prerequisites failed because the runner moved to Ubuntu 26.04 (unsupported by the pinned Playwright). Artifact uploads failed because the repository account reached its storage quota. Full browser and HTTP checks were skipped in that run.
 
 The failing storage check supplied malformed JSON to `readData()`; the unhandled parse exception prevents initialization. The new Node suite reproduces these cases; the known failure is marked TODO, not represented as a pass. Do not treat a green CI status as resolution of this finding.
 
@@ -29,10 +27,10 @@ The failing storage check supplied malformed JSON to `readData()`; the unhandled
 
 | Suite | Scope | Evidence at baseline |
 | --- | --- | --- |
-| Go unit tests | Desktop settings, usage data and midnight rollover | 2/2 pass in isolated Go 1.23.2 harness; full project CI required |
+| Go unit tests | Desktop settings, usage data and midnight rollover | Passed on Linux and Windows (run 51915644380) |
 | Win64 callback test | COM callbacks and navigation denial with mock object | Source reviewed; Windows runner required |
 | Node planner unit tests | Exact pure planner logic with isolated synthetic state | 13 pass / 1 known fail in direct checks; new runner pending |
-| HTTP integration | Real loopback host, embedded page, status and security headers | 5/5 pass with synthetic embedded HTML; actual application integration pending |
+| HTTP integration | Real loopback host, embedded page, status and security headers | Pending: baseline browser setup failed before HTTP integration |
 | smoke.py | Offline logging, goals, adaptation, backup, mock provider | Source reviewed; pending independent run |
 | test_v02.py | Mock Windows/Android bridges, reminders, calendar, profiles, voice | Source reviewed; pending independent run |
 | test_routines.py | Duplicate matching, skips and adaptation | Source reviewed; pending independent run |
@@ -74,4 +72,8 @@ The failing storage check supplied malformed JSON to `readData()`; the unhandled
 
 ## Repeatability and evidence
 
-Run the commands in CONTRIBUTING.md. The proposed CI runs on pull requests and manual dispatch, publishes Go coverage and test logs, and performs Windows compile/tests and packaged APK checks. Actual workflow results are authoritative; no whole-project coverage percentage is available; this document does not assign an invented coverage percentage or claim unexecuted tests passed. Real device sign-off remains manual.
+Run the commands in CONTRIBUTING.md. The proposed CI runs on pull requests and manual dispatch, records Go coverage and test logs in Actions job summaries, and performs Windows compile/tests and packaged APK checks. Actual workflow results are authoritative; this document does not assign an invented coverage percentage or claim unexecuted tests passed. Real device sign-off remains manual.
+
+## Stabilization increment (QA-001)
+
+Added a non-destructive recovery screen for corrupt active profiles. The planner cannot write defaults over a damaged profile; recovery requires an explicit valid snapshot/file and confirmation, and preserves the original in a separate local key before replacing the active profile. PIN-protected profiles must unlock first. Recovery tests now include malformed JSON, malformed structure, export, import and PIN gating. CI is pinned to Ubuntu 24.04 and uses job summaries rather than quota-limited artifact uploads. Published preview APK verification compares against the tagged source, not unreleased changes. New results remain pending until the latest workflow completes.

@@ -36,11 +36,17 @@ test('explicit routine link wins',()=>assert.ok(assign(plan,[{...log,routine:'am
 test('wrong category is rejected',()=>assert.equal(assign(plan,[{...log,cat:'Other'}]).size,0));
 test('equal distance follows timetable order',()=>assert.ok(assign(plan,[{...log,time:'12:00'}]).has('am')));
 test('an entry is matched only once',()=>assert.equal(assign(plan,[log]).size,1));
-function read(raw) {
-  return new Function('localStorage','key','fresh','presets','categories',
-    section('function readData(', 'function persist(')+'return readData();')(
-    {getItem:()=>raw}, 'test', ()=>({}), [], []);
+function read(raw, valid = x => !!x && typeof x.name === 'string') {
+  return new Function('localStorage','key','fresh','presets','categories','valid',
+    section('let recovery = null;', 'async function recoveryCopy(')+'const value=readData(); return {value,recovery};')(
+    {getItem:()=>raw}, 'test', ()=>({name:''}), [], [], valid);
 }
-test('valid stored profile loads',()=>assert.equal(read('{"custom":["Piano"],"name":"Sample"}').name,'Sample'));
-// Known baseline failure; keep visible in TAP until non-destructive recovery is implemented.
-test('malformed stored profile does not crash', {todo:'Implement safe recovery without overwriting original data'}, ()=>assert.doesNotThrow(()=>read('{bad')));
+test('valid stored profile loads',()=>assert.equal(read('{"custom":["Piano"],"name":"Sample"}').value.name,'Sample'));
+test('malformed JSON enters recovery and preserves original',()=>{
+  const result=read('{bad'); assert.equal(result.recovery.raw,'{bad'); assert.equal(result.value.name,'');
+});
+test('invalid structure enters recovery',()=>assert.equal(read('{"name":42}').recovery.raw,'{"name":42}'));
+test('absent profile starts normally',()=>assert.equal(read(null).recovery,null));
+test('empty or null stored JSON is not silently replaced',()=>{
+  for(const raw of ['', 'null']) assert.equal(read(raw).recovery.raw,raw);
+});

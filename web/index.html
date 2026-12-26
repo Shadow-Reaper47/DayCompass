@@ -1472,12 +1472,80 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     let categories = presets.slice();
     const clone = (v) => JSON.parse(JSON.stringify(v));
     const fresh = () => clone({ ...initial, enabled: presets });
+    // A damaged profile is never silently replaced by defaults.
+    let recovery = null;
     function readData() {
-      const value = JSON.parse(localStorage.getItem(key) || "null") || fresh();
-      categories = [...new Set([...presets, ...(value.custom || [])])];
-      return value;
+      let raw = null;
+      try {
+        raw = localStorage.getItem(key);
+        const value = raw === null ? fresh() : JSON.parse(raw);
+        if (!valid(value)) throw Error("Invalid profile");
+        recovery = null;
+        categories = [...new Set([...presets, ...(value.custom || [])])];
+        return value;
+      } catch {
+        recovery = { raw };
+        categories = presets.slice();
+        return fresh();
+      }
+    }
+    async function recoveryCopy(suffix) {
+      const storage = await snapshotStore();
+      try {
+        return await new Promise((resolve, reject) => {
+          const req = storage.transaction("copies").objectStore("copies").get(key + suffix);
+          req.onsuccess = () => resolve(req.result?.json);
+          req.onerror = () => reject(req.error);
+        });
+      } finally {
+        storage.close();
+      }
+    }
+    function showRecovery() {
+      $("nav").innerHTML = "";
+      $("#actions").innerHTML = hasPin() ? btn("lock", "Lock", "", "plain") : "";
+      main.innerHTML = card('<h1>Recover your profile</h1><p>DayCompass could not read your saved profile. Your original data has not been replaced. Export it before trying a recovery copy or backup.</p>' +
+        '<div class="stack"><button type="button" id="exportDamaged">Export damaged profile</button>' +
+        '<label>Recovery source<select id="recoverySource"><option value="current">Latest local recovery copy</option><option value="previous">Previous day recovery copy</option><option value="file">Backup file</option></select></label>' +
+        '<label>Backup file (only for file recovery)<input id="recoveryFile" type="file" accept=".json,.daycompass,application/json,application/octet-stream"></label>' +
+        '<label class="group"><input type="checkbox" id="recoveryConfirm">Replace the active profile with the selected valid backup; keep a separate copy of the damaged data.</label>' +
+        '<button type="button" class="primary" id="recoverProfile">Recover profile</button><p role="alert" id="recoveryMessage"></p></div>');
+      $("#exportDamaged").disabled = recovery.raw === null;
+      $("#exportDamaged").onclick = () => download(recovery.raw, "DayCompass-damaged-" + today() + ".json");
+      const restoreButton = $("#recoverProfile");
+      restoreButton.onclick = async () => {
+        const message = $("#recoveryMessage"), state = recovery;
+        if (!$("#recoveryConfirm").checked) {
+          message.textContent = "Confirm replacement first.";
+          return;
+        }
+        const source = $("#recoverySource").value, file = $("#recoveryFile").files[0];
+        restoreButton.disabled = true;
+        try {
+          if (state.raw === null) throw Error("unavailable");
+          if (source === "file" && (!file || file.size > 6 * 1024 * 1024)) throw Error("file");
+          const raw = source === "file" ? await file.text() : await recoveryCopy(source === "previous" ? ".previous" : "");
+          const data = JSON.parse(raw);
+          if (!valid(data)) throw Error("invalid");
+          if (locked || recovery !== state || !restoreButton.isConnected) return;
+          if (localStorage.getItem(key) !== state.raw) throw Error("changed");
+          // Preserve the original before replacing the active profile. If storage
+          // is full, neither the original nor recovery snapshots are overwritten.
+          localStorage.setItem(key + ".damaged." + Date.now(), state.raw);
+          delete data.androidUsage;
+          delete data.voice;
+          delete data.remind;
+          localStorage.setItem(key, JSON.stringify(data));
+          location.reload();
+        } catch {
+          message.textContent = "Recovery could not be completed. Your active profile was not replaced. Export the damaged data, check available storage, or try another backup.";
+        } finally {
+          restoreButton.disabled = false;
+        }
+      };
     }
     function persist() {
+      if (recovery) return false;
       history = undefined;
       const json = JSON.stringify(db);
       try {
@@ -1669,6 +1737,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         suspendedEditor = null;
       }
       const queue = pending.splice(0);
+      if (recovery) return;
       for (const args of queue) nativeAction(...args);
     }
     function changeProfile(next) {
@@ -1725,7 +1794,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         adapt: true,
       })),
     };
-    let db = readData();
+    let db = fresh();
     const id = () => Array.from(crypto.getRandomValues(new Uint32Array(3))).join("-");
     const esc = (v) =>
       String(v ?? "").replace(
@@ -2489,6 +2558,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       history = undefined;
       if (locked) return;
       applyTheme();
+      if (recovery) { showRecovery(); return; }
       $("nav").innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
         .map((n, i) =>
           btn(
@@ -2876,7 +2946,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return a > b ? time >= a || time < b : time >= a && time < b;
     }
     function schedulePhone() {
-      if (!android) return;
+      if (!android || recovery) return;
       const list = [];
       if (db.remind && android.notificationsEnabled()) {
         for (let i = 0; i < 7; i++) {
@@ -2968,6 +3038,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     let lastTick = "";
     function tick() {
+      if (recovery) return;
       const date = today(),
         t = nowTime(),
         stamp = date + t;
@@ -3381,6 +3452,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           pending.push([action, payload]);
         return;
       }
+      if (recovery) return;
       if (action === "voice" || action === "voiceError") {
         if (!listening) return;
         listening = false;
@@ -3491,10 +3563,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
     }
     function boot() {
+      db = readData();
       if (hasPin()) lock();
       else {
         draw();
-        if (localStorage.getItem(key) === null && !localStorage.getItem(setupKey())) startSetup(true);
+        if (!recovery && localStorage.getItem(key) === null && !localStorage.getItem(setupKey())) startSetup(true);
       }
       post({ type: "ready" });
       schedulePhone();
@@ -4684,6 +4757,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
 
     function valid(d) {
+      if (!d || typeof d !== "object" || Array.isArray(d)) return false;
       const date = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) && local(asDate(x)) === x;
       const str = (x) => typeof x === "string",
         num = (x, max) => Number.isInteger(x) && x > 0 && x <= max;
@@ -4709,7 +4783,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         return false;
       if (
         ![d.plan, d.logs, d.goals].every(
-          (arr) => Array.isArray(arr) && new Set(arr.map((x) => x.id)).size === arr.length,
+          (arr) => Array.isArray(arr) && arr.every((x) => x && typeof x === "object" && !Array.isArray(x)) && new Set(arr.map((x) => x.id)).size === arr.length,
         )
       )
         return false;
@@ -4810,8 +4884,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]");
       if (!b) return;
-      const { act, val } = b.dataset,
-        r = db.plan.find((x) => x.id === val);
+      const { act, val } = b.dataset;
+      if (recovery && !locked && act !== "lock") return;
+      const r = db.plan.find((x) => x.id === val);
       switch (act) {
         case "close":
           requestClose();
