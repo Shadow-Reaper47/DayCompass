@@ -19,16 +19,20 @@ Fourteen isolated checks were executed against the exact retrieved JavaScript fu
 | Storage loading: valid profile and malformed JSON | 1 | 1 |
 | Total | 13 | 1 |
 
+In addition, the retrieved Go source files and existing Go tests were copied into an isolated Linux test harness using Go 1.23.2 (the project specifies 1.26.6). Both Go tests passed; statement coverage was **87.5% for usage.go only**, not whole-project coverage. The actual retrieved loopback host source was built with a synthetic HTML fixture, and all five HTTP integration checks passed: embedded fixture, security headers, health endpoint, Host/method rejection and unknown route. These do not establish that the real bundled application or native binaries work.
+
+Combined independent checks: **20 passed, 1 failed (21 total)**. This count comprises 14 JavaScript cases, 2 Go tests and 5 fixture-based HTTP integration tests; it excludes unexecuted full-browser and device tests.
+
 The failing storage check supplied malformed JSON to `readData()`; the unhandled parse exception prevents initialization. The new Node suite reproduces these cases; the known failure is marked TODO, not represented as a pass. Do not treat a green CI status as resolution of this finding.
 
 ### Automated test matrix
 
 | Suite | Scope | Evidence at baseline |
 | --- | --- | --- |
-| Go unit tests | Desktop settings, usage data and midnight rollover | Source reviewed; CI execution required |
+| Go unit tests | Desktop settings, usage data and midnight rollover | 2/2 pass in isolated Go 1.23.2 harness; full project CI required |
 | Win64 callback test | COM callbacks and navigation denial with mock object | Source reviewed; Windows runner required |
 | Node planner unit tests | Exact pure planner logic with isolated synthetic state | 13 pass / 1 known fail in direct checks; new runner pending |
-| HTTP integration | Real loopback host, embedded page, status and security headers | Added; pending execution |
+| HTTP integration | Real loopback host, embedded page, status and security headers | 5/5 pass with synthetic embedded HTML; actual application integration pending |
 | smoke.py | Offline logging, goals, adaptation, backup, mock provider | Source reviewed; pending independent run |
 | test_v02.py | Mock Windows/Android bridges, reminders, calendar, profiles, voice | Source reviewed; pending independent run |
 | test_routines.py | Duplicate matching, skips and adaptation | Source reviewed; pending independent run |
@@ -70,4 +74,4 @@ The failing storage check supplied malformed JSON to `readData()`; the unhandled
 
 ## Repeatability and evidence
 
-Run the commands in CONTRIBUTING.md. The proposed CI runs on pull requests and manual dispatch, publishes Go coverage and test logs, and performs Windows compile/tests and packaged APK checks. Actual workflow results are authoritative; this document does not assign an invented coverage percentage or claim unexecuted tests passed. Real device sign-off remains manual.
+Run the commands in CONTRIBUTING.md. The proposed CI runs on pull requests and manual dispatch, publishes Go coverage and test logs, and performs Windows compile/tests and packaged APK checks. Actual workflow results are authoritative; no whole-project coverage percentage is available; this document does not assign an invented coverage percentage or claim unexecuted tests passed. Real device sign-off remains manual.
