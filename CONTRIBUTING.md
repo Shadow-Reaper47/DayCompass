@@ -5,9 +5,25 @@ DayCompass is a free, offline-first planner. Keep the core usable without an acc
 ## Development workflow
 
 1. Create a branch from main. Keep changes focused and explain the user-facing behavior.
-2. Add a regression test for fixes or new behavior. Update documentation and the changelog when appropriate.
+2. Add a regression test for fixes or new behavior. Update the illustrated history for every app change.
 3. Run the relevant checks locally; open a pull request with evidence and limitations.
 4. Review the CI results and resolve failures before merging. Do not present preview builds as stable.
+
+## Keep the development history current
+
+For every app update, including fixes, edit [CHANGELOG.md](CHANGELOG.md) and commit the regenerated [PDF](docs/DayCompass-Development-History.pdf) in the same pull request. Keep the [original six pages](docs/history/through-rc5.pdf) unchanged.
+
+1. Add the newest entry at the top or expand the current preview. Use `## [version](link) · Title` with a pull request or release link. Label previews clearly. When shipping, use the version from `VERSION` without the leading `v` and update the release status.
+2. Explain what changed, what was removed or fixed, how to use it, and what testing remains. Each `### Heading` starts a page. Use one line per paragraph or bullet and optionally include up to three Markdown images on a single line. Save PNGs with sample data under `docs/history/`.
+3. Run the following from the repository root with Python 3.12. Check the new pages visually, then commit the changelog, assets and PDF together.
+
+```sh
+python3 -m pip install -r scripts/requirements-history.txt
+python3 scripts/history.py
+python3 scripts/history.py --check
+```
+
+GitHub Actions checks that the PDF matches the changelog and flags app updates missing either file on pull requests and pushes to main. The check verifies the files. Contributors write and verify the release notes.
 
 ## Local checks
 
