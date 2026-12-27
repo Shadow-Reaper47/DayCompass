@@ -45,6 +45,7 @@ jobs:
         run: node --test tests/unit/planner.test.cjs | tee test-results/planner-unit.tap
       - name: Browser prerequisites
         run: |
+          python scripts/script_policy.py
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
           chromium_path=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')
@@ -58,7 +59,7 @@ jobs:
           trap 'kill "$host_pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:17349/alive
           failed=0
-          for suite in tests/integration/test_http.py tests/integration/test_transfer.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_profiles.py test_natural_voice.py test_recovery.py test_privacy.py test_performance.py; do
+          for suite in tests/integration/test_http.py tests/integration/test_transfer.py smoke.py test_v02.py test_routines.py test_planner.py test_setup.py test_profiles.py test_accessibility.py test_natural_voice.py test_recovery.py test_privacy.py test_performance.py; do
             log="test-results/$(basename "$suite").log"
             if ! python "$suite" 2>&1 | tee "$log"; then
               failed=1

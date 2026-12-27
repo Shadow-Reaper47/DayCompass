@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'sha256-hpUVK8LMA1qWVWHCdx9L8gNUVk4+cJmr4RX/cKgkJmE=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -399,6 +399,7 @@
       padding-top: 14px;
     }
     summary {
+      min-height: 32px;
       cursor: pointer;
       font-weight: 600;
     }
@@ -419,10 +420,6 @@
     }
     #toast:empty {
       display: none;
-    }
-    :focus-visible {
-      outline: 3px solid #e89944;
-      outline-offset: 2px;
     }
     @media (max-width: 880px) {
       nav {
@@ -570,7 +567,7 @@
     }
     .primary:hover {
       background: var(--accent);
-      filter: brightness(0.91);
+      text-decoration: underline;
     }
     .note {
       background: var(--mint);
@@ -599,9 +596,6 @@
     }
     button:disabled {
       opacity: 0.6;
-    }
-    button:focus-visible {
-      outline-offset: -2px;
     }
     .flex {
       display: flex;
@@ -896,7 +890,7 @@
     .goal-heat {
       display: grid;
       grid-template-rows: repeat(7, 1fr);
-      grid-template-columns: 30px repeat(12, minmax(0, 1fr));
+      grid-template-columns: 32px repeat(12, minmax(28px, 1fr));
       grid-auto-flow: column;
       gap: 4px;
       margin: 18px 0 12px;
@@ -1239,7 +1233,7 @@
     .preview-box button { background: var(--surface); }
     .preview-box small { display: block; }
     #motionSample { color: var(--green); font-weight: 600; }
-    #stopPreview[hidden], #stopReading[hidden], #naturalOptions[hidden],
+    #customVoice[hidden], #voiceSample[hidden], #stopPreview[hidden], #stopReading[hidden], #naturalOptions[hidden],
     #naturalOptions [hidden] { display: none; }
     #naturalOptions { gap: 10px; }
     #naturalOptions .flex { gap: 6px; }
@@ -1407,15 +1401,91 @@
         max-height: 50dvh;
       }
     }
+    #idleWarning {
+      position: fixed;
+      z-index: 20;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(90vw, 400px);
+      padding: 12px 16px;
+      background: var(--ink);
+      color: var(--surface);
+      border-radius: 12px;
+      text-align: center;
+    }
+    #skipNav {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 100;
+      transform: translateY(-160%);
+      padding: 12px 18px;
+      background: var(--ink);
+      color: var(--surface);
+      border-radius: 10px;
+    }
+    #skipNav:focus { transform: none; }
+    .sr-only {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .page-title { font-size: 26px; margin: 0; }
+    @media (max-width: 600px) { .page-title { font-size: 23px; } }
+    @media (max-width: 880px) { html { scroll-padding-bottom: 100px; } }
+    dialog { scroll-padding-block: 16px; }
+    :focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+    button:focus-visible { outline-offset: 1px; }
+    .hero :focus-visible { outline-color: #132321; }
+    @media (forced-colors: active) {
+      :focus-visible { outline-color: Highlight !important; }
+      [aria-current], [aria-pressed="true"] { border: 2px solid Highlight; }
+    }
+    input::placeholder, textarea::placeholder { color: var(--dim); opacity: 1; }
+    #searchStatus:empty, #settingMatches:empty { display: none; }
+    .heat-calendar { container-type: inline-size; }
+    .goal-heat { overflow-x: auto; }
+    .goal-heat .heat-week { display: none; }
+    @container (max-width: 425px) {
+      .goal-heat {
+        grid-auto-flow: row;
+        grid-template-columns: 48px repeat(7, minmax(24px, 1fr));
+        grid-template-rows: auto repeat(12, minmax(24px, 1fr));
+        gap: 4px;
+      }
+      .goal-heat .heat-week {
+        display: block;
+        grid-column: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .goal-heat .heat-day { text-align: center; }
+      .heat-day:first-child { grid-column: 2; }
+      .goal-heat button { aspect-ratio: auto; height: 28px; }
+    }
+    @container (max-width: 248px) {
+      .goal-heat { grid-template-columns: 36px repeat(7, minmax(24px, 1fr)); gap: 2px; }
+      .goal-heat span { font-size: 11px; }
+    }
+    .goal-heat button:focus-visible { outline-offset: -3px; }
   </style>
+  <a id="skipNav" href="#content">Skip to content</a>
   <header>
     <div class="wrap">
       <div class="brand" id="brand"></div>
-      <nav></nav>
+      <nav aria-label="Planner"></nav>
       <div class="group" id="actions"></div>
     </div>
   </header>
-  <main></main>
+  <main id="content" tabindex="-1"></main>
+  <div id="novaAnnouncement" class="sr-only" role="status" aria-atomic="true"></div>
   <div id="toast" role="status"></div>
   <aside id="coach" aria-label="Guided tour" hidden></aside>
   <dialog><form></form></dialog>
@@ -1497,6 +1567,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     const android = window.AndroidBackup,
       win = window.chrome?.webview;
     const post = (payload) => win?.postMessage(JSON.stringify(payload));
+    let installationMode = android ? "android" : "repair";
     let preferences = { startup: false, widget: false, usage: false, hotkey: "" },
       usage = {},
       pending = [],
@@ -1741,11 +1812,44 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     const pinField = (text, n) =>
       input(text, n, "", "password", 'inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="off" required');
+    const idleChoices = [["0", "Off"], ["1", "1 minute"], ["5", "5 minutes"],
+      ["15", "15 minutes"], ["30", "30 minutes"]];
+    let idleTimer, idleWarning, idleDelay = 0, lockGeneration = 0;
+    function clearIdleTimers() {
+      clearTimeout(idleWarning);
+      clearTimeout(idleTimer);
+      $("#idleWarning")?.remove();
+    }
+    function restartIdleTimer() {
+      clearIdleTimers();
+      if (!idleDelay || locked) return;
+      idleWarning = setTimeout(() => {
+        const warning = document.createElement("div");
+        warning.id = "idleWarning";
+        warning.setAttribute("role", "alert");
+        warning.textContent = "Locking in 20 seconds. Tap or press a key to stay unlocked.";
+        (modal.open ? modal : document.body).append(warning);
+      }, idleDelay - 20000);
+      idleTimer = setTimeout(lock, idleDelay);
+    }
+    function configureIdleLock() {
+      const minutes = pinRecord()?.idleMinutes;
+      idleDelay = idleChoices.some(([v]) => v === minutes) ? Number(minutes) * 60000 : 0;
+      restartIdleTimer();
+    }
+    for (const event of ["keydown", "pointerdown", "input", "wheel", "touchmove"])
+      document.addEventListener(event, e => {
+        if (idleDelay && e.isTrusted) restartIdleTimer();
+      }, {capture:true, passive:true});
+
     function changePin() {
+      const previous = localStorage.getItem(pinKey());
+      const record = pinRecord();
       dialog(
         "Profile lock",
         "<small>This lock hides the interface. Your device stores data and backups in plain text. Keep your device protected. There is no PIN recovery.</small>" +
-          (hasPin() ? pinField("Current PIN", "old") + check("remove", "yes", "Remove lock", false) : "") +
+          (hasPin() ? pinField("Current PIN", "old") + check("remove", "yes", "Remove lock", false) +
+            "<small>Leave both new PIN fields empty to keep the current PIN.</small>" : "") +
           input(
             "New PIN (4–12 digits)",
             "pin",
@@ -1754,17 +1858,41 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             'inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="off"',
           ) +
           input("Repeat new PIN", "repeat", "", "password", 'inputmode="numeric" autocomplete="off"') +
-          (android ? check("bio", "yes", "Allow Android device unlock for this profile", false) : ""),
+          select("Lock after inactivity", "idleMinutes", record?.idleMinutes || "0", idleChoices) +
+          "<small>Optional. Locking pauses activity and routine editors. Save other forms before stepping away.</small>" +
+          (android ? check("bio", "yes", "Allow Android device unlock for this profile", record?.bio === true) : ""),
         async (f) => {
-          if (!(await checkPin(f.get("old")))) return error("Incorrect PIN.");
-          const pin = f.get("pin");
-          if (f.has("remove")) localStorage.removeItem(pinKey());
-          else {
-            if (!pin || pin !== f.get("repeat")) return error("Enter matching PINs.");
-            const salt = id(),
-              hash = await digest(pin, salt);
-            localStorage.setItem(pinKey(), JSON.stringify({ salt, hash, bio: f.has("bio") }));
+          const generation = lockGeneration;
+          const button = form.querySelector("button.primary");
+          if (button.disabled) return;
+          const current = () => generation === lockGeneration && modal.open && button.isConnected && !locked &&
+            localStorage.getItem(pinKey()) === previous;
+          button.disabled = true;
+          try {
+            const verified = await checkPin(f.get("old"));
+            if (!current()) return;
+            if (!verified) return error("Incorrect PIN.");
+            const pin = f.get("pin");
+            if (f.has("remove")) localStorage.removeItem(pinKey());
+            else {
+              let salt = record?.salt, hash = record?.hash;
+              if (!record || pin || f.get("repeat")) {
+                if (!pin || pin !== f.get("repeat")) return error("Enter matching PINs.");
+                salt = id();
+                hash = await digest(pin, salt);
+                if (!current()) return;
+              }
+              localStorage.setItem(pinKey(), JSON.stringify({
+                salt, hash, bio: f.has("bio"), idleMinutes: f.get("idleMinutes"),
+              }));
+            }
+          } catch {
+            if (current()) error("Couldn’t update the profile lock. Check device storage and try again.");
+            return;
+          } finally {
+            button.disabled = false;
           }
+          configureIdleLock();
           modal.close();
           draw();
           schedulePhone();
@@ -1774,7 +1902,13 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     // Keep draft controls (including selected files) off the locked page, in memory only.
     let editorBaseline = null, suspendedEditor = null;
     function lock() {
-      if (locked || !hasPin()) return;
+      lockGeneration++;
+      if (locked) {
+        if (form.elements.pin) form.elements.pin.value = "";
+        return;
+      }
+      if (!hasPin()) return;
+      clearIdleTimers();
       endTour();
       if (setup) closeSetup();
       locked = true;
@@ -1784,6 +1918,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           submit: form.onsubmit,
           baseline: editorBaseline,
           scroll: modal.scrollTop,
+          field: lastField,
         };
       }
       modal.close();
@@ -1791,7 +1926,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       renderedView = renderedMarkup = renderedActions = "";
       $("nav").innerHTML = "";
       $("#actions").innerHTML = "";
-      $("#toast").textContent = "";
+      $("#toast").textContent = $("#novaAnnouncement").textContent = "";
+      lastField = null;
       stopVoice();
       const record = pinRecord();
       if (!record) {
@@ -1813,16 +1949,31 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           select("Switch profile", "switch", profile, Object.entries(profiles())) +
           btn("switch", "Open selected profile"),
         async (f) => {
-          if (await checkPin(f.get("pin"))) unlock();
-          else error("Incorrect PIN.");
+          const generation = lockGeneration, field = form.elements.pin;
+          if (field.readOnly) return;
+          field.readOnly = true;
+          try {
+            const verified = await checkPin(f.get("pin"));
+            if (generation !== lockGeneration || !locked || !field.isConnected) return;
+            if (verified) return unlock();
+            error("Incorrect PIN.");
+          } catch {
+            if (generation === lockGeneration && locked) error("Couldn’t check the PIN. Please try again.");
+          } finally {
+            field.readOnly = false;
+            field.value = "";
+            if (locked && field.isConnected) field.focus();
+          }
         },
         "Unlock",
       );
       form.querySelector("[data-act=close]").remove();
+      form.elements.pin.focus();
     }
     function unlock() {
       if (!locked) return;
       locked = false;
+      configureIdleLock();
       modal.close();
       draw();
       if (suspendedEditor) {
@@ -1831,6 +1982,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         editorBaseline = suspendedEditor.baseline;
         modal.showModal();
         modal.scrollTop = suspendedEditor.scroll;
+        suspendedEditor.field?.focus({preventScroll:true});
         suspendedEditor = null;
       }
       const queue = pending.splice(0);
@@ -1892,6 +2044,41 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       } finally {
         storage.close();
       }
+    }
+
+    function confirmUninstall() {
+      if (locked || recovery || (!android && !win)) return;
+      const mode = installationMode;
+      if (mode === "repair") {
+        dialog("Uninstall DayCompass",
+          "<p>Exit DayCompass from the tray and open Windows Settings → Apps → Installed apps → DayCompass. If the uninstaller is missing, reinstall DayCompass first.</p>",
+          () => modal.close(), "Close instructions");
+        return;
+      }
+      const phone = mode === "android", portable = mode === "portable";
+      const message = phone
+        ? "Android will open App info. Tap Uninstall and confirm there. Uninstalling clears every local profile, the voice pack and recovery copies."
+        : portable
+          ? "This is the portable copy. DayCompass will turn off startup for this copy, exit and select the EXE in File Explorer. Delete that file to remove it. Installed copies and local profiles stay on this PC."
+          : "DayCompass will exit the tray and open the Windows uninstaller. Confirm there to remove the program and shortcuts. Your profiles and local settings stay on this PC.";
+      dialog("Uninstall DayCompass?",
+        '<div class="fields" id="uninstallConfirm"><p>' + message +
+        '</p><div class="preview-box"><b>Keep a copy first</b><small>Export each profile you need separately. Save backups outside the app and keep them private. This button exports only ' +
+        esc(profiles()[profile]) + '.</small>' + btn("profileBackup", "Export backup") +
+        '</div>' + check("confirmRemoval", "yes", phone ? "I understand all local profiles will be removed." :
+          "I’m ready to close DayCompass.", false) + '</div>',
+        f => {
+          if (locked || !f.has("confirmRemoval") || !$("#uninstallConfirm")) return;
+          form.elements.confirmRemoval.checked = false;
+          submit.disabled = true;
+          if (phone) android.uninstall();
+          else post({type:"uninstall", text:mode});
+        }, phone ? "Open Android app info" : portable ? "Exit and show EXE" : "Open Windows uninstaller");
+      const submit = form.querySelector("button.primary");
+      submit.disabled = true;
+      form.elements.confirmRemoval.onchange = e => { submit.disabled = !e.target.checked; };
+      submit.previousElementSibling.outerHTML = btn("close", "Cancel");
+      submit.previousElementSibling.focus({preventScroll:true});
     }
 
     function confirmProfileDeletion() {
@@ -2064,6 +2251,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return `<span class="symbol" style="background:${color || "var(--mint)"};color:${{ Sleep: "#755da4", Meals: "#b26b26", Focus: "#416994", Leisure: "#a05339" }[c] || "var(--green)"}">${icon(c, 21)}</span>`;
     };
     const head = (title, extra = "") => `<div class="row"><h2>${title}</h2>${extra}</div>`;
+    const pageHead = (title, extra = "") =>
+      `<div class="row"><h1 class="page-title" tabindex="-1">${title}</h1>${extra}</div>`;
     const card = (inner) => `<section class="card">${inner}</section>`;
     const empty = (msg) => `<p class="empty">${msg}</p>`;
     const dateNav = (label, step) =>
@@ -2274,7 +2463,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return card(
         head("Daily care", `<span class="pill">${n} / ${db.chores.length}</span>`) +
           (future ? "<small>Check off daily care on the day or afterward.</small>" : "") +
-          `<progress max="${db.chores.length || 1}" value="${n}"></progress>` +
+          `<progress aria-label="Daily care" max="${db.chores.length || 1}" value="${n}"></progress>` +
           db.chores
             .map(
               (c, i) =>
@@ -2296,7 +2485,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               "."
             : fmt(day, { weekday: "long", month: "short", day: "numeric" });
       const latest = logs.at(-1);
-      const hero = `<section class="hero">${scene}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1>${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : "A little structure for a calmer day."}</p><div class="group">${btn("log", "Log activity", "plus", "primary")}${!db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
+      const hero = `<section class="hero">${scene}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1 tabindex="-1">${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : "A little structure for a calmer day."}</p><div class="group">${btn("log", "Log activity", "plus", "primary")}${!db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
       const note = `<section class="card note"><div class="group">${icon("spark", 23)}<h2>Nova’s insight</h2></div>${latest ? `<p><b>${esc(latest.title)}</b> · ${insight(latest).label}</p><p>${esc(insight(latest).reason)}</p>` : empty(db.matters ? "Your priorities today: " + esc(db.matters) : "Tell me what matters to you. I’ll use your ratings, goals and time to help you spot patterns.")}${btn("settings", "Calibrate", "settings")}</section>`;
       const welcome =
         win && !db.configured
@@ -2480,7 +2669,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function goalsPage() {
       return (
-        head("Goals", btn("goal", "New goal", "plus", "primary")) +
+        pageHead("Goals", btn("goal", "New goal", "plus", "primary")) +
         `<div class="columns">
   ${card(head("Progress", dateNav(fmt(day), 1)) + progressCard())}
   <div class="stack">${card(head("What matters") + empty(esc(db.matters) || "Add priorities to guide your choices.") + btn("settings", "Calibrate", "spark"))}
@@ -2710,10 +2899,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         const level = n >= 180 ? 4 : n >= 60 ? 3 : n >= 30 ? 2 : n ? 1 : 0;
         return `<button class="heat-${level}" data-act="jump" data-val="${d}" aria-label="${label}" title="${label}" ${d > today() ? "disabled" : ""}></button>`;
       }).join("");
+      const weeks = Array.from({length:12}, (_, i) =>
+        `<span aria-hidden="true" class="heat-week" style="grid-row:${i+2}">${fmt(shift(first, i*7), {month:"short", day:"numeric"})}</span>`).join("");
       return card(
         head("Activity heatmap") +
-          `<small>12 weeks · ${rangeLabel(first, last)}</small><div class="goal-heat">
-  ${goalWeekdays.map((s, i) => "<span>" + (i % 2 ? "" : s.slice(0, 3)) + "</span>").join("")}${cells}</div>
+          `<small>12 weeks · ${rangeLabel(first, last)}</small><div class="heat-calendar"><div class="goal-heat" role="group" aria-label="Activity by day. Use the arrow keys to move by day or week.">
+  ${goalWeekdays.map(s => '<span aria-hidden="true" class="heat-day">' + s.slice(0, 3) + "</span>").join("")}${weeks}${cells}</div></div>
   <div class="heat-key muted"><span>0m</span>${[0, 1, 2, 3, 4].map((n) => '<i class="heat-' + n + '"></i>').join("")}<span>3h+</span></div>`,
       );
     }
@@ -2741,7 +2932,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             : "";
         })
         .join("");
-      return `<div class="week-heading">${head("Week", dateNav(rangeLabel(days[0], days[6]), 7))}</div>
+      return `<div class="week-heading">${pageHead("Week", dateNav(rangeLabel(days[0], days[6]), 7))}</div>
  <div class="columns"><div class="stack">
  ${card(head(duration(sum(ls)) + " logged") + chart)}
  <section class="card note goal-review">${head("Weekly review", icon("spark", 22))}${weeklySummary(day)
@@ -2790,7 +2981,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           (selected.map(logRow).join("") || empty(day > today() ? "Upcoming day." : "No activities logged.")),
       );
       return (
-        head("Calendar", `<button class="soft" data-cal-date="${today()}">Go to today</button>`) +
+        pageHead("Calendar", `<button class="soft" data-cal-date="${today()}">Go to today</button>`) +
         `
   <div class="columns"><div class="stack">
   ${card(mode + nav + overview + `<div class="row cal-total"><b>${duration(sum(ls))} logged</b><small>${ls.length} ${ls.length === 1 ? "entry" : "entries"}</small></div>`)}
@@ -2826,6 +3017,47 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       draw();
     });
 
+    // One Tab stop for the chart. Follow the current layout, including after rotation.
+    function bindHeatmap(grid) {
+      const dates = [...grid.querySelectorAll("button:enabled")];
+      for (const cell of grid.querySelectorAll("button")) cell.tabIndex = -1;
+      if (!dates.length) return;
+      let current = dates.at(-1);
+      current.tabIndex = 0;
+
+      grid.addEventListener("focusin", e => {
+        if (!e.target.matches("button")) return;
+        current.tabIndex = -1;
+        current = e.target;
+        current.tabIndex = 0;
+      });
+      grid.onkeydown = e => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const rows = getComputedStyle(grid).gridAutoFlow === "row";
+        const step = { ArrowLeft: rows ? -1 : -7, ArrowRight: rows ? 1 : 7,
+          ArrowUp: rows ? -7 : -1, ArrowDown: rows ? 7 : 1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        dates[dates.indexOf(current) + step]?.focus();
+      };
+    }
+
+    $("#skipNav").onclick = e => {
+      e.preventDefault();
+      main.focus();
+    };
+    function rememberFocus() {
+      const old = document.activeElement;
+      if (!main.contains(old) || old === main) return null;
+      // Match repeated controls by position within their own kind (e.g. today in Calendar).
+      const selector = old.id ? "#" + CSS.escape(old.id) : old.name ?
+        '[name="' + CSS.escape(old.name) + '"]' :
+        [...old.attributes].filter(a => a.name.startsWith("data-"))
+          .map(a => '[' + a.name + '="' + CSS.escape(a.value) + '"]').join("");
+      if (!selector) return null;
+      const index = [...main.querySelectorAll(selector)].indexOf(old);
+      return () => main.querySelectorAll(selector)[index]?.focus({preventScroll:true});
+    }
     let renderedView = "", renderedMarkup = "", renderedActions = "";
     function draw() {
       // Persist invalidates training history on edits. View switches do not
@@ -2880,7 +3112,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                     ? novaPage()
                     : view === "Reminders"
                       ? reminders()
-                      : head("Timetable", btn("routine", "Add routine", "plus", "primary")) +
+                      : pageHead("Timetable", btn("routine", "Add routine", "plus", "primary")) +
                         `<div class="columns">${card(
                           head("Your routines") +
                             db.plan
@@ -2896,12 +3128,20 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const entering = renderedView !== view;
       if (entering && view === "Nova" && db.voice && speakerFor(db.speaker) !== "device")
         prepareEngine().catch(() => {}); // A missing pack falls back when speech is requested.
-      if (entering && view !== "Nova" && speechJob) stopNatural();
+      if (entering && view !== "Nova" && (speechJob || deviceSpeaking || listening)) stopVoice();
       if (entering || renderedMarkup !== markup || !main.childElementCount) {
+        const focusMain = entering && main.contains(document.activeElement);
+        const restoreFocus = !entering && rememberFocus();
+        const draft = !entering && $("#askNova input")?.value;
+        if (entering) $("#novaAnnouncement").textContent = "";
         main.dataset.pageEnter = entering ? "yes" : "no";
         main.innerHTML = markup;
         renderedMarkup = markup;
         renderedView = view;
+        if (draft && $("#askNova input")) $("#askNova input").value = draft;
+        if (view === "Week") bindHeatmap($(".goal-heat"));
+        if (focusMain) main.querySelector("h1")?.focus({preventScroll:true});
+        else if (restoreFocus) restoreFocus();
       }
       markTarget();
     }
@@ -2909,6 +3149,14 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function editorState() {
       return JSON.stringify(Array.from(new FormData(form), ([key, value]) =>
         [key, value instanceof File ? value.name : value]));
+    }
+    let lastField;
+    form.addEventListener("focusin", e => {
+      if (e.target.matches("input, select, textarea")) lastField = e.target;
+    });
+    function keepEditing() {
+      $("#discardPrompt")?.remove();
+      (lastField?.isConnected ? lastField : form.querySelector("input"))?.focus();
     }
     function requestClose() {
       if (deletingProfile || locked) return;
@@ -2934,6 +3182,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function dialog(title, content, submit, label = "Save", remove) {
       stopPreview();
+      if (speechJob || deviceSpeaking || listening) stopVoice();
       cancelProvider();
       editorBaseline = null;
       form.innerHTML =
@@ -2944,6 +3193,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         '<button class="primary">' +
         label +
         "</button></div>";
+      const heading = form.querySelector("h2");
+      heading.id = "dialogTitle";
+      heading.tabIndex = -1;
+      modal.setAttribute("aria-labelledby", heading.id);
+      lastField = null;
       form.onsubmit = (e) => {
         e.preventDefault();
         submit(new FormData(form));
@@ -2960,9 +3214,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         };
       if (!modal.open) modal.showModal();
       modal.scrollTop = 0;
+      heading.focus({preventScroll:true});
     }
     function error(msg) {
-      const el = $("[role=alert]");
+      const el = form.querySelector("[role=alert]:not(#discardPrompt)");
+      if (!el) return;
       el.textContent = msg;
       el.scrollIntoView({ block: "nearest" });
     }
@@ -3006,13 +3262,18 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         palettes[Object.hasOwn(palettes, theme) ? theme : media.matches ? "Midnight" : "Meadow"];
       const c = typeof db.color === "string" && /^#[a-f0-9]{6}$/i.test(db.color) ? db.color : primary;
       const accent = [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16));
-      const luminance = accent.reduce((total, n, i) => total + n * [0.299, 0.587, 0.114][i], 0);
+      // WCAG relative luminance. Use whichever foreground gives the higher contrast.
+      const luminance = accent.reduce((sum, byte, i) => {
+        const c = byte / 255;
+        const linear = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        return sum + linear * [0.2126, 0.7152, 0.0722][i];
+      }, 0);
       const variables = {
         paper,
         surface,
         mint,
         accent: c,
-        buttonText: luminance > 155 ? "#132321" : "#fff",
+        buttonText: (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? "#000" : "#fff",
         green: dark ? "#b4e8d5" : primary,
         ink: dark ? "#f2f6f8" : "#1c3334",
         line: dark ? "#ffffff21" : "#203a381a",
@@ -3165,6 +3426,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           ${speakers.map(v => `<option value="${v}" ${v === d.speaker ? "selected" : ""}>${speakerLabel(v)}</option>`).join("")}
         </optgroup></select></label>
       <div class="preview-box">
+        <label id="customVoice" hidden>Try your own sentence (optional)
+          <textarea id="voiceText" rows="2" maxlength="160" autocomplete="off" spellcheck="false"
+            placeholder="Your walk starts at 08:30."></textarea>
+          <small>Spoken on this device. Your test sentence won’t be saved.</small>
+        </label>
         <span id="voiceSample"></span>
         <div class="flex"><button type="button" id="previewVoice">${icon("spark", 18)}Preview Nova</button>
         <button type="button" id="stopPreview" hidden>Stop</button></div>
@@ -3172,7 +3438,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       </div>
       <div id="naturalOptions" class="fields" hidden>
         ${select("Speaking pace", "speechRate", rateFor(d.speechRate), rates)}
-        <small>Eight English voices powered by KittenTTS. Download once from GitHub for all profiles. Speech runs on your device and may take a few seconds. Use the device voice on slower hardware. To hear replies, turn on “Speak replies” below.</small>
+        <small id="packIntro">Eight English voices powered by KittenTTS. Download once from GitHub for all profiles.</small>
+        <small>Speech runs on your device and may take a few seconds. Enable “Speak replies” for automatic playback.</small>
         <div class="flex"><button class="soft" id="getVoices" type="button">Download voices · 27.6 MB</button>
           <button type="button" id="importVoices">Install from file</button>
           <button type="button" class="danger" id="removeVoices" hidden>Remove voice pack</button>
@@ -3200,6 +3467,14 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function showPackStatus(message) {
       if (!$("#packStatus")) return;
       const busy = !!packTransfer;
+      const natural = form.elements.speaker.value !== "device";
+      $("#customVoice").hidden = !natural || !packInstalled;
+      $("#packIntro").hidden = packInstalled;
+      const custom = natural && packInstalled && !!$("#voiceText").value.trim();
+      if (natural && packInstalled && !previewing)
+        $("#voiceHint").textContent = custom ? "Clear the text to hear the built-in sample again." :
+          "Preview the sample or enter your own sentence above.";
+      $("#voiceSample").hidden = custom;
       $("#getVoices").hidden = $("#importVoices").hidden = busy || packInstalled;
       $("#removeVoices").hidden = busy || !packInstalled;
       $("#cancelVoices").hidden = !busy;
@@ -3269,7 +3544,23 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       let selected = false;
       speaker.onchange = () => { selected = true; update(); };
       tone.onchange = speechRate.onchange = update;
-      $("#stopPreview").onclick = update;
+      const trial = $("#voiceText");
+      trial.oninput = () => {
+        stopPreview();
+        showPackStatus();
+      };
+      trial.onfocus = () => {
+        if (packInstalled && !speechJob) prepareEngine().catch(() => {});
+      };
+      trial.onkeydown = e => {
+        if (e.key !== "Enter" || e.isComposing || e.shiftKey) return;
+        e.preventDefault();
+        $("#previewVoice").click();
+      };
+      $("#stopPreview").onclick = () => {
+        update();
+        $("#previewVoice").focus();
+      };
       $("#previewVoice").onclick = () => {
         stopPreview();
         previewing = true;
@@ -3278,7 +3569,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           hint.textContent = "Using your device’s local voice. Change the tone to try another example.";
           say(sample.textContent, "device");
         } else {
-          playNatural(sample.textContent, speaker.value, speechRate.value, tone.value);
+          const custom = packInstalled && trial.value.trim();
+          playNatural(custom ? spokenText(custom) : sample.textContent, speaker.value,
+            speechRate.value, custom ? "" : tone.value, true);
         }
       };
       $("#getVoices").onclick = () => installVoices();
@@ -3300,6 +3593,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         try {
           await voiceStore("delete");
           packInstalled = false;
+          trial.value = "";
           if (speaker.isConnected) {
             speaker.value = "device";
             update();
@@ -3332,6 +3626,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           "Schedule & reminders",
           check("remind", "yes", "Send routine reminders", db.remind) +
             check("sound", "yes", "Allow sound", db.sound) +
+            check("privateReminders", "yes", "Hide activity names in notifications", db.privateReminders) +
+            "<small>Use “Planned activity” instead. Profiles with a PIN always hide activity names.</small>" +
             two(
               input("Quiet from", "quietFrom", db.quietFrom || "22:00", "time"),
               input("Until", "quietTo", db.quietTo || "07:00", "time"),
@@ -3403,7 +3699,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             btn("recover", "Export previous day’s snapshot") +
             '<label>Choose backup<input type="file" id="backup" accept=".daycompass,.json,application/json,application/octet-stream"></label>' +
             btn("restore", "Replace data from backup", "", "danger"),
-        )
+        ) +
+        (win || android?.uninstall ? details("App & installation",
+          "<small>DayCompass 0.3.0-rc.4 · Manage this copy on your device. To remove just one profile, open Profiles & privacy.</small>" +
+          btn("uninstall", "Uninstall DayCompass", "", "danger")) : "")
       );
     }
     function normalizeCustom(s) {
@@ -3431,7 +3730,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       categories = all;
       Object.assign(db, { enabled, custom, color: f.has("tint") ? f.get("color") : "", configured: true });
       for (const k of ["tone", "theme", "motion", "missed", "quietFrom", "quietTo"]) db[k] = f.get(k);
-      for (const k of ["remind", "sound", "gaps", "voice", "streaks", "rewards", "androidUsage"])
+      for (const k of ["remind", "privateReminders", "sound", "gaps", "voice", "streaks", "rewards", "androidUsage"])
         db[k] = f.has(k);
       db.speaker = speakerFor(f.get("speaker"));
       db.speechRate = rateFor(f.get("speechRate"));
@@ -3508,7 +3807,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function schedulePhone() {
       if (!android || recovery) return;
       const reminders = [], recent = [], enabled = !!db.remind && android.notificationsEnabled();
-      const hidden = hasPin(), now = Date.now(), dateToday = today();
+      const hidden = hasPin() || db.privateReminders === true, now = Date.now(), dateToday = today();
       if (enabled) {
         // Include yesterday at midnight. Native delivery only retries previously
         // queued, still-relevant alarms and drops stale titles on profile changes.
@@ -3556,7 +3855,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function reminders() {
       const ls = remaining(today());
       return (
-        head("Reminders", btn("settings", "Options", "settings")) +
+        pageHead("Reminders", btn("settings", "Options", "settings")) +
         `<div class="columns"><div class="stack">${card(
           head("Today") +
             (!ls.length
@@ -3619,7 +3918,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       for (const r of remaining(date)) {
         const k = instance(r, date);
         if (r.time === t && db.remind && !isQuiet(t)) {
-          const title = hasPin() ? "Planned activity" : r.title;
+          const title = hasPin() || db.privateReminders === true ? "Planned activity" : r.title;
           if (win)
             post({ type: "notify", title, body: "Open DayCompass to log or reschedule.", sound: !!db.sound });
           else if (!android && !locked) toast(title + " · " + r.time);
@@ -3695,7 +3994,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function healthPage() {
       const logs = db.logs.filter((x) => x.date === day);
       return (
-        head("Life log", dateNav(fmt(day), 1)) +
+        pageHead("Life log", dateNav(fmt(day), 1)) +
         empty("Pick a tracker to record a check-in. Manage trackers in Settings.") +
         `<div class="stack" style="margin-top:18px"><div class="meters">${Object.keys(wellness)
           .filter((c) => db.enabled.includes(c))
@@ -3810,11 +4109,17 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         .map((m) => `<div class="message ${m.mine ? "mine" : ""}">${esc(m.text)}</div>`)
         .join("");
       return (
-        head("Nova", btn("settings", "Personalize", "settings")) +
+        pageHead("Nova", btn("settings", "Personalize", "settings")) +
         `<div class="columns"><div class="stack">${card(`<div class="group">${sym("spark")}<b>On this device</b><span class="pill">Offline</span></div>
- <div id="chat" aria-live="polite">${chat || '<p class="empty">Ask about today, your goals, patterns in your time, or a plan for tomorrow. I use your local activity history.</p>'}</div>
+ <div class="flex" style="margin:10px 0">
+   ${btn("voiceSettings", "Voice settings", "", "soft compact")}
+   <small>${db.voice ? "Automatic · " + speakerLabel(speakerFor(db.speaker)) : "Read aloud on demand"}</small>
+ </div>
+ <div id="chat" role="region" aria-label="Nova conversation">${chat || '<p class="empty">Ask about today, your goals, patterns in your time, or a plan for tomorrow. I use your local activity history.</p>'}</div>
  <form id="askNova" style="margin-top:20px"><label>Ask Nova<input name="question" maxlength="500" required placeholder="How did my week go?"></label><div class="flex"><button class="primary">Send</button>${btn("listen", listening ? "Stop listening" : "Listen", "spark", "soft")}${btn("clearChat", "Clear")}</div></form>
- <div class="flex"><small id="readingStatus" role="status"></small><button id="stopReading" type="button" data-act="stopReading" hidden>Stop speaking</button></div>
+ <div class="flex" style="margin-top:10px">
+   ${messages.length ? btn("readReply", "Read aloud", "", "soft compact") : ""}
+   <small id="readingStatus" role="status"></small><button id="stopReading" type="button" data-act="stopReading" hidden>Stop speaking</button></div>
  <small>Start Listen, then say “Nova” and your question. Listening ends after one request. Requires on-device speech recognition.</small>`)}</div>
  <div class="stack">${card(head("Quick questions") + ["What is next?", "How was my week?", "Where did I waste time?", "How are my goals going?", "Plan tomorrow"].map((q) => btn("ask", q, "right", "item", q)).join(""))}
  ${card(head("Tomorrow") + proposal())}</div></div>`
@@ -3915,22 +4220,44 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function askNova(text) {
       if (!text.trim()) return;
+      if (listening || speechJob || deviceSpeaking) stopVoice();
       const reply = novaReply(db.tone, novaAnswer(text));
       messages.push({ mine: true, text }, { text: reply });
       messages = messages.slice(-30);
       draw();
+      $("#novaAnnouncement").textContent = reply;
       $("#chat").scrollTop = $("#chat").scrollHeight;
       if (db.voice) say(reply);
+    }
+    let deviceSpeaking = false;
+    function deviceFinished() {
+      if (!deviceSpeaking) return;
+      deviceSpeaking = false;
+      if ($("#stopReading")) $("#stopReading").hidden = true;
+      if ($("#readingStatus")) $("#readingStatus").textContent = "";
+      if (previewing && $("#voiceHint")) {
+        previewing = false;
+        $("#stopPreview").hidden = true;
+        $("#voiceHint").textContent = "Sample finished. Choose another voice to compare.";
+      }
     }
     function voiceProblem(message) {
       if (previewing && $("#voiceHint")) {
         $("#voiceHint").textContent = message;
         stopPreview();
-      } else toast(message);
+      } else {
+        deviceFinished();
+        toast(message);
+      }
     }
     function say(text, speaker = speakerFor(db.speaker)) {
       text = spokenText(text);
       if (speaker !== "device") return playNatural(text, speaker, rateFor(db.speechRate));
+      deviceSpeaking = true;
+      if (!previewing && $("#stopReading")) {
+        $("#stopReading").hidden = false;
+        $("#readingStatus").textContent = "Using device voice…";
+      }
       if (win) {
         post({ type: "speak", text });
         return;
@@ -3944,6 +4271,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (!voice) return voiceProblem("Install a local English voice to hear replies.");
       const u = new SpeechSynthesisUtterance(text);
       u.voice = voice;
+      u.onend = deviceFinished;
       u.onerror = (e) => {
         if (!["canceled", "interrupted"].includes(e.error)) voiceProblem("Couldn’t play audio. Check your local voice settings.");
       };
@@ -3954,10 +4282,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function spokenText(text) {
       return text.replace(/(^|\. )0m logged today\./g, "$1You have no entries today.")
         .replace(/Next up at (\d\d:\d\d) · (.+)$/, "$2 is next at $1.")
-        .replace(/\b([01]\d|2[0-3]):([0-5]\d)\b/g, (_, h, m) =>
+        .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, (_, h, m) =>
           (+h % 12 || 12) + (m === "00" ? "" : +m < 10 ? " oh " + +m : " " + +m) + (+h < 12 ? " A M" : " P M"))
         .replace(/\b(\d+)h\b/g, (_, n) => n + (+n === 1 ? " hour" : " hours"))
         .replace(/\b(\d+)m\b/g, (_, n) => n + (+n === 1 ? " minute" : " minutes"))
+        .replace(/(\d)\s*\/\s*5\b/g, "$1 out of 5")
         .replace(/(\d)%/g, "$1 percent").replace(/\s*·\s*/g, ", ").replace(/\n+/g, ". ");
     }
     function phrasesFor(text) {
@@ -4054,23 +4383,23 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       };
       worker.postMessage({phrases:phrasesFor(job.text), speaker:Number(job.speaker), rate:Number(job.rate)});
     }
-    async function playNatural(text, speaker, rate, sample = "") {
+    async function playNatural(text, speaker, rate, sample = "", preview = false) {
       stopNatural();
       let context;
       try { context = new AudioContext(); }
       catch {
-        if (sample) return voiceProblem("Audio is unavailable. Try Device voice.");
+        if (preview) return voiceProblem("Audio is unavailable. Try Device voice.");
         return say(text, "device");
       }
       const job = { text, speaker, rate, sample, context, count:0, end:0, done:false };
       speechJob = job;
-      const status = sample ? $("#voiceHint") : $("#readingStatus");
+      const status = preview ? $("#voiceHint") : $("#readingStatus");
       if (status) status.textContent = sample ? "Loading sample…" : "Nova is preparing your reply…";
-      if (!sample && $("#stopReading")) $("#stopReading").hidden = false;
+      if (!preview && $("#stopReading")) $("#stopReading").hidden = false;
       const finish = () => {
         if (job !== speechJob || !job.done || job.count) return;
         stopNatural();
-        if (sample) {
+        if (preview) {
           previewing = false;
           if ($("#stopPreview")) $("#stopPreview").hidden = true;
           status.textContent = "Sample finished. Try another voice or change the pace.";
@@ -4079,10 +4408,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       job.fail = () => {
         if (job !== speechJob) return;
         stopNatural();
-        if (sample) voiceProblem("Couldn’t play the sample. Check audio output or try Device voice.");
+        if (preview) voiceProblem("Couldn’t play this sample. Try a short English sentence or Device voice.");
         else {
           toast("Natural speech unavailable. Using the device voice.");
-          if (db.voice && !locked && !document.hidden) say(text, "device");
+          if (!locked && !document.hidden) say(text, "device");
         }
       };
       const watch = () => {
@@ -4128,6 +4457,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       } catch { job.fail(); }
     }
     function stopVoice() {
+      deviceFinished();
       stopNatural();
       listening = false;
       recognizer?.abort();
@@ -4137,6 +4467,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       window.speechSynthesis?.cancel();
     }
     async function listen() {
+      if (deviceSpeaking) stopVoice();
       stopNatural();
       if (listening) {
         stopVoice();
@@ -4161,6 +4492,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           (await Speech.available({ langs: ["en-US"], processLocally: true })) !== "available"
         )
           throw Error();
+        if (!listening || locked || document.hidden || view !== "Nova") return;
         recognizer = new Speech();
         recognizer.lang = "en-US";
         recognizer.processLocally = true;
@@ -4178,7 +4510,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     document.addEventListener("submit", (e) => {
       if (e.target.id === "askNova") {
         e.preventDefault();
-        askNova(e.target.elements.question.value);
+        const question = e.target.elements.question;
+        if (!question.value.trim()) return question.focus();
+        const text = question.value;
+        question.value = "";
+        question.focus();
+        askNova(text);
       }
     });
 
@@ -4188,6 +4525,15 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         stopVoice();
         releaseEngine();
         lock();
+        return;
+      }
+      if (action === "speechEnded") return deviceFinished();
+      if (action === "installation" && win) {
+        installationMode = ["installed", "portable"].includes(payload) ? payload : "repair";
+        return;
+      }
+      if (action === "removalError") {
+        if (!locked && $("#uninstallConfirm")) error(payload);
         return;
       }
       if (action === "settings") {
@@ -4267,6 +4613,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         case "bio":
           android?.unlock();
           break;
+        case "uninstall":
+          confirmUninstall();
+          break;
         case "deleteProfile":
           confirmProfileDeletion();
           break;
@@ -4319,13 +4668,34 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           toast("Added for tomorrow.");
           break;
         }
+        case "voiceSettings": {
+          settings();
+          const section = form.elements.speaker.closest("details");
+          section.open = true;
+          section.querySelector("summary").scrollIntoView({block:"start"});
+          form.elements.speaker.focus({preventScroll:true});
+          break;
+        }
+        case "readReply": {
+          const reply = messages.at(-1);
+          if (!locked && reply && !reply.mine) {
+            if (listening || speechJob || deviceSpeaking) {
+              stopVoice();
+              draw();
+            }
+            say(reply.text);
+          }
+          break;
+        }
         case "stopReading":
           stopVoice();
+          main.querySelector('[data-act="readReply"]')?.focus();
           break;
         case "listen":
           listen();
           break;
         case "clearChat":
+          $("#novaAnnouncement").textContent = "";
           stopVoice();
           messages = [];
           draw();
@@ -4376,7 +4746,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       });
       modal.addEventListener("cancel", (e) => {
         e.preventDefault();
-        if ($("#discardPrompt")) $("#discardPrompt").remove();
+        if ($("#discardPrompt")) keepEditing();
         else requestClose();
       });
     }
@@ -4689,6 +5059,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         missed: db.missed || "suggest",
         adapt: true,
         remind: !!db.remind,
+        privateReminders: !!db.privateReminders,
         quietFrom: db.quietFrom || "22:00",
         quietTo: db.quietTo || "07:00",
         faith: "",
@@ -4936,6 +5307,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               check("remind", "yes", "Send routine reminders", d.remind) +
               "</div>" +
               check("sound", "yes", "Play a sound for reminders", d.sound) +
+              check("privateReminders", "yes", "Hide activity names in notifications", d.privateReminders) +
               two(
                 input("Quiet from", "quietFrom", d.quietFrom, "time", "required"),
                 input("Until", "quietTo", d.quietTo, "time", "required"),
@@ -5207,6 +5579,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           break;
         case "remind":
           d.remind = f.has("remind");
+          d.privateReminders = f.has("privateReminders");
           d.sound = form.elements.sound.checked;
           d.missed = f.get("missed");
           d.gaps = f.has("gaps");
@@ -5243,6 +5616,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         quietTo,
         theme,
         motion: d.motion,
+        privateReminders: d.privateReminders,
         voice: d.voice,
         speaker: d.speaker,
         speechRate: d.speechRate,
@@ -5494,10 +5868,64 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && tourStep >= 0 && !modal.open) endTour();
     });
+    function bindSettingsSearch() {
+      const field = $("#findSetting"), matches = $("#settingMatches"), status = $("#searchStatus");
+      // Index only control names. Never copy personal answers, tokens or journal data into results.
+      const aliases = {
+        "Profiles & privacy": "delete profile remove account lock security idle inactivity password pin",
+        "Appearance & motion": "animation theme dark light color accent",
+        "Schedule & reminders": "notifications alerts private quiet hours",
+        "Nova & voice": "assistant speech speaking pace download voices",
+        "Backup & restore": "import export transfer file",
+        "App & installation": "uninstall remove app version",
+        "Prayer & reflection": "religion faith",
+        "Personalize with AI or search": "provider api key model",
+      };
+      const sections = [...form.querySelectorAll("details")].map(section => {
+        const summary = section.querySelector("summary"), name = summary.textContent;
+        const labels = [...section.querySelectorAll("label,button")].map(el =>
+          [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.data).join(" "));
+        return {section, summary, name, text:[name, aliases[name], ...labels].join(" ").toLowerCase()};
+      });
+      field.oninput = () => {
+        const query = field.value.trim().toLowerCase();
+        matches.replaceChildren();
+        status.textContent = "";
+        if (!query) return;
+        for (const {section, summary, name, text} of sections) {
+          if (!query.split(/\s+/).every(word => text.includes(word))) continue;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "soft";
+          button.textContent = name;
+          button.onclick = () => {
+            section.open = true;
+            field.value = "";
+            field.oninput();
+            summary.focus({preventScroll:true});
+            summary.scrollIntoView({block:"start"});
+          };
+          matches.append(button);
+        }
+        status.textContent = matches.childElementCount ?
+          "Matching sections · " + matches.childElementCount : "No matching sections. Try “voice”, “PIN” or “backup”.";
+      };
+      field.onkeydown = e => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          matches.firstElementChild?.click();
+        }
+      };
+    }
     function settings() {
-      if (speechJob) stopNatural();
+      if (listening || deviceSpeaking || speechJob) {
+        stopVoice();
+        draw();
+      }
       dialog(
         "Calibrate DayCompass",
+        '<label>Find a setting<input type="search" id="findSetting" autocomplete="off" placeholder="Try voice, PIN or backup"></label>' +
+        '<small id="searchStatus" role="status"></small><div class="flex" id="settingMatches"></div>' +
         '<div class="flex">' + btn("setup", "Guided setup", "list", "soft") +
           btn("tour", "Replay tour", "right", "soft") + "</div>" +
         input("Your name (optional)", "name", db.name, "text", 'maxlength="36"') +
@@ -5557,6 +5985,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         "Save settings",
       );
       if (win && !db.configured) form.elements.startup.closest("details").open = true;
+      bindSettingsSearch();
       bindVoice();
       bindMotion();
       form.elements.faith.onchange = faithOptions;
@@ -5575,6 +6004,24 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         form.elements[name].addEventListener("input", revokeConsent);
       form.querySelectorAll("[name=enabled]").forEach((c) => (c.onchange = showSuggestions));
       showSuggestions();
+    }
+    // Bound decoded response bytes even when the provider streams or compresses JSON.
+    async function providerAnswer(response) {
+      if (!response.ok || !response.body) throw Error();
+      const reader = response.body.getReader(), limit = 256 * 1024;
+      const decoder = new TextDecoder();
+      let size = 0, json = "";
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) {
+          reader.cancel().catch(() => {});
+          throw Error();
+        }
+        json += decoder.decode(value, {stream:true});
+      }
+      return JSON.parse(json + decoder.decode()).choices[0].message.content;
     }
     let providerRequest;
     function cancelProvider() {
@@ -5620,6 +6067,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             const r = await fetch(u, {
               method: "POST",
               credentials: "omit",
+              referrerPolicy: "no-referrer",
+              cache: "no-store",
               redirect: "error",
               signal: ctrl.signal,
               headers: {
@@ -5628,8 +6077,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               },
               body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
             });
-            if (!r.ok) throw Error();
-            answer = (await r.json()).choices[0].message.content;
+            answer = await providerAnswer(r);
             if (providerRequest !== ctrl) return;
           } catch (reason) {
             if (providerRequest !== ctrl) return;
@@ -5641,6 +6089,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         } else {
           if (!window.LanguageModel) throw Error();
           const availability = await LanguageModel.availability();
+          if (!out.isConnected || !modal.open || locked) return;
           if (availability === "unavailable") throw Error();
           if (availability !== "available" && !button.dataset.consent) {
             button.dataset.consent = "yes";
@@ -5651,13 +6100,14 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           }
           const ai = await LanguageModel.create();
           try {
+            if (!out.isConnected || !modal.open || locked) return;
             answer = await ai.prompt(prompt);
           } finally {
             ai.destroy();
           }
         }
         if (typeof answer !== "string" || !answer.trim()) throw Error();
-        if (!out.isConnected || locked) return;
+        if (!out.isConnected || !modal.open || locked) return;
         out.textContent = answer.slice(0, 3000);
         out.dataset.ready = "yes";
       } catch (e) {
@@ -5808,7 +6258,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           requestClose();
           return;
         case "keepEditing":
-          $("#discardPrompt").remove();
+          keepEditing();
           return;
         case "discardChanges":
           modal.close();
@@ -5893,6 +6343,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (!modal.open) {
         stopPreview();
         cancelProvider();
+        lastField = null;
         editorBaseline = null;
         form.replaceChildren();
       }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0-rc.4](docs/releases/v0.3.0-rc.4.md) · Accessibility, privacy and Nova
+
+- Added settings search, keyboard chart navigation, named dialogs and stronger focus and accent contrast.
+- Added optional idle locking, private notifications and checks for cancelled PIN operations. Limited provider responses and restricted script execution.
+- Added local speech trials with custom text, manual reply playback and device voice completion events.
+- Added a backup and confirmation step before starting the platform uninstall flow.
+
 ## 0.3.0-rc.3 · Natural voices
 
 - Added eight optional English voices, offline previews, speaking pace controls and local reply synthesis. [Demo guide](docs/DEMO.md)

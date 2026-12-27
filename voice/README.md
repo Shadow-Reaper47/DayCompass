@@ -12,3 +12,15 @@ DayCompass repackaged the model and style data by concatenating the original `mo
 cat model.int8.onnx voices.bin > kitten-nano-08.bin
 echo '3bfb61319b608170970d527b51d0fbffd2ea761497852fa34647dc7831c99142  kitten-nano-08.bin' | sha256sum -c -
 ```
+
+## Rebuild the bundled runtime
+
+The checked-in runtime uses ONNX Runtime Web, the phonemize English dictionary and the model token mapping. From this directory with Node.js 22+, npm and FFmpeg installed, run the following commands.
+
+```bash
+npm ci --ignore-scripts
+npm run build
+npm run samples
+```
+
+After a runtime change, copy the printed digest into `engineHash` in `web/index.html` and run `python3 scripts/script_policy.py --update` from the repository root. Samples contain eight voices in three tones. Update the license bundle if dependencies change. Test with `python3 test_natural_voice.py` against a rebuilt test host.

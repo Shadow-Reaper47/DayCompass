@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-cd /workspace
-mkdir -p daycompass-tools
-cd daycompass-tools
+tools=${TOOLS:-/workspace/daycompass-tools}
+mkdir -p "$tools"
+cd "$tools"
 if ! ./go/bin/go version 2>/dev/null | grep -q 'go1.26.6 '; then
   python3 -m pip install --no-cache-dir --target "$PWD" --upgrade go-bin==1.26.6
 fi

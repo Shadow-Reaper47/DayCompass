@@ -7,6 +7,7 @@ if [[ -x /workspace/daycompass-tools/go/bin/go ]]; then
   export GOCACHE=/workspace/daycompass-cache GOPATH=/workspace/daycompass-gopath
 fi
 mkdir -p test-results
+python3 scripts/script_policy.py
 export DAYCOMPASS_URL=http://127.0.0.1:17349/
 if curl -fsS --max-time 2 "${DAYCOMPASS_URL}alive" >/dev/null 2>&1; then
   echo "Stop the existing test host on port 17349 before running QA." >&2
@@ -26,7 +27,7 @@ trap 'kill "$host" 2>/dev/null || true' EXIT
 curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "${DAYCOMPASS_URL}alive"
 kill -0 "$host"
 failed=0
-for suite in tests/integration/test_{http,transfer}.py smoke.py test_{v02,routines,planner,setup,profiles,natural_voice,recovery,privacy,performance}.py; do
+for suite in tests/integration/test_{http,transfer}.py smoke.py test_{v02,routines,planner,setup,profiles,accessibility,natural_voice,recovery,privacy,performance}.py; do
   echo "=== $suite"
   if ! python3 -u "$suite" 2>&1 | tee "test-results/$(basename "$suite").log"; then
     failed=1

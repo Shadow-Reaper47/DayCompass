@@ -11,6 +11,8 @@ DayCompass is a free, offline-first planner. Keep the core usable without an acc
 
 ## Local checks
 
+When changing the inline planner script, review the diff, run `python3 scripts/script_policy.py --update` and include the updated policy. See [Build and verify](docs/BUILD.md) for local setup without a cloud workspace.
+
 Run `bash scripts/qa.sh` for a full local pass. For individual suites use the commands below.
 
 See [build guide](docs/BUILD.md) for Go 1.26.6, Chromium, Windows and Android prerequisites. Linux commands (with Node.js 22+ and Python installed):

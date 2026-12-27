@@ -4,6 +4,10 @@ Core planning, journal entries, goals, ratings, attachments, optional wellness e
 
 Natural voice previews are bundled. Downloading the optional shared speech pack contacts GitHub for a fixed file. Speech runs locally. You can remove the pack in Settings → Nova & voice.
 
+Voice trial text is used locally for playback and is omitted from saved settings and backups. The microphone stays off during previews and read-aloud playback. The voice pack is shared across profiles on the same device.
+
+The optional inactivity timer is stored with the profile PIN on this device. Profiles with a PIN always hide routine names in notifications. Other profiles can switch on **Hide activity names in notifications**. Export files remain outside the app after removal. Windows uninstall keeps the local profile folder. Android uninstall clears local profiles and the shared pack.
+
 Optional voice features use supported on-device speech services and require microphone permission for listening. Android app usage access is optional and estimates screen time from device usage history; the app does not persist raw usage events. Notifications and device authentication are optional. The PIN and device authentication restrict the interface but do not encrypt local data or exports.
 
 Only when you select an external AI endpoint and confirm a request are your entered priorities and goal names, model name and any supplied authorization token transmitted to the selected provider. Its own terms and privacy practices apply. The token is not saved in the profile. Local Nova remains available without a provider. External links open your browser; browser AI may download a model.

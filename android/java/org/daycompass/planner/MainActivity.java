@@ -225,6 +225,19 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        // Use Android's package-specific settings. The OS owns the final
+        // confirmation and no package-deletion permission is required.
+        @JavascriptInterface public void uninstall() {
+            runOnUiThread(() -> {
+                if (stopped || web == null || !loaded || !hasWindowFocus()) return;
+                try {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", getPackageName(), null)));
+                } catch (ActivityNotFoundException | SecurityException ex) {
+                    dispatch("removalError", "Open Android Settings → Apps → DayCompass to uninstall.");
+                }
+            });
+        }
         @JavascriptInterface public void unlock() { runOnUiThread(MainActivity.this::authenticate); }
         @JavascriptInterface public void speak(String text) {
             runOnUiThread(() -> { if (!stopped && web != null) voice.speak(text); });

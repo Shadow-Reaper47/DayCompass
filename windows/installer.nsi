@@ -6,10 +6,10 @@ InstallDir "$LOCALAPPDATA\Programs\DayCompass"
 Icon "DayCompass.ico"
 UninstallIcon "DayCompass.ico"
 SetCompressor /SOLID lzma
-VIProductVersion "0.3.0.3"
+VIProductVersion "0.3.0.4"
 VIAddVersionKey "ProductName" "DayCompass"
 VIAddVersionKey "FileDescription" "DayCompass Setup"
-VIAddVersionKey "FileVersion" "0.3.0-rc.3"
+VIAddVersionKey "FileVersion" "0.3.0-rc.4"
 VIAddVersionKey "LegalCopyright" "DayCompass"
 
 !include "MUI2.nsh"
@@ -22,6 +22,7 @@ VIAddVersionKey "LegalCopyright" "DayCompass"
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\DayCompass.exe"
 !insertmacro MUI_PAGE_FINISH
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "DayCompass will remove the installed program, shortcuts and its startup entry. Your profiles, recovery copies and local settings will remain on this PC."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
@@ -54,7 +55,7 @@ Section
   CreateShortcut "$SMPROGRAMS\DayCompass.lnk" "$INSTDIR\DayCompass.exe"
   CreateShortcut "$DESKTOP\DayCompass.lnk" "$INSTDIR\DayCompass.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "DayCompass"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.3.0-rc.3"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.3.0-rc.4"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\DayCompass.exe"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1

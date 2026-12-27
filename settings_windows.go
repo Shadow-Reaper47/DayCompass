@@ -158,6 +158,7 @@ func (d *desktop) pushSettings() {
 		d.saveUsage()
 	}
 	d.action("settings", d.preferences)
+	d.action("installation", installation())
 	d.action("usage", d.minutes())
 	if d.warning != "" && d.ready {
 		d.action("error", d.warning)
