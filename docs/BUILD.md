@@ -63,6 +63,7 @@ python3 test_v02.py
 python3 test_routines.py
 python3 test_planner.py
 python3 test_daily_flow.py
+python3 test_personalization.py
 python3 test_setup.py
 python3 test_profiles.py
 python3 test_accessibility.py

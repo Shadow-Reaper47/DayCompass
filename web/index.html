@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-DaaFJonD6kBiEczBZZtwTlFnwTA2cEBJocCCqTy8jFE=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'sha256-FdTmuKkxZNkAYE8xWxUxgTwd0XiESIDqKwXUL6RNg+c=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -685,7 +685,6 @@
     @keyframes rise {
       from {
         transform: translateY(10px);
-        opacity: 0.5;
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -1563,6 +1562,131 @@
     @media (max-width: 360px) {
       .focus-actions button { font-size: 12px; }
       #tools button { font-size: 12px; flex-basis: 86px; }
+    }
+    kbd {
+      color: var(--dim); background: var(--surface); border: 1px solid var(--line);
+      font: 600 12px/1.5 system-ui,sans-serif; padding: 2px 6px; border-radius: 6px; white-space: nowrap;
+    }
+    #quickOpen span, #quickOpen kbd, #quickList [hidden] { display:none; }
+    #quickList { min-width:0; }
+    #quickList button { min-height:46px; width:100%; padding-inline:6px; text-align:left; }
+    #quickList button:focus { background:var(--mint); }
+    @media (min-width:1000px) {
+      body:not(.narrow) #quickOpen { order:-1; width:100%; gap:6px; padding:10px 5px; font-size:13px; }
+      body:not(.narrow) #quickOpen :is(span,kbd) { display:inline; }
+    }
+    @media (max-width:380px) {
+      #actions { gap:3px; }
+      #actions [data-act=lock] { padding-inline:2px; }
+      #quickList button { gap:7px; }
+    }
+    /* Today and profile preferences */
+    [data-sky=afternoon] { --sky:#e2f2fa; }
+    [data-sky=evening] { --sky:#f8e1d5; }
+    [data-sky=night] { --sky:#192640; color:#f5f6ff; }
+    .hero[data-sky] { background:var(--sky,#e2f1e6); }
+    .hero[data-sky]::after { background:linear-gradient(90deg,var(--sky,#e2f1e6) 35%,transparent 72%); }
+    [data-sky=night] :is(.eyebrow,p) { color:#dae5fc; }
+    [data-sky=night] :focus-visible { outline-color:white; }
+    .hero p:empty { display:none; }
+    .hero[data-sky=simple] { padding-block:22px; }
+    .hero[data-sky=simple] p { max-width:100%; }
+    .hero[data-sky=simple]::after { display:none; }
+    .home-panel { min-width:0; overflow-wrap:anywhere; }
+    .dashboard { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:16px; }
+    .dashboard .home-panel>section { height:100%; margin:0 !important; }
+    .home-panel #focusPlan { align-content:center; }
+    .home-panel:last-child:nth-child(odd) { grid-column:1/-1; }
+    .home-date { justify-content:center; margin-top:16px; }
+    #tools .edit-home { margin-left:auto; color:var(--green); background:var(--mint); }
+    .daily-numbers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:14px 0; }
+    .daily-numbers>div { background:var(--mint); padding:12px; border-radius:14px; overflow-wrap:anywhere; }
+    .daily-numbers b,.daily-numbers small { display:block; color:var(--ink); }
+    .daily-numbers b { font-size:1.15em; }
+    .reorder { display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid var(--line); }
+    .reorder .grip { touch-action:none; user-select:none; cursor:grab; padding:4px; color:var(--dim); font-size:22px; }
+    .reorder label { flex:1; min-width:0; gap:8px; overflow-wrap:anywhere; }
+    .reorder input { flex:none; }
+    .reorder button { padding:4px; width:38px; height:40px; font-size:19px; }
+    .reorder button:disabled { opacity:.35; }
+    .reorder.lifting { background:var(--mint); }
+    .reorder.landing { outline:2px dashed var(--green); }
+    [data-density=tight] main .card, .dashboard[data-layout=compact] .card { padding:14px; border-radius:15px; }
+    [data-density=tight] .item, .dashboard[data-layout=compact] .item { padding-block:8px; }
+    [data-density=tight] :is(.stack,.columns), .dashboard[data-layout=compact] { gap:10px; }
+    [data-density=airy] main .item, .dashboard[data-layout=detailed] .item { padding-block:19px; }
+    [data-density=airy] :is(.stack,.columns) { gap:24px; }
+    body[data-text=large] { font-size:17px; }
+    body[data-text=larger] { font-size:19px; }
+    body:is([data-text=large],[data-text=larger]) :is(.card,dialog,.hero,#tools) :is(button,label,small,input,select,textarea) {
+      font-size:var(--reading-size); overflow-wrap:anywhere;
+    }
+    body:is([data-text=large],[data-text=larger]) :is(.card,dialog) .row { flex-wrap:wrap; }
+    body:is([data-text=large],[data-text=larger]) .goal-heat button { font-size:0; }
+    .appearance-sample { background:var(--mint); padding:13px; border-radius:12px; }
+    .appearance-sample b { color:var(--green); display:block; }
+    .appearance-sample span { display:inline-block; margin-top:6px; background:var(--accent);
+      color:var(--buttonText); padding:5px 12px; border-radius:9px; font-weight:600; }
+    @media(max-width:880px) {
+      .dashboard { grid-template-columns:minmax(0,1fr); }
+      .daily-numbers>div { padding:10px 8px; }
+      .daily-numbers small { font-size:12px; }
+    }
+    @media(max-width:600px) {
+      .hero[data-sky]::after { background:linear-gradient(var(--sky,#e2f1e6) calc(100% - 154px),transparent calc(100% - 75px)); }
+      .hero[data-sky] .art { right:-64px; }
+      body[data-text=larger] dialog .two { grid-template-columns:minmax(0,1fr); }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      body:not([data-motion=off]) main[data-page-enter=yes]>.columns { animation:appear var(--pace) ease-out; }
+      body[data-motion=full] main[data-page-enter=yes]>* { animation:rise var(--pace) ease-out; }
+      body[data-motion=full] dialog[open] { animation-duration:var(--pace); }
+      body:not([data-motion=off]) progress::-webkit-progress-value { animation:unfold var(--pace) ease-out; transform-origin:left; }
+      body:not([data-motion=off]) button { transition-duration:var(--pace); }
+    }
+    @keyframes unfold { from { transform:scaleX(.1); } }
+    @keyframes appear { from { transform:translateY(3px); } }
+    .trend-total { background:var(--mint); border-radius:14px; padding:14px; }
+    .trend-total b { display:block; font-size:1.35em; }
+    .trend-total small, .appearance-sample small { color:var(--ink); }
+    .trend-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin:16px 0 8px; text-align:center; }
+    .trend-days span { color:var(--dim); font-weight:600; font-size:12px; }
+    .trend-days button { min-width:0; height:44px; padding:0 0 6px; font-variant-numeric:tabular-nums;
+      border:1px solid var(--line); position:relative; overflow:hidden; border-radius:8px; isolation:isolate; }
+    .trend-days button::before { content:""; position:absolute; bottom:0; width:100%; height:var(--level);
+      background:var(--green); opacity:.18; z-index:-1; }
+    .trend-days button::after { content:""; position:absolute; bottom:0; left:0; width:var(--level); height:4px; background:var(--green); }
+    .category-share { display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; align-items:center;
+      text-align:left; padding:10px 6px; margin-top:6px; overflow-wrap:anywhere; }
+    .category-share[aria-pressed=true] { background:var(--mint); }
+    .share-track { grid-column:1/-1; height:7px; border-radius:6px; overflow:hidden; background:var(--line); }
+    .share-track i { display:block; background:var(--green); height:100%; border-radius:inherit; }
+    #trendRange { text-align:center; }
+    .goal-dial { border-radius:50%; width:46px; height:46px; flex:none; background:conic-gradient(var(--green) var(--value),var(--mint) 0);
+      display:grid; place-items:center; }
+    .goal-dial span { background:var(--surface); width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:11px; }
+    #voiceState { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .voice-bars { display:flex; height:40px; width:40px; gap:3px; justify-content:center; align-items:center;
+      border-radius:50%; background:var(--mint); }
+    .voice-bars i { height:16px; width:3px; border-radius:3px; background:var(--green); }
+    .voice-bars i:nth-child(odd) { height:8px; }
+    .voice-bars i:nth-child(3) { height:24px; }
+    #voiceState[data-state="Preparing audio"] .voice-bars { border:2px dashed var(--green); }
+    @media(prefers-reduced-motion:no-preference) {
+      body:not([data-motion=off]) #voiceState:is([data-state=Speaking],[data-state=Listening]) i {
+        animation:talk calc(270ms + var(--pace)) ease-in-out infinite alternate;
+      }
+      #voiceState i:nth-child(2n) { animation-delay:-.28s !important; }
+      #voiceState i:nth-child(3n) { animation-delay:-.12s !important; }
+    }
+    @keyframes talk { from { transform:scaleY(.45); } to { transform:scaleY(1.25); } }
+    #chat .message { width:fit-content; white-space:normal; border-radius:18px 18px 18px 5px; }
+    #chat .message.mine { border:1px solid var(--line); border-radius:18px 18px 5px 18px; }
+    #chat .message span { white-space:pre-wrap; }
+    #chat .message b { display:block; font-size:12px; margin-bottom:4px; color:var(--green); }
+    @media(max-width:600px) {
+      body[data-text] .card .goal-chart button { font-size:clamp(10px,2.8vw,13px); }
+      #tools button { gap:4px; }
     }
   </style>
   <a id="skipNav" href="#content">Skip to content</a>
@@ -2684,7 +2808,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         btn("nav", "Timetable", "calendar", "plain compact", "Timetable"));
     }
 
-    function findActivity() {
+    function findActivity(date = "", category = "") {
       const logs = ordered([...db.logs]).reverse();
       const categories = [...new Set(logs.map(x => x.cat))].sort();
       dialog("Find activity",
@@ -2733,6 +2857,11 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         append();
         results.children[index]?.querySelector("button").focus();
       };
+      if (date) {
+        filterPeriod.value = "custom";
+        filterFrom.value = filterTo.value = date;
+        filterCat.value = category;
+      }
       filter();
       query.focus({preventScroll:true});
     }
@@ -2743,6 +2872,139 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         goal:goalOf(entry)?.id || "", date:today(), time:nowTime()});
     }
 
+    const homeCards = {focus:"Up next", log:"Day log", care:"Daily care", plan:"Planned", nova:"Nova’s insight", summary:"Day summary"};
+    const homeTools = {timer:"Stopwatch",life:"Life log",reminders:"Reminders",ask:"Ask Nova",find:"Find activity",
+      plan:"Plan activity",goals:"Goals",week:"Week"};
+    function homeOptions(d = {}) {
+      const keys = Object.keys(homeCards), tools = Object.keys(homeTools);
+      const clean = (list, allowed, fallback) => Array.isArray(list)
+        ? [...new Set(list.filter(x => allowed.includes(x)))] : fallback;
+      return {
+        order:[...new Set([...clean(d?.order, keys, []), ...keys])],
+        hidden:clean(d?.hidden, keys, ["summary"]),
+        tools:clean(d?.tools, tools, tools.slice(0,5)),
+        layout:["compact","detailed"].includes(d?.layout) ? d.layout : "comfortable",
+        encouragement:d?.encouragement !== false,
+      };
+    }
+    function editDashboard() {
+      const options = homeOptions(db.dashboard);
+      const choices = [["compact","Compact"],["comfortable","Comfortable"],["detailed","Detailed"]];
+      dialog("Customize Today",
+        select("Card layout","layout",options.layout,choices) +
+        '<small id="layoutInfo"></small><b>Cards</b><small>Drag a handle or use the arrows. Uncheck a card to hide it.</small>' +
+        '<div id="homeOrder"></div><div class="sr-only" id="orderStatus" role="status"></div>' +
+        details("Quick buttons",Object.entries(homeTools).map(([id,name]) =>
+          check("tools",id,name,options.tools.includes(id))).join("") +
+          "<small>A running stopwatch stays visible until you finish it.</small>") +
+        check("encourage","yes","Show daily encouragement",options.encouragement) +
+        '<button type="button" class="soft" id="homeReset">Restore defaults</button>',
+        f => {
+          const order = rows().map(row => row.dataset.name);
+          db.dashboard = {order,hidden:order.filter(id => !f.getAll("cards").includes(id)),
+            tools:f.getAll("tools"),layout:f.get("layout"),encouragement:f.has("encourage")};
+          if (save()) toast("Today updated for this profile.");
+        }, "Save dashboard");
+      const list = $("#homeOrder"), rows = () => [...list.children], layout = form.elements.layout;
+      layout.onchange = () => $("#layoutInfo").textContent = ({
+        compact:"Tighter spacing for a shorter page.",
+        comfortable:"A balanced view of your day.",
+        detailed:"Adds daily totals and roomier cards."
+      })[layout.value];
+      function render(options) {
+        layout.value = options.layout;
+        layout.onchange();
+        list.innerHTML = options.order.map(id =>
+          '<div class="reorder" data-name="'+id+'"><span class="grip" aria-hidden="true">⠿</span>' +
+          check("cards",id,homeCards[id],!options.hidden.includes(id)) +
+          [-1,1].map(dir => '<button type="button" class="soft" data-dir="'+dir+'" aria-label="Move '+
+            homeCards[id]+(dir<0?' up':' down')+'">'+(dir<0?'↑':'↓')+'</button>').join("")+'</div>').join("");
+        markEdges();
+      }
+      function markEdges() {
+        for (const row of rows()) {
+          row.querySelector('[data-dir="-1"]').disabled = !row.previousElementSibling;
+          row.querySelector('[data-dir="1"]').disabled = !row.nextElementSibling;
+        }
+      }
+      function move(row, target, button) {
+        if (!target || target === row) return;
+        const order = rows();
+        list.insertBefore(row,order.indexOf(row)<order.indexOf(target) ? target.nextSibling : target);
+        markEdges();
+        const position = rows().indexOf(row)+1;
+        $("#orderStatus").textContent = homeCards[row.dataset.name]+" moved to position "+position+" of "+order.length;
+        if (button) (button.disabled ? row.querySelector("button:enabled") : button).focus({preventScroll:true});
+        row.scrollIntoView({block:"nearest"});
+      }
+      list.onclick = e => {
+        const b = e.target.closest("[data-dir]");
+        if (!b) return;
+        const row = b.parentElement;
+        move(row, rows()[rows().indexOf(row)+Number(b.dataset.dir)], b);
+      };
+      // Pointer capture also works on touchscreens without a native drag-and-drop API.
+      list.onpointerdown = e => {
+        if (!e.isPrimary || e.button !== 0 || !e.target.matches(".grip")) return;
+        const row = e.target.parentElement;
+        list.setPointerCapture(e.pointerId);
+        row.classList.add("lifting");
+        const target = y => rows().find(r => r.getBoundingClientRect().bottom >= y) || list.lastElementChild;
+        list.onpointermove = ev => {
+          if (ev.pointerId !== e.pointerId) return;
+          const item = target(ev.clientY);
+          for (const r of rows()) r.classList.toggle("landing", r === item && r !== row);
+        };
+        list.onpointerup = ev => {
+          if (ev.pointerId === e.pointerId) move(row, target(ev.clientY));
+        };
+        list.onlostpointercapture = () => {
+          for (const r of rows()) r.classList.remove("lifting","landing");
+          list.onpointerup = list.onpointermove = null;
+        };
+      };
+      $("#homeReset").onclick = () => {
+        const defaults = homeOptions();
+        render(defaults);
+        for (const box of form.querySelectorAll('[name="tools"]')) box.checked = defaults.tools.includes(box.value);
+        form.elements.encourage.checked = true;
+        $("#layoutInfo").textContent = "Defaults restored in this preview. Save to apply.";
+      };
+      render(options);
+    }
+    function landscape(hour) {
+      const period = hour < 5 || hour >= 21 ? "night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+      const colors = {
+        morning:[], afternoon:["#badff6","#fff0ce","#fff4aa","#ffce54","#95caca","#5ea698"],
+        evening:["#b9a2d7","#ffa975","#ffbe83","#fff0cb","#977f9e","#625e88"],
+        night:["#101d3b","#465989","#58688e","#fff4cd","#45577b","#283959"],
+      }[period];
+      let art = scene;
+      colors.forEach((color,i) => {
+        art = art.replace(["#d7e9e3","#ffe8bf","#ffebbb","#ffbc6e","#aac8b6","#75a895"][i],color);
+      });
+      if (period === "night") art = art.replace(/<path fill="#fff8df".*\n<path stroke="#385f54".*/,
+        '<circle cx="570" cy="77" r="43" fill="#58688e"/><path stroke="#ffeac3" stroke-width="3" stroke-linecap="round" d="M406 48h.1M463 20h.1M655 61h.1M390 100h.1M720 28h.1M793 16h.1"/>');
+      return {art,period};
+    }
+    function dayMetrics(logs, status) {
+      const count = db.chores.filter(c => db.complete[day]?.includes(c)).length;
+      return '<div class="daily-numbers">' + [[duration(sum(logs)),"Logged"],[status.completed+" / "+status.total,"Plans done"],
+        [count+" / "+db.chores.length,"Daily care"]].map(([n,label]) => '<div><b>'+n+'</b><small>'+label+'</small></div>').join("")+'</div>';
+    }
+    function homeButtons(options) {
+      const buttons = {
+        timer:btn("timer","<span>"+(db.running ? displayTime() : "Stopwatch")+"</span>","timer",db.running ? "running" : "","","Stopwatch"),
+        life:btn("nav","Life log","Exercise","","Life"), reminders:btn("nav","Reminders","bell","","Reminders"),
+        ask:btn("nav","Ask Nova","spark","","Nova"), find:btn("findActivity","Find activity","search"),
+        plan:btn("planOnce","Plan activity","plus"), goals:btn("nav","Goals","goal","","Goals"),
+        week:btn("nav","Week","week","","Week")
+      };
+      const shown = new Set(options.tools);
+      if (db.running) shown.add("timer");
+      return '<div id="tools">'+[...shown].map(id=>buttons[id]).join("") +
+        btn("editDashboard","Customize Today","settings","edit-home")+"</div>";
+    }
     function home() {
       const logs = ordered(db.logs.filter((x) => x.date === day));
       const status = dayStatus(day,logs);
@@ -2755,19 +3017,33 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               "."
             : fmt(day, { weekday: "long", month: "short", day: "numeric" });
       const latest = logs.at(-1);
-      const hero = `<section class="hero">${scene}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1 tabindex="-1">${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : "A little structure for a calmer day."}</p><div class="group">${day <= today() ? btn("log", "Log activity", "plus", "primary") : btn("planOnce", "Plan this day", "plus", "primary")}${day !== today() ? btn("jump","Back to today","today","plain",today()) : !db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
+      const options = homeOptions(tourStep < 0 ? db.dashboard : undefined);
+      const {art,period} = db.lite ? {art:"",period:"simple"} : landscape(h);
+      const thought = ["A little structure for a calmer day.","Make space for something you enjoy.",
+        "Start with one small step.","Rest belongs in your plan, too.","Give one task your full attention.",
+        "Keep the next step simple.","Take a moment to notice your progress."][Math.floor(Date.parse(day)/86400000)%7] || "";
+      const hero = `<section class="hero" data-sky="${period}">${art}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1 tabindex="-1">${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : ""}${day === today() && options.encouragement ? " "+thought : ""}</p><div class="group">${day <= today() ? btn("log", "Log activity", "plus", "primary") : btn("planOnce", "Plan this day", "plus", "primary")}${day !== today() ? btn("jump","Back to today","today","plain",today()) : !db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
       const note = `<section class="card note"><div class="group">${icon("spark", 23)}<h2>Nova’s insight</h2></div>${latest ? `<p><b>${esc(latest.title)}</b> · ${insight(latest).label}</p><p>${esc(insight(latest).reason)}</p>` : empty(db.matters ? "Your priorities today: " + esc(db.matters) : "Tell me what matters to you. I’ll use your ratings, goals and time to help you spot patterns.")}${btn("settings", "Calibrate", "settings")}</section>`;
       const welcome =
         win && !db.configured
           ? `<div class="card row" style="margin-top:16px;padding:14px 18px"><span class="grow">Run at sign-in or show a floating widget?<small>Both are off. Closing DayCompass keeps it in the tray.</small></span>${btn("settings", "Choose", "settings", "soft")}</div>`
           : "";
-      return (
-        hero +
-        focusPlan(status) +
-        welcome +
-        `<div id="tools">${btn("timer", "<span>" + (db.running ? displayTime() : "Stopwatch") + "</span>", "timer", db.running ? "running" : "", "", "Stopwatch")}${btn("nav", "Life log", "Exercise", "", "Life")}${btn("nav", "Reminders", "bell", "", "Reminders")}${btn("nav", "Ask Nova", "spark", "", "Nova")}${btn("findActivity","Find activity","search")}</div><div class="columns"><div class="stack">${card(head("Day log", dateNav(day === today() ? "Today" : fmt(day), 1)) + (logs.map(logRow).join("") || empty(day > today() ? "Plan this day now. Log activities when the day arrives." : "Nothing logged yet. Tap a planned activity below or log your own.")) + gapPrompt(logs))}
- ${planCard(status)}</div><div class="stack">${checklist()}${note}</div></div>`
-      );
+      const cards = {
+        focus:() => focusPlan(status),
+        log:() => card(head("Day log", dateNav(day === today() ? "Today" : fmt(day), 1)) +
+          (logs.map(logRow).join("") || empty(day > today() ? "Plan this day now. Log activities when the day arrives." :
+            "Nothing logged yet. Tap a plan or log your own activity.")) + gapPrompt(logs)),
+        plan:() => planCard(status), care:checklist, nova:() => note,
+        summary:() => card(head("Day summary") + dayMetrics(logs,status) +
+          btn("nav","Review week","week","soft compact","Week"))
+      };
+      const visible = options.order.filter(id => !options.hidden.includes(id) && (id !== "focus" || day === today()));
+      const top = visible[0] === "focus" ? cards[visible.shift()]() : "";
+      const dateBar = options.hidden.includes("log") ? '<div class="row home-date">'+dateNav(fmt(day),1)+'</div>' : "";
+      const panels = visible.map(id => '<div class="home-panel" data-panel="'+id+'">'+cards[id]()+'</div>');
+      return hero + top + welcome + homeButtons(options) + dateBar +
+        (options.layout === "detailed" && !visible.includes("summary") ? dayMetrics(logs,status) : "") +
+        '<div class="columns dashboard" data-layout="'+options.layout+'">'+panels.join("")+'</div>';
     }
     // Calendar periods use inclusive local dates. Version 0.1 goals are weekly time goals.
     const goalPeriods = [
@@ -2930,6 +3206,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                 : "";
             return `<article class="goal-block">
     <button type="button" class="item" data-act="goal" data-val="${esc(g.id)}">
+     <span class="goal-dial" aria-hidden="true" style="--value:${Math.min(100,pct)}%"><span>${Math.min(100,pct)}%</span></span>
      <span class="grow"><small>${period} · ${rangeLabel(a, b)}</small><b>${esc(g.title)}</b>
      <small>${esc(goalAmount(g, value))} of ${esc(goalAmount(g, target))} · ${pct}%${status ? " · " + status : ""}</small>
      <progress aria-label="${esc(g.title)}" max="${target}" value="${Math.min(value, target)}"></progress>
@@ -3180,6 +3457,108 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
   <div class="heat-key muted"><span>0m</span>${[0, 1, 2, 3, 4].map((n) => '<i class="heat-' + n + '"></i>').join("")}<span>3h+</span></div>`,
       );
     }
+    function trendPeriod(anchor, period, category, current = today()) {
+      const [first,last] = goalWindow({period},anchor);
+      if (first > current) return null;
+      const end = last < current ? last : current;
+      const monthly = period === "monthly";
+      const before = monthly ? monthStep(first,-1) : shift(first,-7);
+      const length = 1 + (Date.parse(end)-Date.parse(first))/86400000;
+      const priorEnd = end === last ? shift(first,-1) : shift(before,length-1);
+      const through = priorEnd < first ? priorEnd : shift(first,-1);
+      const totals = new Map(), groups = new Map();
+      let previous = 0, total = 0;
+      for (const x of db.logs) {
+        if (x.date < before || x.date > end) continue;
+        const chosen = !category || x.cat === category;
+        if (x.date < first) {
+          if (chosen && x.date <= through) previous += x.min;
+          continue;
+        }
+        groups.set(x.cat,(groups.get(x.cat) || 0)+x.min);
+        if (chosen) {
+          total += x.min;
+          totals.set(x.date,(totals.get(x.date) || 0)+x.min);
+        }
+      }
+      let run = 0, best = 0;
+      const days = Array.from({length},(_,i) => {
+        const date = shift(first,i), minutes = totals.get(date) || 0;
+        run = minutes ? run+1 : 0;
+        best = Math.max(best,run);
+        return {date,minutes};
+      });
+      return {first,last,end,before,through,previous,total,best,days,groups};
+    }
+    function exploreTrends() {
+      let anchor = day;
+      const categories = [...new Set(db.logs.map(x => x.cat))].sort();
+      dialog("Explore trends",two(
+        select("Period","period","weekly",[["weekly","Weekly"],["monthly","Monthly"]]),
+        select("Category","category","",[["","All categories"], ...pairs(categories)])) +
+        '<div class="row"><button class="icon" type="button" id="earlier" aria-label="Earlier period">'+icon("left")+'</button>' +
+        '<b id="trendRange"></b><button class="icon" type="button" id="later" aria-label="Later period">'+icon("right")+'</button></div>' +
+        '<div id="trendContent"></div>', () => modal.close(), "Done");
+      const {period,category} = form.elements;
+      function render() {
+        const month = period.value === "monthly";
+        const [a,b] = goalWindow({period:period.value},anchor);
+        $("#trendRange").textContent = rangeLabel(a,b);
+        $("#later").disabled = b >= today();
+        const result = trendPeriod(anchor,period.value,category.value);
+        const panel = $("#trendContent");
+        if (!result) {
+          panel.innerHTML = empty("This period has not started. Choose an earlier period.");
+          return;
+        }
+        const {first,end,before,through,total,previous,best,days,groups} = result;
+        const change = total - previous;
+        const comparison = change === 0 ? "Same total" : duration(Math.abs(change)) + (change>0 ? " more" : " less");
+        const max = Math.max(1,...days.map(x => x.minutes));
+        const leading = (asDate(first).getDay()+6)%7;
+        const dates = days.map(({date,minutes},i) =>
+          '<button type="button" data-date="'+date+'" title="'+fmt(date)+' · '+duration(minutes)+'" aria-label="'+
+          fmt(date,{weekday:"short",month:"short",day:"numeric"})+', '+duration(minutes)+
+          '" style="--level:'+100*minutes/max+'%;'+(!i?'grid-column:'+(1+leading):'')+'">'+ Number(date.slice(-2)) +'</button>').join("");
+        const all = [...groups.values()].reduce((n,v)=>n+v,0);
+        const breakdown = [...groups].sort((a,b)=>b[1]-a[1]).map(([cat,n])=>
+          '<button type="button" class="category-share" data-filter="'+esc(cat)+'" aria-pressed="'+(category.value===cat)+'">'+
+          '<span>'+esc(cat)+'</span><span>'+duration(n)+' · '+Math.round(n*100/all)+'%</span>'+
+          '<span class="share-track"><i style="width:'+100*n/all+'%"></i></span></button>').join("");
+        panel.innerHTML = '<div class="trend-total" role="status"><b>'+duration(total)+' logged</b><small>'+rangeLabel(first,end)+
+          ' · '+comparison+(change?' than ':' as ')+rangeLabel(before,through)+' ('+duration(previous)+')</small></div>' +
+          '<div class="trend-days">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>"<span>"+x+"</span>").join("")+dates+'</div>' +
+          '<small>Bars show time per day. Select a date to open its log.</small>' +
+          '<p>Longest streak in this '+(month?"month":"week")+' · <b>'+best+(best===1?" day":" days")+'</b></p>' +
+          '<h3>Time by category</h3>'+(breakdown ? '<small>Share of all logged time. Select a category to filter the calendar.</small>'+breakdown : empty("No activities logged yet."));
+        panel.querySelectorAll("[data-date]").forEach(button => button.onclick = () => {
+          modal.close();
+          if (homeOptions(db.dashboard).hidden.includes("log") || category.value) {
+            findActivity(button.dataset.date,category.value);
+            return;
+          }
+          day = button.dataset.date;
+          view = "Today";
+          draw();
+          window.scrollTo(0,0);
+          main.querySelector("h1")?.focus({preventScroll:true});
+        });
+        const shares = [...panel.querySelectorAll("[data-filter]")];
+        shares.forEach((button,i) => button.onclick = () => {
+          category.value = category.value === button.dataset.filter ? "" : button.dataset.filter;
+          render();
+          panel.querySelectorAll("[data-filter]")[i]?.focus({preventScroll:true});
+        });
+      }
+      function step(direction) {
+        anchor = period.value === "monthly" ? monthStep(anchor,direction) : shift(anchor,7*direction);
+        render();
+      }
+      $("#earlier").onclick = () => step(-1);
+      $("#later").onclick = () => step(1);
+      period.onchange = category.onchange = render;
+      render();
+    }
     function week() {
       const ls = ordered(weekLogs()),
         days = Array.from({ length: 7 }, (_, i) => shift(start(), i));
@@ -3206,7 +3585,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         .join("");
       return `<div class="week-heading">${pageHead("Week", dateNav(rangeLabel(days[0], days[6]), 7))}</div>
  <div class="columns"><div class="stack">
- ${card(head(duration(sum(ls)) + " logged") + chart)}
+ ${card(head(duration(sum(ls)) + " logged") + chart + btn("exploreTrends","Explore trends","week","soft"))}
  <section class="card note goal-review">${head("Weekly review", icon("spark", 22))}${weeklySummary(day)
    .split("\n")
    .map((s) => "<p>" + esc(s) + "</p>")
@@ -3345,12 +3724,15 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       const nav = $("nav");
       if (nav.childElementCount !== 6)
-        nav.innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
+        nav.innerHTML = plannerPages
           .map((n, i) => btn("nav", n, ["today", "list", "calendar", "week", "goal", "spark"][i], "", n))
           .join("");
       for (const button of nav.children) {
         const active = button.dataset.val === view;
         button.classList.toggle("active", active);
+        const key = "Alt+" + (plannerPages.indexOf(button.dataset.val) + 1);
+        button.setAttribute("aria-keyshortcuts", key);
+        button.title = button.dataset.val + " (" + key + ")";
         if (active) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       }
@@ -3358,12 +3740,19 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         '<div id="collapse">' +
         btn("collapse", "", db.narrow ? "right" : "left", "icon", "", "Toggle sidebar") +
         "</div>" +
+        '<button class="icon" id="quickOpen" data-act="quickActions" aria-label="Quick actions" aria-keyshortcuts="Control+k" title="Quick actions (Ctrl + K)">' +
+          icon("search") + '<span>Quick actions</span><kbd>Ctrl K</kbd></button>' +
         btn("settings", "", "settings", "icon", "", "Settings") +
         btn("log", "", "plus", "primary", "", "Add activity") +
         (hasPin() ? btn("lock", "Lock", "", "plain") : "");
       const actionsNode = $("#actions");
       if (renderedActions !== actions || !actionsNode.childElementCount) {
         actionsNode.innerHTML = actions;
+        for (const [act, key] of [["log","Alt+L"],["settings","Control+,"]]) {
+          const button = actionsNode.querySelector('[data-act="'+act+'"]');
+          button.setAttribute("aria-keyshortcuts",key);
+          button.title = button.getAttribute("aria-label") + " (" + key + ")";
+        }
         renderedActions = actions;
       }
       renderMemo = {words:new Map(), insights:new Map(), categories:null, sorted:new Set()};
@@ -3406,6 +3795,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         if (focusMain) main.querySelector("h1")?.focus({preventScroll:true});
         else if (restoreFocus) restoreFocus();
       }
+      if (view === "Nova") showVoiceState();
       markTarget();
     }
 
@@ -3444,6 +3834,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       $("#discardPrompt button").focus();
     }
     function dialog(title, content, submit, label = "Save", remove) {
+      const wasPreviewing = !!form.elements.textSize;
       stopPreview();
       if (speechJob || deviceSpeaking || listening) stopVoice();
       cancelProvider();
@@ -3456,6 +3847,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         '<button class="primary">' +
         label +
         "</button></div>";
+      if (wasPreviewing) applyTheme();
       const heading = form.querySelector("h2");
       heading.id = "dialogTitle";
       heading.tabIndex = -1;
@@ -3500,6 +3892,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       input("Minutes", "min", n, "number", `required min="1" max="${max}"`);
 
     const palettes = {
+      Lagoon: ["#eff9f7", "#ffffff", "#096462", "#d6efea"],
+      Linen: ["#f7f4ee", "#fffefa", "#785032", "#f5e8d5"],
+      Dusk: ["#17192c", "#22263b", "#6056af", "#303456", true],
+      AMOLED: ["#000000", "#000000", "#186557", "#142d28", true],
       Meadow: ["#f6f7f2", "#ffffff", "#19634f", "#e6f3e9"],
       Fjord: ["#eff5fa", "#ffffff", "#245f92", "#dcecfb"],
       Iris: ["#f5f2fb", "#ffffff", "#6e4c98", "#ece4fb"],
@@ -3517,13 +3913,20 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     media.addEventListener("change", () => applyTheme());
     let appliedTheme = "";
     function applyTheme(theme = setup?.theme ?? db.theme) {
-      const motion = setup?.motion ?? db.motion ?? "subtle";
-      const signature = JSON.stringify([theme, media.matches, db.color, motion, !!db.narrow]);
+      const preview = modal.open && !setup && !locked && form.elements.textSize ? form.elements : null;
+      if (preview) theme = preview.theme.value;
+      const color = preview ? (preview.tint.checked ? preview.color.value : "") : db.color;
+      const text = preview?.textSize.value ?? db.textSize;
+      const density = preview?.density.value ?? db.density;
+      const speed = preview?.speed.value ?? db.speed;
+      const lite = preview?.lite.checked ?? db.lite;
+      const motion = lite ? "off" : preview?.motion.value ?? setup?.motion ?? db.motion ?? "subtle";
+      const signature = JSON.stringify([theme, media.matches, color, motion, text, density, speed, !!db.narrow]);
       if (signature === appliedTheme) return;
       appliedTheme = signature;
       const [paper, surface, primary, mint, dark] =
         palettes[Object.hasOwn(palettes, theme) ? theme : media.matches ? "Midnight" : "Meadow"];
-      const c = typeof db.color === "string" && /^#[a-f0-9]{6}$/i.test(db.color) ? db.color : primary;
+      const c = typeof color === "string" && /^#[a-f0-9]{6}$/i.test(color) ? color : primary;
       const accent = [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16));
       // WCAG relative luminance. Use whichever foreground gives the higher contrast.
       const luminance = accent.reduce((sum, byte, i) => {
@@ -3545,6 +3948,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       };
       for (const [k, v] of Object.entries(variables)) document.documentElement.style.setProperty("--" + k, v);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      document.body.dataset.text = ["large","larger"].includes(text) ? text : "standard";
+      document.body.dataset.density = ["tight","airy"].includes(density) ? density : "normal";
+      document.body.style.setProperty("--reading-size", text === "larger" ? "18px" : "16px");
+      document.body.style.setProperty("--pace", (speed === "fast" ? 120 : speed === "slow" ? 420 : 220) + "ms");
       document.body.dataset.motion = motion;
       document.body.classList.toggle("narrow", !!db.narrow);
     }
@@ -3620,17 +4027,25 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         const sample = $("#motionSample");
         sample.getAnimations().forEach((a) => a.cancel());
         const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const full = field.value === "full", off = field.value === "off";
+        const full = field.value === "full", off = field.value === "off" || (form.elements.lite?.checked ?? db.lite);
         $("#motionHint").textContent = reduced ? "Your device limits motion. Animations are paused."
           : off ? "No animations. Changes appear instantly."
-          : full ? "Pages slide gently into view." : "Controls change color with a soft fade.";
+          : full ? "Pages slide gently into view." : "Controls change color and pages move slightly.";
         $("#previewMotion").disabled = reduced || off;
         if (!play || reduced || off) return;
         sample.animate(full
           ? [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }]
-          : [{ color: "transparent" }, { color: "var(--green)" }],
-          { duration: 420, easing: "ease-out" });
+          : [{ transform: "translateY(3px)" }, { transform: "translateY(0)" }],
+          { duration: parseInt(document.body.style.getPropertyValue("--pace")) * 2 || 420, easing: "ease-out" });
       };
+      if (form.elements.textSize) {
+        for (const name of ["theme","color","tint","textSize","density","motion","speed","lite"])
+          form.elements[name].addEventListener("input", () => {
+            if (name === "color") form.elements.tint.checked = true;
+            applyTheme();
+            if (name === "lite" || name === "speed") replay(true);
+          });
+      }
       field.onchange = () => replay(true);
       $("#previewMotion").onclick = () => replay(true);
       replay(false);
@@ -3883,7 +4298,22 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               check("tint", "yes", "Custom accent", !!db.color),
               input("Accent color", "color", db.color || "#19634f", "color"),
             ) +
+            two(select("Text size","textSize",db.textSize || "standard",
+              [["standard","Standard"],["large","Large"],["larger","Extra large"]]),
+              select("Spacing","density",db.density || "normal",
+              [["normal","Standard"],["tight","Compact"],["airy","Roomy"]])) +
+            '<div class="appearance-sample"><b>Morning walk</b><small>08:00 · 30 minutes</small><span>On track</span></div>' +
+            "<small>Preview changes live. Close without saving to restore your previous look.</small>" +
+            select("Animation speed","speed",db.speed || "normal",
+              [["fast","Fast"],["normal","Normal"],["slow","Slow"]]) +
+            check("lite","yes","Performance mode · disable motion and scenery",db.lite) +
             motionOptions(db),
+        ) +
+        details(
+          "Keyboard shortcuts",
+          "<small>Use these outside text fields and dialogs while DayCompass is active. Press Escape to dismiss a dialog.</small>" +
+            [["Ctrl+K","Quick actions"], ...plannerCommands().filter(([key]) => key), ["Ctrl+Z","Undo recent change"]]
+              .map(([key,name]) => '<div class="row"><span>' + name + '</span>' + keyLabel(key) + '</div>').join(""),
         ) +
         details(
           "Schedule & reminders",
@@ -3992,8 +4422,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       categories = all;
       Object.assign(db, { enabled, custom, color: f.has("tint") ? f.get("color") : "", configured: true });
-      for (const k of ["tone", "theme", "motion", "missed", "quietFrom", "quietTo"]) db[k] = f.get(k);
-      for (const k of ["remind", "privateReminders", "sound", "gaps", "voice", "streaks", "rewards", "androidUsage"])
+      for (const k of ["tone", "theme", "motion", "textSize", "density", "speed", "missed", "quietFrom", "quietTo"]) db[k] = f.get(k);
+      for (const k of ["remind", "lite", "privateReminders", "sound", "gaps", "voice", "streaks", "rewards", "androidUsage"])
         db[k] = f.has(k);
       db.speaker = speakerFor(f.get("speaker"));
       db.speechRate = rateFor(f.get("speechRate"));
@@ -4449,13 +4879,29 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     let messages = [],
       listening = false,
       recognizer = null;
+    function showVoiceState() {
+      const indicator = $("#voiceState");
+      if (!indicator) return;
+      const state = listening ? "Listening" : deviceSpeaking || speechJob?.count ? "Speaking" :
+        speechJob ? "Preparing audio" : "On this device";
+      indicator.dataset.state = state;
+      indicator.querySelector("b").textContent = state;
+      const button = $("#askNova [data-act=listen]");
+      const label = listening ? "Stop listening" : "Listen";
+      if (button && button.getAttribute("aria-label") !== label) {
+        button.setAttribute("aria-label", label);
+        button.lastChild.textContent = label;
+      }
+    }
     function novaPage() {
       const chat = messages
-        .map((m) => `<div class="message ${m.mine ? "mine" : ""}">${esc(m.text)}</div>`)
+        .map((m) => `<div class="message ${m.mine ? "mine" : ""}"><b>${m.mine ? "You" : "Nova"}</b><span>${esc(m.text)}</span></div>`)
         .join("");
       return (
         pageHead("Nova", btn("settings", "Personalize", "settings")) +
-        `<div class="columns"><div class="stack">${card(`<div class="group">${sym("spark")}<b>On this device</b><span class="pill">Offline</span></div>
+        `<div class="columns"><div class="stack">${card(`<div id="voiceState" role="status">
+   <span class="voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+   <b>On this device</b><span class="pill">Offline</span></div>
  <div class="flex" style="margin:10px 0">
    ${btn("voiceSettings", "Voice settings", "", "soft compact")}
    <small>${db.voice ? "Automatic · " + speakerLabel(speakerFor(db.speaker)) : "Read aloud on demand"}</small>
@@ -4580,6 +5026,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     function deviceFinished() {
       if (!deviceSpeaking) return;
       deviceSpeaking = false;
+      showVoiceState();
       if ($("#stopReading")) $("#stopReading").hidden = true;
       if ($("#readingStatus")) $("#readingStatus").textContent = "";
       if (previewing && $("#voiceHint")) {
@@ -4601,6 +5048,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       text = spokenText(text);
       if (speaker !== "device") return playNatural(text, speaker, rateFor(db.speechRate));
       deviceSpeaking = true;
+      showVoiceState();
       if (!previewing && $("#stopReading")) {
         $("#stopReading").hidden = false;
         $("#readingStatus").textContent = "Using device voice…";
@@ -4668,6 +5116,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const job = speechJob;
       if (!job) return;
       speechJob = null;
+      showVoiceState();
       clearTimeout(job.timeout);
       job.context.close().catch(() => {});
       if (!job.sample && !job.done) releaseEngine();
@@ -4740,6 +5189,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       const job = { text, speaker, rate, sample, context, count:0, end:0, done:false };
       speechJob = job;
+      showVoiceState();
       const status = preview ? $("#voiceHint") : $("#readingStatus");
       if (status) status.textContent = sample ? "Loading sample…" : "Nova is preparing your reply…";
       if (!preview && $("#stopReading")) $("#stopReading").hidden = false;
@@ -4780,6 +5230,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         const start = Math.max(job.end, context.currentTime);
         job.end = start + buffer.duration / pace + 0.04;
         job.count++;
+        showVoiceState();
         source.start(start);
         if (status) status.textContent = sample ? "Playing a local sample…" : "Nova is speaking…";
       };
@@ -4808,6 +5259,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       stopNatural();
       listening = false;
       recognizer?.abort();
+      showVoiceState();
       if (win) post({ type: "stopVoice" });
       android?.stopListening();
       android?.stopSpeaking();
@@ -4945,6 +5397,15 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function extraAction(act, val, b) {
       switch (act) {
+        case "exploreTrends":
+          exploreTrends();
+          break;
+        case "editDashboard":
+          editDashboard();
+          break;
+        case "quickActions":
+          quickActions();
+          break;
         case "dayPreset":
           for (const field of form.querySelectorAll('[name="days"]')) field.checked = val.includes(field.value);
           break;
@@ -6121,7 +6582,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       ],
       [
         "Today",
-        ".columns .stack:last-child .card",
+        '[data-panel=care] .card',
         "check",
         "Check off daily care",
         "Tap a task to mark it done for that date. Tap again to undo. Choose Customize, then Daily care to change the list.",
@@ -6276,7 +6737,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         <div class="row">${i ? '<button id="tourBack">Back</button>' : "<span></span>"}
           <button class="primary" id="tourNext">${i + 1 === lessons.length ? "Finish tour" : "Next tip"}${icon("right")}</button></div>`;
       $("#topics select").onchange = (e) => showLesson(+e.target.value);
-      $("#stopTour").onclick = endTour;
+      $("#stopTour").onclick = () => { endTour(); draw(); };
       if (i) $("#tourBack").onclick = () => showLesson(i - 1);
       $("#tourNext").onclick = () => showLesson(i + 1);
       $("#coach h2").focus({ preventScroll: true });
@@ -6285,14 +6746,99 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     window.addEventListener("resize", placeLesson);
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && tourStep >= 0 && !modal.open) endTour();
+      if (e.key === "Escape" && tourStep >= 0 && !modal.open) { endTour(); draw(); }
+    });
+    // Local to the foreground window. The Windows tray hotkey has its own Ctrl+Alt binding.
+    const plannerPages = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"];
+    function visitPage(page) {
+      if (view === "Nova" && page !== view && $("#askNova input")?.value.trim()) {
+        $("#askNova input").focus();
+        toast("Send or clear your draft before switching pages with a shortcut.");
+        return;
+      }
+      if (view === "Nova") stopVoice();
+      view = page;
+      if (page === "Today") day = today();
+      draw();
+      window.scrollTo(0,0);
+      (page === "Nova" ? $("#askNova input") : main.querySelector("h1"))?.focus({preventScroll:true});
+    }
+    function plannerCommands() {
+      return [
+        ["Alt+L", day > today() ? "Plan on selected date" : "Log activity", "plus", () => $("#actions [data-act=log]").click(), "add entry"],
+        ["Alt+P", "Plan activity", "calendar", () => planSession(day), "schedule session"],
+        ["Ctrl+Shift+F", "Find activity", "search", findActivity, "history search"],
+        ["Alt+T", "Stopwatch", "timer", stopwatch, "timer"],
+        ["Ctrl+,", "Settings", "settings", settings, "preferences"],
+        ...plannerPages.map((name, i) => ["Alt+" + (i+1),name,
+          ["today","list","calendar","week","goal","spark"][i], () => visitPage(name),""]),
+        ["", "Explore trends", "week", exploreTrends, "monthly weekly categories streak chart analytics"],
+        ["", "Customize Today", "settings", editDashboard, "dashboard home cards"],
+        ["", "Life log", "Exercise", () => visitPage("Life"), "health sleep meals"],
+        ["", "Reminders", "bell", () => visitPage("Reminders"), "notifications"],
+      ];
+    }
+    const keyLabel = key => key ? '<kbd>' + key.replaceAll("+", " + ") + '</kbd>' : "";
+    function shortcutsAllowed() {
+      return !locked && !setup && !recovery && !deletingProfile && tourStep < 0 && !document.hidden;
+    }
+    function quickActions() {
+      if (modal.open || !shortcutsAllowed()) return;
+      const items = plannerCommands();
+      dialog("Quick actions",
+        '<label>Find an action<input type="text" id="quickQuery" enterkeyhint="go" autocomplete="off" placeholder="Try timer, goals or history"></label>' +
+        '<small id="quickHint" role="status"></small><div id="quickList"></div>',
+        () => $("#quickList button:not([hidden])")?.click(), "Open first result");
+      const query = $("#quickQuery"), list = $("#quickList");
+      const first = form.querySelector("button.primary");
+      list.innerHTML = items.map(([key,name,ic]) =>
+        '<button type="button" class="item">' + icon(ic) + '<span class="grow">' + name + '</span>' + keyLabel(key) + '</button>').join("");
+      const rows = [...list.children];
+      rows.forEach((row,i) => row.onclick = () => {
+        if (!modal.open || !row.isConnected || !shortcutsAllowed()) return;
+        modal.close();
+        items[i][3]();
+      });
+      query.oninput = () => {
+        const words = query.value.toLowerCase().trim().split(/\s+/);
+        const matches = rows.filter((row,i) => {
+          const text = (items[i][1]+" "+items[i][4]).toLowerCase();
+          row.hidden = !words.every(w => text.includes(w));
+          return !row.hidden;
+        });
+        first.disabled = !matches.length;
+        $("#quickHint").textContent = !matches.length ? "No results. Try a different action." :
+          "Enter opens the first result. Use the arrow keys to choose another.";
+      };
+      const move = e => {
+        if (e.isComposing || !["ArrowDown","ArrowUp"].includes(e.key)) return;
+        const visible = rows.filter(row => !row.hidden);
+        if (!visible.length) return;
+        e.preventDefault();
+        const choices = [query,...visible];
+        choices[(choices.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length].focus();
+      };
+      query.onkeydown = list.onkeydown = move;
+      query.oninput();
+      query.focus({preventScroll:true});
+    }
+    document.addEventListener("keydown", e => {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || e.metaKey ||
+          e.ctrlKey === e.altKey || e.getModifierState("AltGraph") || modal.open || !shortcutsAllowed() ||
+          e.target.isContentEditable || e.target.closest?.("input,textarea,select,[role=textbox]")) return;
+      const combo = (e.altKey ? "Alt+" : "Ctrl+") + (e.shiftKey ? "Shift+" : "") + e.key.toUpperCase();
+      const run = combo === "Ctrl+K" ? quickActions : combo === "Ctrl+Z" && $("#toast button") ?
+        () => $("#toast button").click() : plannerCommands().find(([key]) => key === combo)?.[3];
+      if (!run) return;
+      e.preventDefault();
+      run();
     });
     function bindSettingsSearch() {
       const field = $("#findSetting"), matches = $("#settingMatches"), status = $("#searchStatus");
       // Index only control names. Never copy personal answers, tokens or journal data into results.
       const aliases = {
         "Profiles & privacy": "delete profile remove account lock security idle inactivity password pin",
-        "Appearance & motion": "animation theme dark light color accent",
+        "Appearance & motion": "animation theme dark light color accent amoled font size density performance",
         "Schedule & reminders": "notifications alerts private quiet hours",
         "Nova & voice": "assistant speech speaking pace download voices",
         "Backup & restore": "import export transfer file",
@@ -6753,7 +7299,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           if (a.has(c)) a.delete(c);
           else a.add(c);
           db.complete[day] = Array.from(a);
-          save();
+          const done = a.has(c);
+          if (save() && done && document.body.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            const mark = main.querySelector('[data-act=check][data-val="'+Number(val)+'"] .checked');
+            mark?.animate([{transform:"scale(.75)"},{transform:"scale(1.15)"},{transform:"scale(1)"}],
+              {duration:parseInt(document.body.style.getPropertyValue("--pace")),easing:"ease-out"});
+          }
           return;
         }
         default:
@@ -6769,6 +7320,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         lastField = null;
         editorBaseline = null;
         form.replaceChildren();
+        applyTheme();
       }
     });
     if (location.host === "127.0.0.1:17349") setInterval(() => fetch("/alive").catch(() => {}), 30000);
