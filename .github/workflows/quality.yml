@@ -59,7 +59,7 @@ jobs:
           trap 'kill "$host_pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:17349/alive
           failed=0
-          for suite in tests/integration/test_http.py tests/integration/test_transfer.py smoke.py test_v02.py test_routines.py test_planner.py test_daily_flow.py test_setup.py test_profiles.py test_accessibility.py test_natural_voice.py test_recovery.py test_privacy.py test_performance.py; do
+          for suite in tests/integration/test_http.py tests/integration/test_transfer.py smoke.py test_v02.py test_routines.py test_planner.py test_daily_flow.py test_personalization.py test_setup.py test_profiles.py test_accessibility.py test_natural_voice.py test_recovery.py test_privacy.py test_performance.py; do
             log="test-results/$(basename "$suite").log"
             if ! python "$suite" 2>&1 | tee "$log"; then
               failed=1
@@ -68,7 +68,7 @@ jobs:
             fi
           done
           exit "$failed"
-      - name: Preview package integrity
+      - name: Release package integrity
         if: always()
         run: |
           (cd downloads && sha256sum -c SHA256SUMS)
@@ -80,6 +80,16 @@ jobs:
             cp web/index.html test-results/packaged.html
           fi
           unzip -p downloads/DayCompass.apk assets/index.html | cmp - test-results/packaged.html
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          desktop = Path("downloads/DayCompass.exe").read_bytes()
+          with ZipFile("downloads/DayCompass.apk") as apk:
+              for asset in ("index.html", "nova-engine.bin", "nova-samples.json", "nova-licenses.txt"):
+                  data = apk.read("assets/" + asset)
+                  if not data or data not in desktop:
+                      raise SystemExit(f"Missing or mismatched Windows and Android asset: {asset}")
+          PY
       - name: Record test evidence in job summary
         if: always()
         run: |
@@ -146,6 +156,13 @@ jobs:
             }
             if (!$app.HasExited) { Stop-Process -Id $app.Id }
           }
+      - name: Exercise portable download, installer and uninstaller
+        shell: pwsh
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          try { ./tests/windows-release.ps1 }
+          catch { Write-Output "::error title=Windows packages::$_"; throw }
       - name: Record test evidence in job summary
         if: always()
         run: |

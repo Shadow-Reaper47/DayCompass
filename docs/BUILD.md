@@ -43,7 +43,7 @@ bash android.sh
 bash bundle.sh test
 ```
 
-Build outputs appear in the project root. The downloads directory holds the published preview binaries. Each default Android build generates a temporary test key that is discarded. See [Android bundle builds](ANDROID_BUILD.md) for release signing requirements. Never commit signing materials.
+Build outputs appear in the project root. The downloads directory holds the published binaries. Each default Android build generates a temporary test key that is discarded. See [Android bundle builds](ANDROID_BUILD.md) for release signing requirements. Never commit signing materials.
 
 ## Run the tests
 
@@ -63,6 +63,7 @@ python3 test_v02.py
 python3 test_routines.py
 python3 test_planner.py
 python3 test_daily_flow.py
+python3 test_personalization.py
 python3 test_setup.py
 python3 test_profiles.py
 python3 test_accessibility.py

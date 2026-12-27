@@ -12,21 +12,21 @@ DayCompass is a personal timetable, activity journal and goal tracker for Window
 
 ![Today with a scheduled walk, two completed activities and the daily care checklist](docs/images/today.png)
 
-[Two-minute demo](docs/DEMO.md) · [Hear Nova 1](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.5/voice/sample.mp3)
+[Two-minute demo](docs/DEMO.md) · [Hear Nova 1](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.5.0/voice/sample.mp3)
 
 ## Downloads
 
-**0.3.0-rc.5** is a test release. [Release notes](docs/releases/v0.3.0-rc.5.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
+**0.5.0** · Full build for device verification. Stable sign-off is pending. [Release notes](docs/releases/v0.5.0.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.5/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.5/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.5/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.5.0/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.5.0/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.5.0/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
 **Windows** · Exit DayCompass from the tray before upgrading. Both downloads are unsigned and use the same local profile. For launch problems, check `%LOCALAPPDATA%\DayCompass\startup.log`.
 
-**Android** · The test APK has a temporary signing certificate. **Export each profile before uninstalling an older APK.** Keep the backup outside app storage. Import it in **Settings → Backup & restore** after reinstalling.
+**Android** · The test APK has a different signing certificate from RC 5. Android cannot upgrade it in place. **Export each profile before uninstalling an older APK.** Keep the backup outside app storage. Import it in **Settings → Backup & restore** after reinstalling.
 
 <details>
 <summary>Upgrading from the 0.1 browser preview</summary>
@@ -34,6 +34,12 @@ DayCompass is a personal timetable, activity journal and goal tracker for Window
 Open the original browser profile, export a JSON backup and choose it in **Settings → Backup & restore**. Restoring replaces the current profile. Save a copy of any entries you want to keep first.
 
 </details>
+
+## New in 0.5.0
+
+Choose **Customize Today** to arrange cards and quick buttons. Use **Ctrl + K** or the search icon for Quick actions. Open **Week → Explore trends** for a monthly review by category. Nova now shows who is speaking and lets you stop playback.
+
+[Layouts, themes, keyboard shortcuts and trends](docs/PERSONALIZATION.md)
 
 ## Plan a day and review it
 
@@ -48,7 +54,7 @@ Open the original browser profile, export a JSON backup and choose it in **Setti
 ## Other useful controls
 
 - **Find a setting** · Type a word like “animation”, “PIN” or “uninstall” in Settings. Select a matching section, or press Enter to open the first result.
-- **Nova → Voice settings** · Pick a voice and preview a sample offline. Choose **Download voices** or [download the voice pack](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.5/voice/kitten-nano-08.bin) and use **Install from file**. Try a sentence of your own. Save settings, then choose **Read aloud** after a reply. Enable automatic speech only if you want every answer spoken.
+- **Nova → Voice settings** · Pick a voice and preview a sample offline. Choose **Download voices** or [download the voice pack](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.5.0/voice/kitten-nano-08.bin) and use **Install from file**. Try a sentence of your own. Save settings, then choose **Read aloud** after a reply. Enable automatic speech only if you want every answer spoken.
 - **Week** · Use Tab to reach the activity chart, then arrow keys to move and Enter to open a day. Narrow screens show one week per row.
 - **Settings → Profiles & privacy** · Set or change the PIN to choose an inactivity limit. For discreet alerts without a PIN, enable **Hide activity names in notifications** under **Schedule & reminders**.
 
@@ -92,7 +98,7 @@ Open **Settings → App & installation → Uninstall DayCompass**. You can expor
 - **Prayer & reflection** offers optional Hindu, Muslim, Christian, Jewish or personal routines. Set the times yourself. The examples do not calculate local religious times.
 - **Reminders** support quiet hours, snoozing, skipping and rescheduling. Windows must be running. Android schedules the next seven days, up to 64 alerts, when opened or updated. Android power settings can delay delivery.
 - **Nova** uses local language matching, ratings, goals and past entries. Low-rated time disconnected from your goals can prompt a review. Rest, meals and personal care are protected. It answers planning questions using built-in rules. Select **Listen** for one spoken question on supported devices. Try **Preview Nova** in setup or **Settings → Nova & voice**. Select one of eight English voices to preview it offline. Download the optional 27.6 MB pack for spoken replies. No always-on microphone.
-- **Appearance** includes a system default, seven light and five dark themes. Preview motion in setup or Settings. Device preferences for reduced motion take priority.
+- **Appearance** includes a system default, nine light and seven dark themes. Preview motion in setup or Settings. Device preferences for reduced motion take priority.
 
 ## Manage or delete a profile
 

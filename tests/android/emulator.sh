@@ -33,6 +33,18 @@ done
 adb shell input keyevent 82
 adb shell svc wifi disable
 adb shell svc data disable
+# Exercise the actual download before the separate instrumented Gradle build.
+package=org.daycompass.planner
+"$sdk/build-tools/35.0.0/apksigner" verify downloads/DayCompass.apk
+adb install downloads/DayCompass.apk
+adb shell dumpsys package "$package" > "$RUNNER_TEMP/version"
+grep -F "versionName=$(sed 's/^v//' downloads/VERSION)" "$RUNNER_TEMP/version"
+adb shell am start -W -n "$package/.MainActivity" | grep -F 'Status: ok'
+sleep 5
+adb shell pidof "$package"
+adb shell dumpsys activity activities > "$RUNNER_TEMP/activities"
+grep -E "(mResumedActivity|topResumedActivity).*org.daycompass.planner" "$RUNNER_TEMP/activities"
+adb uninstall "$package"
 apk=$(find play/build/outputs/apk/debug -name '*.apk' -print -quit)
 testapk=$(find play/build/outputs/apk/androidTest/debug -name '*.apk' -print -quit)
 adb install "$apk"

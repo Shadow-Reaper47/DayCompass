@@ -79,6 +79,7 @@ class NaturalVoice(unittest.TestCase):
         self.assertFalse(self.p.evaluate("!!window.device || db.voice"))
         self.click("Read aloud")
         self.assertTrue(self.p.evaluate("!!window.device && !db.voice"))
+        expect(self.el("#voiceState")).to_have_attribute("data-state", "Speaking")
         self.click("Stop speaking")
         expect(self.el("#stopReading")).to_be_hidden()
         self.click("Read aloud")

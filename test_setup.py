@@ -1,5 +1,6 @@
 """Offline first-run, upgrade and interactive tutorial tests."""
 import os
+from pathlib import Path
 import unittest
 
 from playwright.sync_api import expect, sync_playwright
@@ -41,6 +42,75 @@ class FirstRun(unittest.TestCase):
             self.click("Continue")
             if self.el("#skipStep").count():
                 self.click("Skip this step")
+
+    def test_rc5_profile_survives_upgrade_and_dashboard_customization(self):
+        """Load the previous shipped APK's planner on the same origin as the new host."""
+        import io
+        import subprocess
+        from zipfile import ZipFile
+
+        tag = "v0.3.0-rc.5"
+        if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}"],
+                          stdout=subprocess.DEVNULL).returncode:
+            if os.getenv("GITHUB_ACTIONS"):
+                self.fail(f"Missing upgrade fixture tag {tag}")
+            self.skipTest(f"Fetch {tag} to run the upgrade test")
+        apk = subprocess.check_output(["git", "show", f"{tag}:downloads/DayCompass.apk"])
+        with ZipFile(io.BytesIO(apk)) as archive:
+            old = archive.read("assets/index.html")
+        self.p.route(URL, lambda route: route.fulfill(content_type="text/html", body=old), times=1)
+        self.p.goto(URL)
+        self.click("Skip setup")
+        before = self.js("""() => {
+          db.name="Taylor";
+          db.goals=[{id:"goal",title:"Reading",min:90}];
+          db.logs=[{id:"entry",title:"Chapter 1",cat:"Study",notes:"Test note",
+                    time:"09:00",date:today(),min:25,rating:5,goal:"goal"}];
+          db.running={title:"Music",cat:"Study",start:Date.now()-60000};
+          if (!persist()) throw Error("Could not create RC 5 profile");
+          return db;
+        }""")
+        self.click("Settings")
+        self.el("summary").filter(has_text="Backup & restore").click()
+        with self.p.expect_download() as exported:
+            self.click("Export backup")
+        backup = exported.value
+        self.p.reload()
+        expect(self.el("dialog")).to_be_hidden()
+        expect(self.el("#tools .running")).to_be_visible()
+        self.assertEqual(self.js("db"), before)
+        self.click("Customize Today")
+        self.field("layout").select_option("compact")
+        self.click("Save dashboard")
+        self.p.reload()
+        expect(self.el(".dashboard")).to_have_attribute("data-layout", "compact")
+        after = self.js("db")
+        after.pop("dashboard")
+        self.assertEqual(after, before)
+        self.assertEqual(self.js("goalStats(db.goals[0],today()).value"), 25)
+
+        # A different APK certificate requires a fresh installation and file import.
+        target = self.browser.new_page()
+        try:
+            target.goto(URL)
+            target.context.set_offline(True)
+            def click(name):
+                target.get_by_role("button", name=name, exact=True).first.click()
+            click("Skip setup")
+            click("Settings")
+            target.locator("summary").filter(has_text="Backup & restore").click()
+            target.locator("#backup").set_input_files({
+                "name": backup.suggested_filename, "mimeType": "application/octet-stream",
+                "buffer": backup.path().read_bytes(),
+            })
+            click("Replace data from backup")
+            target.locator("[name=restoreTimer]").select_option("resume")
+            click("Confirm replacement")
+            expect(target.locator("dialog")).to_be_hidden()
+            for field in ("logs", "goals", "running", "name", "plan"):
+                self.assertEqual(target.evaluate("field => db[field]", field), before[field])
+        finally:
+            target.close()
 
     def test_offline_personalization_and_pin(self):
         self.p.add_init_script("""
@@ -220,6 +290,9 @@ class FirstRun(unittest.TestCase):
         self.p.goto(URL)
         self.click("Skip setup")
         self.click("Settings")
+        self.el("summary").filter(has_text="App & installation").click()
+        version = Path(__file__).with_name("VERSION").read_text().strip().removeprefix("v")
+        expect(self.el("dialog")).to_contain_text(f"DayCompass {version} ·")
         self.el("summary").filter(has_text="Appearance & motion").click()
         self.assertEqual(self.el("select[name=theme] optgroup").count(), 3)
         self.field("motion").select_option("full")
