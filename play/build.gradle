@@ -17,8 +17,8 @@ android {
         minSdk 26
         targetSdk 36
         testInstrumentationRunner 'org.daycompass.planner.PlannerSmoke'
-        versionCode 9
-        versionName '0.3.0-rc.4'
+        versionCode 10
+        versionName '0.3.0-rc.5'
     }
     sourceSets {
         main {

@@ -10,19 +10,19 @@
 
 DayCompass is a personal timetable, activity journal and goal tracker for Windows and Android. Nova, the built-in assistant, uses your priorities and ratings to help you review your time. Planning and guidance work offline without ads, subscriptions or an account.
 
-![Today on Windows with a timetable, daily care checklist and Nova’s feedback](docs/images/today.png)
+![Today with a scheduled walk, two completed activities and the daily care checklist](docs/images/today.png)
 
-[Two-minute demo](docs/DEMO.md) · [Hear Nova 1](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.4/voice/sample.mp3)
+[Two-minute demo](docs/DEMO.md) · [Hear Nova 1](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.5/voice/sample.mp3)
 
 ## Downloads
 
-**0.3.0-rc.4** is a test release. [Release notes](docs/releases/v0.3.0-rc.4.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
+**0.3.0-rc.5** is a test release. [Release notes](docs/releases/v0.3.0-rc.5.md) · [SHA-256 checksums](downloads/SHA256SUMS) · [All releases](https://github.com/Shadow-Reaper47/DayCompass/releases)
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.4/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.4/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
-| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.4/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
+| Windows installer | [DayCompass-Setup.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.5/downloads/DayCompass-Setup.exe) | Windows 10 or 11 x64 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Windows portable | [DayCompass.exe](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.5/downloads/DayCompass.exe) | Same requirements. Both versions use the same local profile. |
+| Android | [DayCompass.apk](https://github.com/Shadow-Reaper47/DayCompass/raw/v0.3.0-rc.5/downloads/DayCompass.apk) | Android 8 or newer with current Android System WebView |
 
 **Windows** · Exit DayCompass from the tray before upgrading. Both downloads are unsigned and use the same local profile. For launch problems, check `%LOCALAPPDATA%\DayCompass\startup.log`.
 
@@ -35,10 +35,20 @@ Open the original browser profile, export a JSON backup and choose it in **Setti
 
 </details>
 
-## Try the new controls
+## Plan a day and review it
+
+- **Today** shows the current session or the next one coming up. Choose **Rate & log** if the planned time was right, or **Edit details** to record what changed. **Skip today** leaves future routines alone.
+- **Calendar → Plan activity** adds something to the selected date. If times overlap, **Find free time** can move the start to an open slot. **Timetable** separates one-time plans from repeating routines.
+- **Goals → Plan session** suggests a duration based on the minutes left and your remaining active days. Only logged activity counts toward the goal.
+- **Today → Find activity** searches your journal by title, note, goal or category. Filter by date, edit a result or use **Log again**. Notes, files and ratings stay with the original.
+- **Undo** is available for 15 seconds after most activity and schedule edits. Use it before saving another change or locking the profile.
+
+<img src="docs/images/phone.png" width="30%" alt="Morning walk on Today"> <img src="docs/images/plan-session.png" width="30%" alt="A conflicting reading session with a later time available"> <img src="docs/images/find-activity.png" width="30%" alt="Search results for a reading goal with total time">
+
+## Other useful controls
 
 - **Find a setting** · Type a word like “animation”, “PIN” or “uninstall” in Settings. Select a matching section, or press Enter to open the first result.
-- **Nova → Voice settings** · Pick a voice and preview a sample offline. Choose **Download voices** or [download the voice pack](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.4/voice/kitten-nano-08.bin) and use **Install from file**. Try a sentence of your own. Save settings, then choose **Read aloud** after a reply. Enable automatic speech only if you want every answer spoken.
+- **Nova → Voice settings** · Pick a voice and preview a sample offline. Choose **Download voices** or [download the voice pack](https://raw.githubusercontent.com/Shadow-Reaper47/DayCompass/v0.3.0-rc.5/voice/kitten-nano-08.bin) and use **Install from file**. Try a sentence of your own. Save settings, then choose **Read aloud** after a reply. Enable automatic speech only if you want every answer spoken.
 - **Week** · Use Tab to reach the activity chart, then arrow keys to move and Enter to open a day. Narrow screens show one week per row.
 - **Settings → Profiles & privacy** · Set or change the PIN to choose an inactivity limit. For discreet alerts without a PIN, enable **Hide activity names in notifications** under **Schedule & reminders**.
 
@@ -57,13 +67,11 @@ New profiles open an illustrated setup. If you already use DayCompass, go to **S
 On Windows, closing the window keeps DayCompass in the system tray. Use **Exit** to quit. Sign-in launch, the floating widget, a Ctrl + Alt shortcut and foreground app tracking are optional. The app runs in its own window with an embedded rendering engine. No browser window or local server is needed.
 
 <details>
-<summary>See Nova’s voice preview, the weekly review and the phone layout</summary>
+<summary>See Nova’s voice preview and the weekly review</summary>
 
 <img src="docs/images/nova-trial.png" width="310" alt="Try your own sentence with Nova before enabling automatic speech">
 
 ![Weekly review with example goals and time totals in the Midnight theme](docs/images/review.png)
-
-<img src="docs/images/phone.png" width="310" alt="DayCompass phone layout using example activities">
 
 Screenshots show the shared interface in Chromium using sample entries.
 </details>

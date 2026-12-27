@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-hpUVK8LMA1qWVWHCdx9L8gNUVk4+cJmr4RX/cKgkJmE=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'sha256-DaaFJonD6kBiEczBZZtwTlFnwTA2cEBJocCCqTy8jFE=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -1475,6 +1475,95 @@
       .goal-heat span { font-size: 11px; }
     }
     .goal-heat button:focus-visible { outline-offset: -3px; }
+    #focusPlan {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    #focusPlan strong { font-size: 18px; display:block; }
+    #focusPlan .grow { min-width: min(190px, 70%); }
+    .focus-caption { font-weight: 650; color: var(--green); font-size: 13px; }
+    .day-ring {
+      width: 56px;
+      height: 56px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) var(--filled), var(--mint) 0);
+    }
+    .day-ring span {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-content: center;
+      border-radius: 50%;
+      font-weight: 700;
+      background: var(--surface);
+      font-size: 13px;
+    }
+    .focus-actions button, .quick-ratings button { min-height: 40px; }
+    .quick-ratings { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+    .quick-ratings button { font-size: 18px; padding: 8px; }
+    .result-row, .skipped {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-block: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .result-open {
+      display: grid;
+      grid-template-columns: minmax(0,1fr);
+      min-width: 0;
+      text-align: left;
+      flex: 1;
+      gap: 2px;
+      padding: 7px 4px;
+    }
+    .result-open small { font-weight: 400; }
+    #moreEntries[hidden], #findRange[hidden], #slotButton[hidden] { display:none; }
+    .goal-next { margin: 8px 0 14px; }
+    .goal-next small { flex: 1 1 130px; }
+    @media (max-width: 560px) {
+      .goal-next small { flex-basis: 100%; }
+      .goal-next button { flex: auto; }
+    }
+    .goal-next button { min-height: 40px; }
+    .slot-options { border-radius: 12px; background: var(--mint); padding: 12px; }
+    .slot-options small { color: var(--ink); flex: 1 1 145px; overflow-wrap: anywhere; }
+    #toast:has(button) {
+      width: max-content;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      bottom: 16px;
+      padding: 8px 12px 8px 16px;
+      overflow-wrap: anywhere;
+    }
+    #toast button { pointer-events: auto; background: var(--surface); color: var(--ink); min-height: 38px; }
+    #toast button:focus-visible { outline-color: var(--surface); }
+    #tools { flex-wrap: wrap; }
+    .hero .group { flex-wrap: wrap; }
+    @media (max-width: 880px) {
+      #toast:has(button) { bottom: calc(88px + env(safe-area-inset-bottom)); }
+      #tools { display: flex; gap: 6px; }
+      #tools button { flex: 1 1 100px; min-height: 40px; }
+      #focusPlan { padding: 14px; gap: 10px; }
+      .focus-actions { width: 100%; gap: 6px; }
+      .focus-actions button { flex: auto; padding: 8px 6px; }
+    }
+    @media (max-width: 360px) {
+      .focus-actions button { font-size: 12px; }
+      #tools button { font-size: 12px; flex-basis: 86px; }
+    }
   </style>
   <a id="skipNav" href="#content">Skip to content</a>
   <header>
@@ -1496,6 +1585,7 @@
       modal = $("dialog"),
       form = $("form");
     const paths = {
+      search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6",
       today: "M3 10L12 3 21 10V21H15V14H9V21H3Z",
       calendar: "M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M8 15H10 M14 15H16",
       week: "M4 20V13 M12 20V4 M20 20V9",
@@ -1670,6 +1760,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     let deletingProfile = false;
     function persist() {
       if (deletingProfile || recovery) return false;
+      if ($("#toast button")) $("#toast").replaceChildren();
       history = undefined;
       const json = JSON.stringify(db);
       try {
@@ -2238,6 +2329,24 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     let day = today(),
       view = "Today",
       timer;
+    // Only the latest edit can be reversed. Discard this in-memory action on
+    // new writes, lock, expiry or a change of profile. Never copy a whole journal.
+    function offerUndo(message, restore) {
+      const bar = $("#toast");
+      clearTimeout(timer);
+      bar.textContent = message;
+      const action = document.createElement("button");
+      action.type = "button";
+      action.textContent = "Undo";
+      action.onclick = () => {
+        if (!action.isConnected || locked || recovery || modal.open) return;
+        action.remove();
+        restore();
+        if (save()) toast("Change undone.");
+      };
+      bar.append(action);
+      timer = setTimeout(() => bar.replaceChildren(), 15000);
+    }
     function toast(msg) {
       $("#toast").textContent = msg;
       clearTimeout(timer);
@@ -2441,10 +2550,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const a = insight(x);
       return `<button class="item" data-act="edit" data-val="${x.id}"><span class="time">${x.time}</span>${sym(x.cat)}<span class="grow"><b>${esc(x.title)}</b><small>${duration(x.min)} · ${x.rating}/5 ${goalOf(x) ? "· " + esc(goalOf(x).title) : ""}</small></span><span class="pill ${a.low ? "hint" : ""}">${a.label}</span></button>`;
     }
-    function routineRow(r, edit = false) {
-      return `<button class="item" data-act="${edit ? "routine" : "record"}" data-val="${r.id}"><span class="time">${r.time}</span>${sym(r.cat)}<span class="grow"><b>${esc(r.title)}</b><small>${duration(r.min)} · ${esc(r.cat)}${r.learned ? " · Adapted" : ""}${
+    function routineRow(r, edit = false, future = false) {
+      return `<button class="item" data-act="${edit ? "routine" : future ? "occurrence" : "record"}" data-val="${r.id}"><span class="time">${r.time}</span>${sym(r.cat)}<span class="grow"><b>${esc(r.title)}</b><small>${duration(r.min)} · ${esc(r.cat)}${r.learned ? " · Adapted" : ""}${
         r.once
-          ? " · " + fmt(r.once)
+          ? " · " + fmt(r.once, {month:"short", day:"numeric", year:"numeric"}) + (r.skipped ? " · Skipped" : "")
           : edit
             ? " · " +
               (r.days.length === 7
@@ -2454,7 +2563,28 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                     .map((i) => ["Su", "M", "Tu", "W", "Th", "F", "Sa"][i])
                     .join(" "))
             : ""
-      }</small></span>${edit ? icon("edit") : icon("plus")}</button>`;
+      }</small></span>${edit || future ? icon("edit") : icon("plus")}</button>`;
+    }
+    function timetable() {
+      const date = today();
+      const visible = db.plan.filter(r => db.enabled.includes(r.cat));
+      const routines = visible.filter(r => !r.once).map(learned)
+        .sort((a,b) => a.time.localeCompare(b.time));
+      const once = visible.filter(r => r.once).map(r => {
+        const move = db.moves?.[instance(r,r.once)];
+        return move === "skip" ? {...r, skipped:true} : move ? {...r, time:move} : r;
+      }).sort((a,b) => (a.once+a.time).localeCompare(b.once+b.time));
+      const upcoming = once.filter(r => r.once >= date);
+      const past = once.filter(r => r.once < date).reverse();
+      const rows = list => list.map(r => routineRow(r,true)).join("");
+      return pageHead("Timetable", btn("routine", "Add routine", "plus", "primary")) +
+        `<div class="columns">${card(head("Your routines") +
+          (rows(routines) || empty("Add a routine for activities you repeat.")))}
+          <div class="stack">${card(head("One-time plans",btn("planOnce","Plan activity","plus","soft compact")) +
+            (rows(upcoming) || empty("Nothing coming up. Plan a session for a specific date.")) +
+            (past.length ? '<details><summary>Earlier plans (' + past.length + ')</summary>' + rows(past) + '</details>' : ""))}
+            ${card(head("Your rhythm") + empty("Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.") + btn("settings", "Tracking options", "settings"))}
+          </div></div>`;
     }
     function checklist() {
       const future = day > today();
@@ -2473,9 +2603,149 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           btn("settings", "Customize", "settings"),
       );
     }
+    // Use the same matching as reminders. Skip only this occurrence, never its weekday series.
+    function dayStatus(date, entries) {
+      const plan = scheduled(date, true, true);
+      // A manual morning log can still match a skipped morning occurrence.
+      // Match first so that it cannot accidentally complete an evening duplicate.
+      const claimed = assignEntries(plan, entries);
+      const skipped = [], pending = [];
+      let completed = 0;
+      for (const r of plan) {
+        if (db.moves?.[instance(r, date)] === "skip") skipped.push(r);
+        else if (claimed.has(r.id)) completed++;
+        else pending.push(r);
+      }
+      return {pending, skipped, completed, total:plan.length - skipped.length};
+    }
+    function currentPlan(pending, time) {
+      const now = minutes(time);
+      const active = pending.find(r => minutes(r.time) <= now && now < minutes(r.time) + r.min);
+      if (active) return {item:active, label:"Scheduled now"};
+      const upcoming = pending.find(r => r.time > time);
+      return upcoming ? {item:upcoming, label:"Up next"} :
+        {item:pending.at(-1), label:"Earlier today"};
+    }
+    function focusPlan(status) {
+      if (day !== today()) return "";
+      const {total, completed, pending, skipped} = status;
+      const {item, label} = currentPlan(pending, nowTime());
+      const pct = total ? Math.round(100 * completed / total) : 0;
+      const meter = total ? `<div class="day-ring" style="--filled:${pct}%" role="img"
+        aria-label="${completed} of ${total} planned activities logged"><span>${completed}/${total}</span></div>` : sym("calendar");
+      if (!item) return `<section id="focusPlan">${meter}<div class="grow">
+        <b>${total ? "All planned activities logged" : "Open schedule"}</b>
+        <small>${skipped.length ? "Skipped activities can be restored below." : "Add a one-time activity when you need it."}</small></div>
+        ${btn("planOnce", "Plan activity", "plus", "soft compact")}</section>`;
+      const k = instance(item, day), end = minutes(item.time) + item.min;
+      const goal = goalOf(item);
+      const full = ["Mood","Energy","Water"].includes(item.cat) || goal?.type === "quantity";
+      return `<section id="focusPlan">${meter}<div class="grow">
+        <div class="focus-caption">${label} · ${item.time} – ${clock(end)}${end >= 1440 ? " tomorrow" : ""}</div>
+        <strong>${esc(item.title)}</strong><small>${duration(item.min)} · ${esc(goal?.title || item.cat)}</small></div>
+        <div class="flex focus-actions">
+          ${full ? btn("record", "Log details", "plus", "primary compact", item.id) :
+            btn("quickRate", "Rate & log", "check", "primary compact", k)}
+          ${btn("reschedule", "Reschedule", "", "soft compact", k)}
+          ${btn("skip", "Skip today", "", "plain compact", k)}
+        </div></section>`;
+    }
+    function ratePlan(key) {
+      const r = remaining(today()).find(x => instance(x,today()) === key);
+      if (!r || day !== today()) return;
+      const sleep = r.cat === "Sleep";
+      const labels = sleep ? ["Poor", "Restless", "Fair", "Good", "Restorative"] :
+        ["Not worth it", "Not much", "Neutral", "Worthwhile", "Very worthwhile"];
+      dialog("Rate & log",
+        `<div class="card note"><b>${esc(r.title)}</b><p>${r.time} · ${duration(r.min)} · ${esc(r.cat)}</p></div>
+        <p>Choose a ${sleep ? "sleep quality" : "usefulness"} rating to save this activity as planned.</p>
+        <div class="quick-ratings">${labels.map((text,i) => btn("ratePlan", String(i+1), "", "soft", i+1, (i+1)+" · "+text)).join("")}</div>
+        <div class="row"><small>${labels[0]}</small><small>${labels[4]}</small></div>`,
+        () => editor("record",r), "Edit details");
+      for (const button of form.querySelectorAll("[data-act=ratePlan]")) button.onclick = () => {
+        if (locked || !modal.open || !button.isConnected || day !== today() ||
+            !remaining(day).some(x => x.id === r.id && x.time === r.time)) return error("The plan changed. Reopen this activity.");
+        const entry = {id:id(), routine:r.id, date:day, time:r.time, title:r.title, min:r.min,
+          cat:r.cat, goal:r.goal || "", rating:Number(button.dataset.val), notes:"", quantity:1};
+        db.logs.push(entry);
+        if (save()) offerUndo("Logged " + entry.title + " · " + duration(entry.min), () => {
+          db.logs = db.logs.filter(x => x.id !== entry.id);
+        });
+      };
+    }
+    function planCard(status, calendar = false) {
+      const {pending, skipped} = status;
+      const controls = btn("planOnce", "Plan activity", "plus", "soft compact");
+      const heading = calendar ? "Plan · " + fmt(day) : "Planned";
+      return card(head(heading, controls) +
+        (pending.map(r => routineRow(r, false, day > today())).join("") || empty("No more activities planned.")) +
+        skipped.map(r => `<div class="row skipped"><div class="grow"><small>Skipped · ${r.time}</small>
+          ${esc(r.title)}</div>${btn("restorePlan","Restore","","soft compact",instance(r, day))}</div>`).join("") +
+        btn("nav", "Timetable", "calendar", "plain compact", "Timetable"));
+    }
+
+    function findActivity() {
+      const logs = ordered([...db.logs]).reverse();
+      const categories = [...new Set(logs.map(x => x.cat))].sort();
+      dialog("Find activity",
+        '<label>Search all dates<input type="search" id="activityQuery" autocomplete="off" placeholder="Activity, note, goal or category"></label>' +
+        two(select("Category", "filterCat", "", [["","All categories"], ...pairs(categories)]),
+          select("Period", "filterPeriod", "all", [["all","All dates"],["7","Last 7 days"],["30","Last 30 days"],["custom","Date range"]])) +
+        '<div id="findRange" hidden>' + two(input("From", "filterFrom", shift(today(),-29), "date",""),
+          input("Through", "filterTo", today(), "date","")) + '</div>' +
+        '<small id="matchCount" role="status"></small><div id="searchEntries"></div>' +
+        '<button id="moreEntries" type="button" class="soft" hidden>Show more</button>',
+        () => modal.close(), "Done");
+      const {filterCat,filterPeriod,filterFrom,filterTo} = form.elements;
+      const query = $("#activityQuery"), more = $("#moreEntries"), results = $("#searchEntries");
+      const goalTitles = new Map(db.goals.map(g => [g.id, g.title]));
+      const indexed = logs.map(x => ({x, text:[x.title,x.notes,x.cat,goalTitles.get(x.goal),x.date].join(" ").toLowerCase()}));
+      let matches = [], count = 0;
+      function append() {
+        const batch = matches.slice(count, count + 20);
+        results.insertAdjacentHTML("beforeend",batch.map(x => `<div class="result-row">
+          <button type="button" data-act="edit" data-val="${esc(x.id)}" class="result-open">
+            <small>${fmt(x.date,{month:"short",day:"numeric",year:"numeric"})} · ${x.time}</small>
+            <b>${esc(x.title)}</b><small>${esc(x.cat)} · ${duration(x.min)} · ${x.rating}/5</small>
+          </button>${btn("repeatEntry","Log again","","soft compact",x.id)}</div>`).join(""));
+        count += batch.length;
+        more.hidden = count >= matches.length;
+      }
+      function filter() {
+        const custom = filterPeriod.value === "custom";
+        $("#findRange").hidden = !custom;
+        const from = custom ? filterFrom.value : filterPeriod.value === "all" ? "" : shift(today(),1-Number(filterPeriod.value));
+        const to = custom ? filterTo.value : today();
+        const words = query.value.toLowerCase().trim().split(/\s+/);
+        matches = indexed.filter(({x,text}) => (!filterCat.value || x.cat === filterCat.value) &&
+          (!from || x.date >= from) && (!to || x.date <= to) && words.every(word=>text.includes(word))).map(v=>v.x);
+        $("#matchCount").textContent = from && to && from > to ? "Choose an end date on or after the start." :
+          matches.length ? matches.length + (matches.length === 1 ? " entry" : " entries") + " · " + duration(sum(matches)) :
+          "No matches. Try another phrase or a wider date range.";
+        results.replaceChildren();
+        count = 0;
+        append();
+      }
+      query.onkeydown = e => { if (e.key === "Enter") e.preventDefault(); };
+      for (const field of [query,filterCat,filterPeriod,filterFrom,filterTo]) field.oninput = filter;
+      more.onclick = () => {
+        const index = count;
+        append();
+        results.children[index]?.querySelector("button").focus();
+      };
+      filter();
+      query.focus({preventScroll:true});
+    }
+    function repeatEntry(entry) {
+      if (!entry) return;
+      // Only copy the facts useful for a fresh log. Notes, files, ratings and routine identity stay behind.
+      editor("log",{title:entry.title,cat:entry.cat,min:entry.min,quantity:entry.quantity,
+        goal:goalOf(entry)?.id || "", date:today(), time:nowTime()});
+    }
+
     function home() {
       const logs = ordered(db.logs.filter((x) => x.date === day));
-      const plan = remaining(day);
+      const status = dayStatus(day,logs);
       const h = new Date().getHours(),
         greeting =
           day === today()
@@ -2485,7 +2755,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               "."
             : fmt(day, { weekday: "long", month: "short", day: "numeric" });
       const latest = logs.at(-1);
-      const hero = `<section class="hero">${scene}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1 tabindex="-1">${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : "A little structure for a calmer day."}</p><div class="group">${btn("log", "Log activity", "plus", "primary")}${!db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
+      const hero = `<section class="hero">${scene}<div class="eyebrow">${fmt(day, { weekday: "long", month: "long", day: "numeric" })}</div><h1 tabindex="-1">${greeting}</h1><p>${logs.length ? duration(sum(logs)) + " logged across " + logs.length + " " + (logs.length === 1 ? "activity." : "activities.") : "A little structure for a calmer day."}</p><div class="group">${day <= today() ? btn("log", "Log activity", "plus", "primary") : btn("planOnce", "Plan this day", "plus", "primary")}${day !== today() ? btn("jump","Back to today","today","plain",today()) : !db.matters ? btn("settings", "Set priorities", "spark") : ""}</div></section>`;
       const note = `<section class="card note"><div class="group">${icon("spark", 23)}<h2>Nova’s insight</h2></div>${latest ? `<p><b>${esc(latest.title)}</b> · ${insight(latest).label}</p><p>${esc(insight(latest).reason)}</p>` : empty(db.matters ? "Your priorities today: " + esc(db.matters) : "Tell me what matters to you. I’ll use your ratings, goals and time to help you spot patterns.")}${btn("settings", "Calibrate", "settings")}</section>`;
       const welcome =
         win && !db.configured
@@ -2493,9 +2763,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           : "";
       return (
         hero +
+        focusPlan(status) +
         welcome +
-        `<div id="tools">${btn("timer", "<span>" + (db.running ? displayTime() : "Stopwatch") + "</span>", "timer", db.running ? "running" : "", "", "Stopwatch")}${btn("nav", "Life log", "Exercise", "", "Life")}${btn("nav", "Reminders", "bell", "", "Reminders")}${btn("nav", "Ask Nova", "spark", "", "Nova")}</div><div class="columns"><div class="stack">${card(head("Day log", dateNav(day === today() ? "Today" : fmt(day), 1)) + (logs.map(logRow).join("") || empty("Nothing logged yet. Tap a planned activity below or log your own.")) + gapPrompt(logs))}
- ${card(head("Planned", btn("nav", "Timetable", "calendar", "plain", "Timetable")) + (plan.map((r) => routineRow(r)).join("") || empty("No more activities planned.")))}</div><div class="stack">${checklist()}${note}</div></div>`
+        `<div id="tools">${btn("timer", "<span>" + (db.running ? displayTime() : "Stopwatch") + "</span>", "timer", db.running ? "running" : "", "", "Stopwatch")}${btn("nav", "Life log", "Exercise", "", "Life")}${btn("nav", "Reminders", "bell", "", "Reminders")}${btn("nav", "Ask Nova", "spark", "", "Nova")}${btn("findActivity","Find activity","search")}</div><div class="columns"><div class="stack">${card(head("Day log", dateNav(day === today() ? "Today" : fmt(day), 1)) + (logs.map(logRow).join("") || empty(day > today() ? "Plan this day now. Log activities when the day arrives." : "Nothing logged yet. Tap a planned activity below or log your own.")) + gapPrompt(logs))}
+ ${planCard(status)}</div><div class="stack">${checklist()}${note}</div></div>`
       );
     }
     // Calendar periods use inclusive local dates. Version 0.1 goals are weekly time goals.
@@ -2639,7 +2910,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return (
         db.goals
           .map((g) => {
-            const { a, b, value, target, pct, done, within } = goalStats(g, day);
+            const stats = goalStats(g,day);
+            const { a, b, value, target, pct, done, within } = stats;
             const period = goalPeriods.find(([k]) => k === (g.period || "weekly"))[1];
             const streak = db.streaks && day <= today() && within(day) ? goalStreak(g, day) : 0;
             const steps =
@@ -2662,7 +2934,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
      <small>${esc(goalAmount(g, value))} of ${esc(goalAmount(g, target))} · ${pct}%${status ? " · " + status : ""}</small>
      <progress aria-label="${esc(g.title)}" max="${target}" value="${Math.min(value, target)}"></progress>
      ${streak ? `<small>${streak}-day streak</small>` : ""}</span>${icon("edit", 17)}</button>
-    ${steps}${reward}</article>`;
+    ${steps}${goalActions(g,stats)}${reward}</article>`;
           })
           .join("") || empty("Set a goal, then link your activities or check off milestones here.")
       );
@@ -2956,7 +3228,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       );
       const ls = ordered(db.logs.filter((x) => x.date >= a && x.date <= b));
       const selected = ls.filter((x) => x.date === day);
-      const plan = remaining(day);
+      const status = dayStatus(day,selected);
       const label = monthly ? fmt(a, { month: "long", year: "numeric" }) : rangeLabel(a, b);
       const nav = `<div class="row cal-nav"><button class="icon" data-cal-move="-1" aria-label="Previous">${icon("left")}</button><b>${label}</b><button class="icon" data-cal-move="1" aria-label="Next">${icon("right")}</button></div>`;
       const mode = `<div class="cal-switch">${goalPeriods
@@ -2986,7 +3258,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
   <div class="columns"><div class="stack">
   ${card(mode + nav + overview + `<div class="row cal-total"><b>${duration(sum(ls))} logged</b><small>${ls.length} ${ls.length === 1 ? "entry" : "entries"}</small></div>`)}
   ${log}</div><div class="stack">
-  ${card(head("Planned", btn("nav", "Timetable", "calendar", "plain", "Timetable")) + `<small>${logTitle}</small>` + (plan.map((r) => routineRow(r)).join("") || empty("No more activities planned.")))}
+  ${planCard(status,true)}
   ${card(head("Goals", btn("nav", "View goals", "goal", "plain", "Goals")) + progressCard())}</div></div>`
       );
     }
@@ -3112,16 +3384,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
                     ? novaPage()
                     : view === "Reminders"
                       ? reminders()
-                      : pageHead("Timetable", btn("routine", "Add routine", "plus", "primary")) +
-                        `<div class="columns">${card(
-                          head("Your routines") +
-                            db.plan
-                              .filter((r) => db.enabled.includes(r.cat))
-                              .map(learned)
-                              .sort((a, b) => a.time.localeCompare(b.time))
-                              .map((r) => routineRow(r, true))
-                              .join(""),
-                        )}${card(head("Your rhythm") + empty("Tap a routine to edit its days and duration. After three logs, adaptive routines use the median start time of up to nine recent entries. Switch adaptation off to pin a time.") + btn("settings", "Tracking options", "settings"))}</div>`;
+                      : timetable();
       } finally {
         renderMemo = null;
       }
@@ -3205,8 +3468,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       if (remove)
         $("[data-act=delete]").onclick = (e) => {
           if (e.currentTarget.textContent === "Confirm delete") {
-            remove();
-            save();
+            const undo = remove();
+            if (save() && typeof undo === "function") offerUndo("Deleted.", undo);
           } else {
             e.currentTarget.textContent = "Confirm delete";
             e.currentTarget.setAttribute("aria-label", "Confirm delete");
@@ -3701,7 +3964,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             btn("restore", "Replace data from backup", "", "danger"),
         ) +
         (win || android?.uninstall ? details("App & installation",
-          "<small>DayCompass 0.3.0-rc.4 · Manage this copy on your device. To remove just one profile, open Profiles & privacy.</small>" +
+          "<small>DayCompass 0.3.0-rc.5 · Manage this copy on your device. To remove just one profile, open Profiles & privacy.</small>" +
           btn("uninstall", "Uninstall DayCompass", "", "danger")) : "")
       );
     }
@@ -3793,11 +4056,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       return out.sort((a, b) => a.time.localeCompare(b.time));
     }
     function remaining(date) {
-      const entries = db.logs.filter((x) => x.date === date);
-      // Keep skipped times as match candidates so their logs cannot consume a later reminder.
-      const plan = scheduled(date, true, true);
-      const claimed = assignEntries(plan, entries);
-      return plan.filter((r) => db.moves?.[instance(r, date)] !== "skip" && !claimed.has(r.id));
+      return dayStatus(date, db.logs.filter(x => x.date === date)).pending;
     }
     function isQuiet(time) {
       const a = db.quietFrom || "22:00",
@@ -3827,25 +4086,102 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       android.schedule(JSON.stringify({ reminders, recent, enabled, private: hidden, profile }));
     }
-    function nextSlot(date, min, from, ignore) {
-      let t = from;
-      // Express occupied intervals in wall-clock minutes relative to this midnight.
-      // Routines last at most a day, but a stopwatch log can span several dates.
-      const items = [];
-      function add(x, offset) {
-        const a = minutes(x.time) + offset;
-        if (a + x.min > from) items.push([a, a + x.min]);
+    // A goal session is only a plan. Only saved entries contribute to goalStats.
+    function goalPace(g, date, stats) {
+      const remaining = Math.max(0, stats.target - stats.value);
+      if (!remaining || !stats.within(date) || g.type === "milestones") return "";
+      if (g.type === "quantity" || g.type === "count")
+        return goalAmount(g, Number(remaining.toFixed(6))) + " left";
+      // Count full weeks arithmetically, including for long custom periods.
+      const days = 1 + (Date.parse(stats.b) - Date.parse(date)) / 86400000;
+      const rest = g.rest || "";
+      let active = Math.floor(days / 7) * (7 - new Set(rest).size);
+      for (let n = 0; n < days % 7; n++)
+        if (!rest.includes(asDate(shift(date,n)).getDay())) active++;
+      return active ? Math.ceil(remaining / active) : duration(remaining) + " left · No active days remaining";
+    }
+    function goalActions(g, stats) {
+      if (view !== "Goals" || g.type === "milestones" || !stats.within(day)) return "";
+      const pace = goalPace(g,day,stats);
+      const hint = typeof pace === "number" ? duration(pace) + " per active day to finish" : pace;
+      return `<div class="flex goal-next">${hint ? "<small>"+esc(hint)+"</small>" : ""}
+        ${day <= today() ? btn("goalLog","Log progress","","soft compact",g.id) : ""}
+        ${day >= today() ? btn("goalPlan","Plan session","plus","plain compact",g.id) : ""}</div>`;
+    }
+    function goalDefaults(g,date) {
+      const previous = ordered(db.logs.filter(x => x.goal === g.id && db.enabled.includes(x.cat))).at(-1);
+      const pace = goalPace(g,date,goalStats(g,date));
+      const cat = previous?.cat || (db.enabled.includes("Focus") ? "Focus" : db.enabled[0]);
+      const min = typeof pace === "number" ? pace : previous?.min || 20;
+      return {title:g.title.slice(0,80), cat, goal:g.id, min:Math.min(60,min)};
+    }
+    function logGoal(id) {
+      const g = db.goals.find(x => x.id === id);
+      if (g && day <= today()) editor("log",goalDefaults(g,day));
+    }
+    function planSession(date, goal) {
+      const defaults = goal ? goalDefaults(goal,date) : {min:30};
+      const from = date === today() ? Math.ceil(minutes(nowTime()) / 5) * 5 : 540;
+      const time = nextSlot(date, defaults.min, from) ||
+        (date === today() ? nowTime() : nextSlot(date, defaults.min, 0) || "09:00");
+      editor("routine", {...defaults, once:date, time, adapt:false});
+    }
+    const slotOptions = () => `<div class="slot-options flex">
+        <small role="status" id="slotHint"></small>
+        <button type="button" id="slotButton" class="soft compact">Find free time</button>
+      </div>`;
+    function bindSlot(date, length, ignore) {
+      const {once, time, min} = form.elements, button = $("#slotButton"), hint = $("#slotHint");
+      function update() {
+        const d = once ? once.value : date, amount = min ? Number(min.value) : length;
+        button.hidden = true;
+        if (!d || local(asDate(d)) !== d || !time.value || amount < 1 || amount > 1440 || !Number.isInteger(amount)) {
+          hint.textContent = "Enter a date, time and duration to check availability.";
+          return;
+        }
+        const start = minutes(time.value), end = start + amount;
+        const busy = busyIntervals(d, ignore, end > 1440);
+        const conflict = busy.find(([a,b]) => a < end && b > start);
+        const finish = clock(end) + (end >= 1440 ? " the next day" : "");
+        if (!conflict) {
+          hint.textContent = "Available · Ends at " + finish;
+          return;
+        }
+        const suggestion = freeSlot(busy, amount, start);
+        hint.textContent = "Overlaps " + conflict[2] + ". " +
+          (suggestion ? "Free at " + suggestion + "." : "No later opening that day.") + " You can still save.";
+        button.hidden = !suggestion;
+        button.onclick = () => { time.value = suggestion; update(); time.focus(); };
       }
-      for (const r of scheduled(shift(date, -1))) add(r, -1440);
-      for (const r of scheduled(date)) if (r.id !== ignore) add(r, 0);
-      const midnight = Date.parse(date);
+      for (const field of [once,time,min]) if (field) field.oninput = update;
+      update();
+    }
+    function busyIntervals(date, ignore, includeNext = false) {
+      // Wall-clock minutes relative to this date, including overnight and multi-day entries.
+      const intervals = [], midnight = Date.parse(date);
+      const add = (x, offset) => {
+        const a = minutes(x.time) + offset;
+        if (a + x.min > 0) intervals.push([a, a + x.min, x.title]);
+      };
+      for (const r of scheduled(shift(date,-1))) add(r,-1440);
+      for (const r of scheduled(date)) if (r.id !== ignore) add(r,0);
+      if (includeNext) for (const r of scheduled(shift(date,1))) add(r,1440);
+      const last = includeNext ? shift(date,1) : date;
+      const previous = shift(date,-1);
       for (const x of db.logs)
-        if (x.date <= date) add(x, (Date.parse(x.date) - midnight) / 60000);
-      for (const [a, end] of items.sort((x, y) => x[0] - y[0])) {
-        if (t + min <= a) break;
+        if ((x.min > 1440 || previous <= x.date) && x.date <= last) add(x,(Date.parse(x.date) - midnight) / 60000);
+      return intervals.sort((x,y) => x[0] - y[0]);
+    }
+    function freeSlot(intervals, length, from) {
+      let t = from;
+      for (const [a, end] of intervals) {
+        if (t + length <= a) break;
         t = Math.max(t, end);
       }
-      return t + min <= 1440 ? clock(t) : null;
+      return t + length <= 1440 ? clock(t) : null;
+    }
+    function nextSlot(date, min, from, ignore) {
+      return freeSlot(busyIntervals(date,ignore), min, from);
     }
     function setMove(k, value) {
       history = undefined;
@@ -3870,6 +4206,15 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         )}</div>${card(head("Delivery") + empty(db.remind ? "Quiet hours · " + esc(db.quietFrom || "22:00") + " – " + esc(db.quietTo || "07:00") : "Notifications are off. Enable them in settings.") + empty("Android schedules up to 64 reminders for the next seven days. Windows reminders run while DayCompass is open or in the tray."))}</div>`
       );
     }
+    function moveOccurrence(k, time, message) {
+      const before = db.moves?.[k];
+      if (time === null) delete db.moves[k];
+      else setMove(k, time);
+      if (save()) offerUndo(message, () => {
+        if (before === undefined) delete db.moves[k];
+        else setMove(k, before);
+      });
+    }
     function reminderAction(action, k) {
       const [rid, date] = String(k).split("@");
       if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
@@ -3881,23 +4226,22 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         return;
       }
       if (action === "reschedule") {
-        const t = nextSlot(date, r.min, minutes(nowTime()) + 10, r.id) || r.time;
+        const t = date > today() ? r.time : nextSlot(date, r.min, minutes(nowTime()) + 10, r.id) || r.time;
         dialog(
           "Reschedule",
-          empty(esc(r.title) + " · " + fmt(date)) + input("New time", "time", t, "time"),
-          (f) => {
-            setMove(k, f.get("time"));
-            save();
-          },
+          empty(esc(r.title) + " · " + fmt(date) + ". Only this date will change.") +
+            input("New time", "time", t, "time") + slotOptions(),
+          f => moveOccurrence(k, f.get("time"), "Moved to " + f.get("time") + "."),
         );
+        bindSlot(date,r.min,r.id);
         return;
       }
       if (action === "snooze" && (minutes(nowTime()) >= 1430 || date !== today())) {
         toast("Choose another time tomorrow.");
         return;
       }
-      setMove(k, action === "skip" ? "skip" : clock(minutes(nowTime()) + 10));
-      save();
+      moveOccurrence(k, action === "skip" ? "skip" : clock(minutes(nowTime()) + 10),
+        action === "skip" ? "Skipped for " + fmt(date) + "." : "Snoozed for 10 minutes.");
     }
     let lastTick = "";
     function tick() {
@@ -3913,6 +4257,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         if (!locked && !modal.open) draw();
       }
       lastTick = stamp;
+      if (!locked && !modal.open && !document.hidden && view === "Today" && day === date) draw();
       if (!db.remind && db.missed !== "auto") return;
       let changed = false;
       for (const r of remaining(date)) {
@@ -4164,7 +4509,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       const query = text.toLowerCase();
       const ls = weekLogsForToday();
       const todayLogs = ls.filter((x) => x.date === today());
-      const next = remaining(today()).find((x) => x.time >= nowTime());
+      const {item, label} = currentPlan(remaining(today()),nowTime());
+      const next = label === "Earlier today" ? null : item;
       if (/tomorrow|plan/.test(query)) {
         const p = propose();
         return p
@@ -4206,7 +4552,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         return (
           duration(sum(todayLogs)) +
           " logged today. " +
-          (next ? "Next up at " + next.time + " · " + next.title : "No more upcoming activities.")
+          (next ? label === "Scheduled now" ? "Scheduled now · " + next.title + " until " + clock(minutes(next.time) + next.min) + "." :
+            "Next up at " + next.time + " · " + next.title : "No more upcoming activities.")
         );
       return "I can check today’s schedule, review this week, spot time drains and suggest a plan for tomorrow. Try “What’s next?”";
     }
@@ -4598,6 +4945,30 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function extraAction(act, val, b) {
       switch (act) {
+        case "dayPreset":
+          for (const field of form.querySelectorAll('[name="days"]')) field.checked = val.includes(field.value);
+          break;
+        case "findActivity":
+          findActivity();
+          break;
+        case "repeatEntry":
+          repeatEntry(db.logs.find(x => x.id === val));
+          break;
+        case "planOnce":
+          planSession(view === "Timetable" ? today() : day);
+          break;
+        case "goalPlan":
+          planSession(day, db.goals.find(g => g.id === val));
+          break;
+        case "goalLog":
+          logGoal(val);
+          break;
+        case "quickRate":
+          ratePlan(val);
+          break;
+        case "restorePlan":
+          moveOccurrence(val, null, "Plan restored.");
+          break;
         case "timer":
           stopwatch();
           break;
@@ -4752,22 +5123,27 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
 
     function editor(mode, item) {
+      const originalDay = day;
       const planning = mode === "routine",
-        editing = mode === "edit" || (planning && item);
+        editing = mode === "edit" || (planning && !!item?.id),
+        once = planning && !!item?.once;
       const x = item || {},
         now = new Date(),
-        time = x.time || clock(now.getHours() * 60 + now.getMinutes());
+        time = (once && editing && scheduled(x.once,false).find(r=>r.id===x.id)?.time) ||
+          x.time || clock(now.getHours() * 60 + now.getMinutes());
       const cat = x.cat || (db.enabled.includes("Other") ? "Other" : db.enabled[0]);
       const days = x.once
-        ? input("One-time date", "once", x.once, "date")
+        ? input("One-time date", "once", x.once, "date") + slotOptions()
         : "<small>Select any combination of weekdays, such as Monday through Thursday.</small>" +
+          '<div class="flex">' + [["1234560","Every day"],["12345","Weekdays"],["60","Weekends"]]
+            .map(([days,name])=>btn("dayPreset",name,"","soft compact",days)).join("") + "</div>" +
           `<div class="two">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((n, i) => check("days", (i + 1) % 7, n, (x.days || "1234560").includes((i + 1) % 7))).join("")}</div>` +
           check("adapt", "yes", "Adapt to logged start times", x.adapt ?? true);
-      const feedback = select(
-        cat === "Sleep" ? "Sleep quality" : "Usefulness",
+      const feedback = (category, rating) => select(
+        category === "Sleep" ? "Sleep quality" : "Usefulness",
         "rating",
-        x.rating || 3,
-        cat === "Sleep"
+        rating,
+        category === "Sleep"
           ? [
               [1, "1 · Poor"],
               [2, "2 · Restless"],
@@ -4788,7 +5164,8 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           ? `<div class="card note"><b>${insight(x).label}</b><p>${esc(insight(x).reason)}</p></div>`
           : "";
       dialog(
-        planning ? (item ? "Edit routine" : "New routine") : editing ? "Edit activity" : "Log activity",
+        once ? (editing ? "Edit plan" : "Plan activity") :
+          planning ? (editing ? "Edit routine" : "New routine") : editing ? "Edit activity" : "Log activity",
         titleField("Activity", x.title) +
           select(
             "Category",
@@ -4800,15 +5177,18 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             ? input("Start date", "date", x.date || day, "date", 'required max="' + today() + '"')
             : "") +
           two(
-            input(planning ? "Base start" : "Start time", "time", time, "time"),
+            input(planning && !once ? "Base start" : "Start time", "time", time, "time"),
             minuteField(x.min || 30, planning ? 1440 : maxLogMinutes),
           ) +
           select("Linked goal", "goal", x.goal, [
             ["", "No linked goal"],
             ...db.goals.map((g) => [g.id, g.title]),
           ]) +
-          (planning ? days : feedback + followUpFields(x, cat) + info),
+          (planning ? days : '<div id="entryRating">' + feedback(cat,x.rating || 3) + "</div>" +
+            followUpFields(x, cat) + info),
         async (f) => {
+          const previous = editing ? {...x} : null;
+          const originalMoves = planning && editing ? {...db.moves} : null;
           let v = {
             title: f.get("title").trim(),
             time: f.get("time"),
@@ -4819,6 +5199,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           if (planning) {
             if (f.has("once")) {
               v.once = f.get("once");
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(v.once) || local(asDate(v.once)) !== v.once) return error("Choose a valid date.");
               f.set("days", String(asDate(v.once).getDay()));
             }
             if (!f.has("days")) return error("Choose at least one day.");
@@ -4857,27 +5238,65 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           if (planning && editing && db.moves)
             for (const k of Object.keys(db.moves)) {
               const [rid, date] = k.split("@");
-              if (rid === x.id && !occursOn(v, date)) delete db.moves[k];
+              if (rid === x.id && (!occursOn(v, date) || (once && db.moves[k] !== "skip"))) delete db.moves[k];
             }
           const list = planning ? db.plan : db.logs;
-          if (editing) Object.assign(x, v);
-          else list.push({ id: id(), ...v });
-          if (save() && !planning) {
-            const a = insight(v);
-            toast(
-              a.low
-                ? "This may be wasting your time. See the entry for details."
-                : a.label + " · " + duration(v.min) + " saved",
-            );
-          }
+          const entry = editing ? Object.assign(x,v) : {id:id(), ...v};
+          if (!editing) list.push(entry);
+          if (once && view !== "Timetable") day = v.once;
+          const savedDay = day, savedView = view;
+          if (!save()) return;
+          const a = planning ? null : insight(entry);
+          const message = planning ? (once ? "Planned for " + fmt(v.once) + " · " + v.time : "Routine saved.") :
+            a.low ? "This may be wasting your time. See the entry for details." :
+              a.label + " · " + duration(v.min) + " saved";
+          const undo = () => {
+            const index = list.indexOf(entry);
+            if (index < 0) return;
+            if (editing) list[index] = previous;
+            else list.splice(index,1);
+            if (originalMoves) db.moves = originalMoves;
+            if (day === savedDay && view === savedView) day = originalDay;
+          };
+          if (mode === "stop") toast(message);
+          else offerUndo(message,undo);
         },
-        planning ? "Save routine" : "Save activity",
+        once ? "Save plan" : planning ? "Save routine" : "Save activity",
         editing &&
           (() => {
-            let list = planning ? db.plan : db.logs;
-            list.splice(list.indexOf(x), 1);
+            const list = planning ? db.plan : db.logs;
+            const index = list.indexOf(x);
+            const moves = planning ? {...db.moves} : null;
+            if (moves) for (const key of Object.keys(moves))
+              if (key.startsWith(x.id+"@")) delete db.moves[key];
+            list.splice(index,1);
+            return () => {
+              list.splice(index,0,x);
+              if (moves) db.moves = moves;
+            };
           }),
       );
+      if (once) bindSlot(x.once,x.min,x.id);
+      else if (!planning) {
+        const {cat:category, quantity, goal} = form.elements;
+        function updateUnits() {
+          const unit = db.goals.find(g => g.id === goal.value && g.type === "quantity")?.unit;
+          const c = category.value;
+          const score = c === "Mood" || c === "Energy";
+          const label = score ? c + " (1–5)" : unit ? "Quantity · " + unit :
+            c === "Water" ? "Cups" : c === "Meals" ? "Number of meals" : "Quantity";
+          quantity.parentElement.firstChild.textContent = label;
+          quantity.min = score ? "1" : "0";
+          quantity.max = score ? "5" : "1000000000";
+          quantity.step = score ? "1" : "any";
+        }
+        category.onchange = () => {
+          $("#entryRating").innerHTML = feedback(category.value, Number(form.elements.rating.value));
+          updateUnits();
+        };
+        goal.onchange = updateUnits;
+        updateUnits();
+      }
       editorBaseline = editorState();
     }
     // A nearest-prototype classifier maps priority text to editable routine suggestions.
@@ -5688,10 +6107,10 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       ],
       [
         "Today",
-        ".columns .stack .card",
+        "#tools [data-act=findActivity]",
         "edit",
         "Edit an earlier entry",
-        "Use the arrows beside Day log to find a date. Tap a saved entry to change the time, rating, notes or attachment. You can also add an activity on a past day.",
+        "Choose Find activity to search all dates and filter by category. Tap a result to edit it, or use Log again for a new entry without the old notes or file.",
       ],
       [
         "Today",
@@ -5719,28 +6138,28 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         "main [data-act=routine]",
         "list",
         "Build a timetable",
-        "Choose Add routine, then set the time, duration and weekdays. Tap a routine to edit it. On Today, select a planned activity to log what actually happened.",
+        "Choose Add routine to set a time and repeat days. Use Plan activity for a single date. DayCompass checks for overlaps and can find a later opening.",
       ],
       [
         "Reminders",
         "main > .row",
         "bell",
         "Adjust a busy day",
-        "Open Reminders from Today to finish, skip, snooze or move a task. In Options, open Schedule & reminders to choose quiet hours and what happens if you miss one.",
+        "Today shows what’s next. Rate & log saves the planned time. You can also move or skip just this occurrence. Open Reminders to snooze a task or set quiet hours.",
       ],
       [
         "Goals",
         "main [data-act=goal]",
         "goal",
         "Connect activities to goals",
-        "Create a goal for time, quantity, entries or milestones. Pick the goal when logging an activity to count it. Check off milestones directly in Goals.",
+        "Choose Plan session to reserve time for a goal. Log progress counts what you actually did. For a milestone goal, check off each step here.",
       ],
       [
         "Calendar",
         ".cal-switch",
         "calendar",
         "Find any day",
-        "Switch between Daily, Weekly and Monthly. Choose a date to see its activities and plans. Use the arrows to move between periods.",
+        "Choose a date, then Plan activity. Tap a future plan to change it. Switch between Daily, Weekly and Monthly to review your schedule.",
       ],
       [
         "Week",
@@ -6277,8 +6696,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           view = "Today";
           window.scrollTo(0, 0);
           break;
+        case "occurrence":
+          if (r?.once) editor("routine",r);
+          else if (r) reminderAction("reschedule",instance(r,day));
+          return;
         case "log":
-          if (day > today()) day = today();
+          if (day > today()) return planSession(day);
           editor("log");
           return;
         case "edit":

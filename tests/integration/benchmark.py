@@ -25,7 +25,23 @@ with sync_playwright() as pw:
                     view=v; draw(); void main.offsetHeight;
                     return [v,performance.now()-before];
                 })))""")[2:]
-            print(json.dumps(dict(url=url, entries=n, median_ms={
+            page.get_by_role("button", name="Today", exact=True).first.click()
+            page.get_by_role("button", name="Find activity", exact=True).click()
+            search = page.evaluate("""() => {
+                const query = document.querySelector('#activityQuery');
+                return Array.from({length:22}, (_,i) => {
+                    const before = performance.now();
+                    query.value = i%2 ? 'read book' : 'walk';
+                    query.dispatchEvent(new Event('input'));
+                    void form.offsetHeight;
+                    if (document.querySelectorAll('#searchEntries .result-row').length !== 20 ||
+                        !document.querySelector('#matchCount').textContent.startsWith(db.logs.length/4 + ' entries'))
+                        throw Error('Unexpected result count or page size');
+                    return performance.now()-before;
+                }).slice(2);
+            }""")
+            page.get_by_role("button", name="Done", exact=True).click()
+            print(json.dumps(dict(url=url, entries=n, filter_median_ms=round(statistics.median(search),2), median_ms={
                 v:round(statistics.median(r[v] for r in runs),2) for v in runs[0]
             })), flush=True)
         page.close()

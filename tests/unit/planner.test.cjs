@@ -108,3 +108,44 @@ test('optimized matching agrees with the full ranking on shuffled, tied and repe
     assert.deepEqual(actual,uncached.nearestEntries(row,uncached.words(row.title)));
   }
 });
+
+const freeSlot = new Function('clock',
+  section('function freeSlot(', 'function nextSlot(') + 'return freeSlot;')(n => n);
+test('free time skips overnight, nested and adjacent blocks', () => {
+  const blocks = [[-180, 90], [20, 45], [90, 110], [125, 160]];
+  assert.equal(freeSlot(blocks, 15, 0), 110);
+  assert.equal(freeSlot(blocks, 16, 0), 160);
+});
+test('a suggested time must fit before the end of the day', () => {
+  assert.equal(freeSlot([], 30, 1410), 1410);
+  assert.equal(freeSlot([], 31, 1410), null);
+  assert.equal(freeSlot([[1420, 1500]], 30, 1410), null);
+});
+const currentPlan = new Function('minutes',
+  section('function currentPlan(', 'function focusPlan(') + 'return currentPlan;')(
+  t => Number(t.slice(0,2))*60 + Number(t.slice(-2)));
+test('focus switches at the end of a session, then offers the last missed one', () => {
+  const pending = [{time:'08:00',min:30}, {time:'10:00',min:20}];
+  assert.equal(currentPlan(pending,'07:59').label, 'Up next');
+  assert.equal(currentPlan(pending,'08:00').label, 'Scheduled now');
+  assert.equal(currentPlan(pending,'08:30').item, pending[1]);
+  assert.equal(currentPlan(pending,'10:20').label, 'Earlier today');
+  assert.equal(currentPlan([], '12:00').item, undefined);
+});
+const pace = new Function('asDate','shift','duration','goalAmount',
+  section('function goalPace(', 'function goalActions(') + 'return goalPace;')(
+    d => ({getDay:()=>new Date(d).getUTCDay()}),
+    (d,n) => new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
+    n => n + 'm', (g,n) => n + ' ' + g.unit);
+test('pace includes today, subtracts completed minutes and respects weekends across weeks', () => {
+  const stats = {target:150,value:29, b:'2027-01-11',within:()=>true};
+  assert.equal(pace({rest:'60'},'2027-01-04',stats),21);
+  assert.equal(pace({rest:'60'},'2027-01-09',stats),121);
+  assert.match(pace({rest:'60'},'2027-01-09',{...stats,b:'2027-01-10'}), /No active days/);
+  assert.equal(pace({},'2027-01-04',{...stats,value:150}),'');
+});
+test('quantity goals keep fractional amounts and milestones have no time estimate', () => {
+  const stats = {target:1.2,value:0.9,within:()=>true};
+  assert.equal(pace({type:'quantity',unit:'km'},'2027-01-04',stats),'0.3 km left');
+  assert.equal(pace({type:'milestones'},'2027-01-04',stats),'');
+});

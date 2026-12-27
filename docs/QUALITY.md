@@ -1,4 +1,38 @@
-# DayCompass quality report · 0.3.0-rc.4
+# DayCompass quality report · 0.3.0-rc.5
+
+**27 December 2026 · Planning and activity history**
+
+[Release notes](releases/v0.3.0-rc.5.md) · [Reproduce the checks](BUILD.md) · [GitHub Actions](https://github.com/Shadow-Reaper47/DayCompass/actions/workflows/quality.yml)
+
+## What changed during testing
+
+A future date could silently revert to today when adding an activity. Choosing a future day now opens a plan for that date. An early revision also let a manually logged morning activity complete an evening repeat when the morning routine had been skipped. The planner now matches each entry to its nearest occurrence before hiding skipped items. The [duplicate routine regression](../test_planner.py) passed after this correction.
+
+## Local verification
+
+| Area | Evidence |
+| --- | --- |
+| Planner | [33 unit tests](../tests/unit/planner.test.cjs) cover rating advice, routine matching, overnight blocks, adjacent sessions, the current activity and goal pacing across rest days. |
+| Daily use | [10 offline workflow tests](../test_daily_flow.py) exercise the real controls at 360 px with a fixed clock. They cover planning, moving a date, undo and restore, reopening, archive visibility, overlap warnings, tracker units, goal credit and searching or repeating entries without duplicating private notes or files. |
+| Host and integration | 2 Go tests, module verification and Go vet for Linux and Windows. 71 Python unittest cases across the HTTP and browser suites, including the 10 daily workflows. Additional smoke runs covered 390 and 1280 px, simulated Android and Windows bridges, and routine adaptation. Both Java test groups passed. |
+| Accessibility | [axe-core](../tests/integration/scan_accessibility.py) found zero violations across 13 states at each of 360 px dark and 1280 px light, including the new planning, search, rating and rescheduling dialogs. Automated checks alone cannot establish WCAG conformance. |
+| Local dates | At 320 px in Chromium, adding an activity for tomorrow kept the selected day near local midnight in Kolkata and on the US spring and autumn clock change weekends in New York. These were additional test scenarios using simulated local clocks. |
+| Packages | The installer payload matched the portable EXE. All four shared web assets matched byte for byte in the EXE, APK and test App Bundle. Android version code 10, API 26 minimum and API 36 target. [Checksums](../downloads/SHA256SUMS) |
+
+## Performance
+
+| Entries | Today | Week | Calendar | Goals | Timetable | Nova | Search filter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1,200 | 4.95 ms | 13.00 ms | 6.10 ms | 1.10 ms | 1.70 ms | 2.20 ms | 2.10 ms |
+| 5,000 | 4.35 ms | 9.95 ms | 4.65 ms | 1.25 ms | 1.60 ms | 1.90 ms | 2.05 ms |
+
+The [benchmark](../tests/integration/benchmark.py) uses synthetic history and a 390 px Chromium viewport with reduced motion. Page figures are median synchronous render and layout times over ten measured runs. Filtering alternates two queries twenty times in an already open search dialog. Only the first 20 results render initially. These timings exclude application startup, keyboard input latency and screen painting. Device performance will vary.
+
+## Remaining checks
+
+Use a disposable profile to verify touch and keyboard input, screen readers, speech output, notifications after sleep, native installation and removal on physical hardware. Exit the Windows tray app before updating. Windows downloads are unsigned. Back up each Android profile outside app storage before removing an earlier test build. Production Android signing and Play review remain open.
+
+## RC 4 baseline
 
 **27 December 2026 · Accessibility, privacy, Nova and app removal**
 
