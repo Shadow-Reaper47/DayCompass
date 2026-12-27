@@ -65,6 +65,9 @@ public final class PlannerSmoke extends Instrumentation {
                         + "form.elements.title.value='Emulator check'; form.requestSubmit();"
                         + "return db.logs.length===1 && !modal.open && localStorage.getItem(key)!==null})()"))
                     throw new AssertionError("Offline entry was not saved");
+                if (!eval("(() => {editDashboard(); form.elements.layout.value='compact';"
+                        + "form.requestSubmit(); return !modal.open && db.dashboard.layout==='compact'})()"))
+                    throw new AssertionError("Dashboard preference was not saved");
                 // Exercise the same secure, offline asset URLs used for preview and synthesis.
                 eval("Promise.all([fetch('/nova-samples.json').then(r=>r.json()),"
                     + "fetch('/nova-engine.bin').then(r=>r.arrayBuffer())])"
@@ -85,6 +88,8 @@ public final class PlannerSmoke extends Instrumentation {
                     throw new AssertionError("WebView profile storage absent after package reinstall");
                 if (!eval("db.logs.length===1 && db.logs[0].title==='Emulator check'"))
                     throw new AssertionError("Saved profile did not restore the entry");
+                if (!eval("document.querySelector('.dashboard').dataset.layout==='compact'"))
+                    throw new AssertionError("Dashboard preference lost on reinstall");
                 if (!eval("!modal.open && document.querySelector('main').innerText.includes('Emulator check')"))
                     throw new AssertionError("Restored entry not visible in Today");
             } else throw new AssertionError("Unknown stage");

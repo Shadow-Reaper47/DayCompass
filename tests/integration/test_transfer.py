@@ -59,6 +59,8 @@ class Transfer(unittest.TestCase):
     def test_offline_android_desktop_round_trip(self):
         self.phone.evaluate("""() => {
           db.name="Alex"; db.matters="Music 🎵";
+          db.theme="AMOLED"; db.density="tight"; db.textSize="large";
+          db.dashboard={order:["care","log"],hidden:["plan"],layout:"compact",tools:["find"]};
           db.goals=[{id:'goal',title:'Practice',min:90}];
           db.logs=[{id:'entry',title:'Piano',date:today(),time:'08:00',cat:'Focus',
             min:30,rating:5,goal:'goal',notes:'नमस्ते',file:{name:'notes.txt',base64:btoa('ABC')}}];
@@ -73,6 +75,9 @@ class Transfer(unittest.TestCase):
         self.assertFalse({"voice", "remind", "androidUsage"} & original.keys())
         self.restore(self.pc, saved["name"], saved["text"].encode())
         self.assertEqual(self.pc.evaluate("goalStats(db.goals[0],today()).value"), 30)
+        expect(self.pc.locator(".dashboard")).to_have_attribute("data-layout", "compact")
+        expect(self.pc.locator("[data-panel=plan]")).to_have_count(0)
+        expect(self.pc.locator("body")).to_have_attribute("data-density","tight")
         self.open_backup(self.pc)
         with self.pc.expect_download() as event:
             self.click(self.pc, "Export backup")

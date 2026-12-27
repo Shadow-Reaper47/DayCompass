@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-FdTmuKkxZNkAYE8xWxUxgTwd0XiESIDqKwXUL6RNg+c=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'sha256-GsnaBF7ai1sYi7KE9fWFeUOuNKyvcyyGEdljBx1QRXo=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -4394,7 +4394,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
             btn("restore", "Replace data from backup", "", "danger"),
         ) +
         (win || android?.uninstall ? details("App & installation",
-          "<small>DayCompass 0.3.0-rc.5 · Manage this copy on your device. To remove just one profile, open Profiles & privacy.</small>" +
+          "<small>DayCompass 0.5.0 · Manage this copy on your device. To remove just one profile, open Profiles & privacy.</small>" +
           btn("uninstall", "Uninstall DayCompass", "", "danger")) : "")
       );
     }

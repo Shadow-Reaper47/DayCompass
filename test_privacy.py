@@ -93,7 +93,10 @@ class Privacy(unittest.TestCase):
         self.page.evaluate("""() => {
           window.fetch = (url, opts) => new Promise((resolve, reject) => {
             window.submitted = opts.signal;
-            opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+            opts.signal.addEventListener("abort", () => {
+              document.body.dataset.requestAborted = "yes";
+              reject(new Error("aborted"));
+            });
           });
         }""")
         self.field("providerConsent").check()
@@ -102,7 +105,9 @@ class Privacy(unittest.TestCase):
     def test_close_cancels_pending_request(self):
         self.delayed_request()
         self.click("Close")
-        self.page.wait_for_function("window.submitted.aborted", timeout=3000)
+        # Wait for the actual abort event without eval under the app's CSP.
+        expect(self.page.locator("body")).to_have_attribute("data-request-aborted", "yes", timeout=3000)
+        self.assertTrue(self.page.evaluate("window.submitted.aborted"))
         self.assertNotIn("synthetic-token", self.page.evaluate("JSON.stringify(localStorage)"))
 
     def test_edit_cancels_pending_request(self):

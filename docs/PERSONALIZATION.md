@@ -1,6 +1,6 @@
-# DayCompass personalization preview
+# DayCompass 0.5.0 · Personalization and trends
 
-This development branch builds on 0.3.0 RC 5. The files in `downloads/` and the package version still identify the current prerelease. Build the branch [from source](BUILD.md) to try the new interface.
+The [Windows and Android downloads](../README.md#downloads) include the same planner. Your layout and appearance settings travel with your exported profile.
 
 <img src="images/home-night.png" width="23%" alt="Evening plan with the moon and a bedtime routine"> <img src="images/customize-today.png" width="23%" alt="Reorder, show or hide Today cards"> <img src="images/quick-actions.png" width="23%" alt="Keyboard shortcuts and action search"> <img src="images/trends.png" width="23%" alt="Monthly time comparison and category breakdown">
 

@@ -1,4 +1,42 @@
-# DayCompass quality report · 0.3.0-rc.5
+# DayCompass quality report · 0.5.0
+
+[Release notes](releases/v0.5.0.md) · [Run locally](BUILD.md) · [GitHub checks](https://github.com/Shadow-Reaper47/DayCompass/actions/workflows/quality.yml?query=branch%3Arelease%2F0.5.0) · [Illustrated history](DayCompass-Development-History.pdf)
+
+**Scope** · Shared planner, Windows x64 installer and portable executable, Android APK (code 11, minimum API 26, target API 36) and an independently assembled test bundle. Only synthetic journals were used. The published builds are for device verification. Stable distribution and Google Play approval remain open.
+
+## Upgrade risks
+
+- **Android signing** · The RC 5 and 0.5.0 APK certificates differ. Android rejects an in-place update. Export each profile outside app storage before uninstalling, retain the original files, then restore into separate profiles. Each import replaces the selected profile. Uninstalling removes local profiles.
+- **Profile continuity** · [The upgrade test](../test_setup.py) extracts the old planner from the tagged RC 5 APK, creates a synthetic journal and reloads 0.5.0 on the same origin. After customizing Today and reloading, the journal, plans, goal credit and running timer remain intact. A second clean browser profile imports the original RC 5 file and resumes the timer. This covers the data format. Native file pickers need separate device testing.
+- **Windows** · Exit from the tray before replacing either copy. Both use the same local data folder. Neither binary carries an Authenticode signature.
+
+## Local results
+
+| Area | Result |
+| --- | --- |
+| Runtime and unit tests | Go module verification, Linux and Windows vet, 2 Linux Go tests (37.5% statement coverage for this host), 33 Node planner tests and 2 Android Java suites passed. |
+| Integration | 80 Python unittest cases passed across HTTP, transfer, planning, daily flows, personalization, setup, profiles, accessibility, speech, recovery, privacy and performance. Additional smoke scripts exercised routines and simulated Android and Windows bridges. |
+| Transfer | The [two-way file test](../tests/integration/test_transfer.py) preserves profile layout, theme, goals, Unicode notes and an attachment while keeping device permissions local. |
+| Privacy | Fixed an intermittent browser-test failure by checking the actual request abort event. The script policy stays in force. Consent, timeout, cancellation and private-field exclusion use a simulated provider. |
+| Accessibility | [axe-core](../tests/integration/scan_accessibility.py) reported zero violations in 16 states at each of 360 px dark and 1280 px light. A separate layout check covered 12 screens at five widths and two text sizes without horizontal page overflow. Screen reader behavior remains a manual check. |
+| Distribution | Extracted installer payload equals the portable binary. The EXE, APK and test AAB contain identical HTML, voice runtime, samples and notices. APK v2/v3 signature, alignment, DEX bridge, bundletool and [SHA-256 checks](../downloads/SHA256SUMS) passed. |
+
+## Native checks and limits
+
+The [workflow](../.github/workflows/quality.yml) runs Windows unit tests, WebView2 startup from source, portable and installed launches, version checks and removal on a disposable runner. The Android job covers Gradle lint and bundle construction, a clean offline APK launch on Android 16, then an instrumented build that saves an activity and dashboard layout, loads voice assets and verifies a same-key reinstall. Results are reported separately by GitHub for each commit.
+
+Remaining sign-off includes physical Windows and Android devices, assistive technology, native file selection, notification delivery after reboot, platform speech and permission prompts. The [device checklist](PRIVACY_COMPATIBILITY.md) and [publisher checklist](PLAY_RELEASE.md) track those decisions. No production key or store submission is included.
+
+## Performance on this runner
+
+Median synchronous render and layout time in milliseconds on a 390 px Chromium viewport with reduced motion. These are synthetic measurements, excluding startup and painting. The first run includes warm-up effects. They cannot establish a device refresh rate.
+
+| Entries | Today | Week | Calendar | Goals | Timetable | Nova | Filter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1,200 | 9.05 | 22.95 | 11.70 | 2.65 | 3.20 | 4.00 | 5.25 |
+| 5,000 | 5.95 | 13.65 | 7.65 | 1.75 | 1.90 | 2.55 | 3.20 |
+
+## RC 5 baseline
 
 **27 December 2026 · Planning and activity history**
 

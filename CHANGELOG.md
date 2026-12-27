@@ -1,10 +1,24 @@
 # Changelog
 
+## [0.5.0](docs/releases/v0.5.0.md) · Personalization and upgrade checks
+
+### Moving to DayCompass 0.5.0
+
+The dashboard, Quick actions, monthly trends and Nova conversation from the 0.4 preview are together in the Windows and Android downloads. Pages 7 and 8 show where to find them.
+
+![Arrange Today](docs/history/customize-today.png) ![Review a month](docs/history/trends.png) ![Talk with Nova](docs/history/nova.png)
+
+- **Back up first** Export each profile in Settings > Backup & restore. Give each file its own name, keep it outside app storage and check it before removing an older copy. Backups contain plain-text notes.
+- **Install or restore** On Windows, exit from the tray before updating. Android cannot update over RC 5 because the signing certificates differ. Removing an APK erases local profiles. Import each backup into a separate profile on the new installation.
+- **Quality checks** New tests cover RC 5 upgrades, dashboard settings and request cancellation under the existing security policy. Windows builds are unsigned. Android uses a test certificate. Physical device checks and permanent Android signing remain open.
+
+[Quality report](docs/QUALITY.md) · [Shortcuts and layouts](docs/PERSONALIZATION.md)
+
 ## [0.4 preview](https://github.com/Shadow-Reaper47/DayCompass/pull/11) · Personalization and trends
 
 ### Make Today your own
 
-This preview comes from pull request #11. The RC 5 downloads still use the earlier dashboard. To try the new controls, use a build from the preview branch.
+Pull request #11 introduced these features after RC 5. The 0.5.0 downloads include the controls shown here.
 
 ![Today after dark](docs/history/home-night.png) ![Card order and visibility](docs/history/customize-today.png) ![Quick actions](docs/history/quick-actions.png)
 
