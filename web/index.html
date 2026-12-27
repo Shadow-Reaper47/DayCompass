@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-yk9DGk6xD9uP4wIsphQFgGOoqL0JeeoBIql361FUmmQ=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'sha256-FdTmuKkxZNkAYE8xWxUxgTwd0XiESIDqKwXUL6RNg+c=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -4312,7 +4312,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         details(
           "Keyboard shortcuts",
           "<small>Use these outside text fields and dialogs while DayCompass is active. Press Escape to dismiss a dialog.</small>" +
-            [["Ctrl+K","Quick actions"], ...commands().filter(([key]) => key), ["Ctrl+Z","Undo recent change"]]
+            [["Ctrl+K","Quick actions"], ...plannerCommands().filter(([key]) => key), ["Ctrl+Z","Undo recent change"]]
               .map(([key,name]) => '<div class="row"><span>' + name + '</span>' + keyLabel(key) + '</div>').join(""),
         ) +
         details(
@@ -6763,7 +6763,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       window.scrollTo(0,0);
       (page === "Nova" ? $("#askNova input") : main.querySelector("h1"))?.focus({preventScroll:true});
     }
-    function commands() {
+    function plannerCommands() {
       return [
         ["Alt+L", day > today() ? "Plan on selected date" : "Log activity", "plus", () => $("#actions [data-act=log]").click(), "add entry"],
         ["Alt+P", "Plan activity", "calendar", () => planSession(day), "schedule session"],
@@ -6784,7 +6784,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function quickActions() {
       if (modal.open || !shortcutsAllowed()) return;
-      const items = commands();
+      const items = plannerCommands();
       dialog("Quick actions",
         '<label>Find an action<input type="text" id="quickQuery" enterkeyhint="go" autocomplete="off" placeholder="Try timer, goals or history"></label>' +
         '<small id="quickHint" role="status"></small><div id="quickList"></div>',
@@ -6828,7 +6828,7 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
           e.target.isContentEditable || e.target.closest?.("input,textarea,select,[role=textbox]")) return;
       const combo = (e.altKey ? "Alt+" : "Ctrl+") + (e.shiftKey ? "Shift+" : "") + e.key.toUpperCase();
       const run = combo === "Ctrl+K" ? quickActions : combo === "Ctrl+Z" && $("#toast button") ?
-        () => $("#toast button").click() : commands().find(([key]) => key === combo)?.[3];
+        () => $("#toast button").click() : plannerCommands().find(([key]) => key === combo)?.[3];
       if (!run) return;
       e.preventDefault();
       run();
