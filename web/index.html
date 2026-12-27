@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f7f8f4" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'sha256-DaaFJonD6kBiEczBZZtwTlFnwTA2cEBJocCCqTy8jFE=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    content="default-src 'none'; script-src 'sha256-PrsA0v8G2gfbf9YLN+HC3VyAnFSlynK2Ofhn8Q+8OD4=' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'"
   />
   <title>DayCompass</title>
   <style>
@@ -1563,6 +1563,23 @@
     @media (max-width: 360px) {
       .focus-actions button { font-size: 12px; }
       #tools button { font-size: 12px; flex-basis: 86px; }
+    }
+    kbd {
+      color: var(--dim); background: var(--surface); border: 1px solid var(--line);
+      font: 600 12px/1.5 system-ui,sans-serif; padding: 2px 6px; border-radius: 6px; white-space: nowrap;
+    }
+    #quickOpen span, #quickOpen kbd, #quickList [hidden] { display:none; }
+    #quickList { min-width:0; }
+    #quickList button { min-height:46px; width:100%; padding-inline:6px; text-align:left; }
+    #quickList button:focus { background:var(--mint); }
+    @media (min-width:1000px) {
+      body:not(.narrow) #quickOpen { order:-1; width:100%; gap:6px; padding:10px 5px; font-size:13px; }
+      body:not(.narrow) #quickOpen :is(span,kbd) { display:inline; }
+    }
+    @media (max-width:380px) {
+      #actions { gap:3px; }
+      #actions [data-act=lock] { padding-inline:2px; }
+      #quickList button { gap:7px; }
     }
   </style>
   <a id="skipNav" href="#content">Skip to content</a>
@@ -3345,12 +3362,15 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
       }
       const nav = $("nav");
       if (nav.childElementCount !== 6)
-        nav.innerHTML = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"]
+        nav.innerHTML = plannerPages
           .map((n, i) => btn("nav", n, ["today", "list", "calendar", "week", "goal", "spark"][i], "", n))
           .join("");
       for (const button of nav.children) {
         const active = button.dataset.val === view;
         button.classList.toggle("active", active);
+        const key = "Alt+" + (plannerPages.indexOf(button.dataset.val) + 1);
+        button.setAttribute("aria-keyshortcuts", key);
+        button.title = button.dataset.val + " (" + key + ")";
         if (active) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       }
@@ -3358,12 +3378,19 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
         '<div id="collapse">' +
         btn("collapse", "", db.narrow ? "right" : "left", "icon", "", "Toggle sidebar") +
         "</div>" +
+        '<button class="icon" id="quickOpen" data-act="quickActions" aria-label="Quick actions" aria-keyshortcuts="Control+k" title="Quick actions (Ctrl + K)">' +
+          icon("search") + '<span>Quick actions</span><kbd>Ctrl K</kbd></button>' +
         btn("settings", "", "settings", "icon", "", "Settings") +
         btn("log", "", "plus", "primary", "", "Add activity") +
         (hasPin() ? btn("lock", "Lock", "", "plain") : "");
       const actionsNode = $("#actions");
       if (renderedActions !== actions || !actionsNode.childElementCount) {
         actionsNode.innerHTML = actions;
+        for (const [act, key] of [["log","Alt+L"],["settings","Control+,"]]) {
+          const button = actionsNode.querySelector('[data-act="'+act+'"]');
+          button.setAttribute("aria-keyshortcuts",key);
+          button.title = button.getAttribute("aria-label") + " (" + key + ")";
+        }
         renderedActions = actions;
       }
       renderMemo = {words:new Map(), insights:new Map(), categories:null, sorted:new Set()};
@@ -3884,6 +3911,12 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
               input("Accent color", "color", db.color || "#19634f", "color"),
             ) +
             motionOptions(db),
+        ) +
+        details(
+          "Keyboard shortcuts",
+          "<small>Use these outside text fields and dialogs while DayCompass is active. Press Escape to dismiss a dialog.</small>" +
+            [["Ctrl+K","Quick actions"], ...commands().filter(([key]) => key), ["Ctrl+Z","Undo recent change"]]
+              .map(([key,name]) => '<div class="row"><span>' + name + '</span>' + keyLabel(key) + '</div>').join(""),
         ) +
         details(
           "Schedule & reminders",
@@ -4945,6 +4978,9 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     }
     function extraAction(act, val, b) {
       switch (act) {
+        case "quickActions":
+          quickActions();
+          break;
         case "dayPreset":
           for (const field of form.querySelectorAll('[name="days"]')) field.checked = val.includes(field.value);
           break;
@@ -6286,6 +6322,89 @@ ${Array.from({ length: 28 }, (_, i) => '<circle fill="#ffdc86" cx="' + (645 + ((
     window.addEventListener("resize", placeLesson);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && tourStep >= 0 && !modal.open) endTour();
+    });
+    // Local to the foreground window. The Windows tray hotkey has its own Ctrl+Alt binding.
+    const plannerPages = ["Today", "Timetable", "Calendar", "Week", "Goals", "Nova"];
+    function visitPage(page) {
+      if (view === "Nova" && page !== view && $("#askNova input")?.value.trim()) {
+        $("#askNova input").focus();
+        toast("Send or clear your draft before switching pages with a shortcut.");
+        return;
+      }
+      if (view === "Nova") stopVoice();
+      view = page;
+      if (page === "Today") day = today();
+      draw();
+      window.scrollTo(0,0);
+      (page === "Nova" ? $("#askNova input") : main.querySelector("h1"))?.focus({preventScroll:true});
+    }
+    function commands() {
+      return [
+        ["Alt+L", day > today() ? "Plan on selected date" : "Log activity", "plus", () => $("#actions [data-act=log]").click(), "add entry"],
+        ["Alt+P", "Plan activity", "calendar", () => planSession(day), "schedule session"],
+        ["Ctrl+Shift+F", "Find activity", "search", findActivity, "history search"],
+        ["Alt+T", "Stopwatch", "timer", stopwatch, "timer"],
+        ["Ctrl+,", "Settings", "settings", settings, "preferences"],
+        ...plannerPages.map((name, i) => ["Alt+" + (i+1),name,
+          ["today","list","calendar","week","goal","spark"][i], () => visitPage(name),""]),
+        ["", "Life log", "Exercise", () => visitPage("Life"), "health sleep meals"],
+        ["", "Reminders", "bell", () => visitPage("Reminders"), "notifications"],
+      ];
+    }
+    const keyLabel = key => key ? '<kbd>' + key.replaceAll("+", " + ") + '</kbd>' : "";
+    function shortcutsAllowed() {
+      return !locked && !setup && !recovery && !deletingProfile && tourStep < 0 && !document.hidden;
+    }
+    function quickActions() {
+      if (modal.open || !shortcutsAllowed()) return;
+      const items = commands();
+      dialog("Quick actions",
+        '<label>Find an action<input type="text" id="quickQuery" enterkeyhint="go" autocomplete="off" placeholder="Try timer, goals or history"></label>' +
+        '<small id="quickHint" role="status"></small><div id="quickList"></div>',
+        () => $("#quickList button:not([hidden])")?.click(), "Open first result");
+      const query = $("#quickQuery"), list = $("#quickList");
+      const first = form.querySelector("button.primary");
+      list.innerHTML = items.map(([key,name,ic]) =>
+        '<button type="button" class="item">' + icon(ic) + '<span class="grow">' + name + '</span>' + keyLabel(key) + '</button>').join("");
+      const rows = [...list.children];
+      rows.forEach((row,i) => row.onclick = () => {
+        if (!modal.open || !row.isConnected || !shortcutsAllowed()) return;
+        modal.close();
+        items[i][3]();
+      });
+      query.oninput = () => {
+        const words = query.value.toLowerCase().trim().split(/\s+/);
+        const matches = rows.filter((row,i) => {
+          const text = (items[i][1]+" "+items[i][4]).toLowerCase();
+          row.hidden = !words.every(w => text.includes(w));
+          return !row.hidden;
+        });
+        first.disabled = !matches.length;
+        $("#quickHint").textContent = !matches.length ? "No results. Try a different action." :
+          "Enter opens the first result. Use the arrow keys to choose another.";
+      };
+      const move = e => {
+        if (e.isComposing || !["ArrowDown","ArrowUp"].includes(e.key)) return;
+        const visible = rows.filter(row => !row.hidden);
+        if (!visible.length) return;
+        e.preventDefault();
+        const choices = [query,...visible];
+        choices[(choices.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length].focus();
+      };
+      query.onkeydown = list.onkeydown = move;
+      query.oninput();
+      query.focus({preventScroll:true});
+    }
+    document.addEventListener("keydown", e => {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || e.metaKey ||
+          e.ctrlKey === e.altKey || e.getModifierState("AltGraph") || modal.open || !shortcutsAllowed() ||
+          e.target.isContentEditable || e.target.closest?.("input,textarea,select,[role=textbox]")) return;
+      const combo = (e.altKey ? "Alt+" : "Ctrl+") + (e.shiftKey ? "Shift+" : "") + e.key.toUpperCase();
+      const run = combo === "Ctrl+K" ? quickActions : combo === "Ctrl+Z" && $("#toast button") ?
+        () => $("#toast button").click() : commands().find(([key]) => key === combo)?.[3];
+      if (!run) return;
+      e.preventDefault();
+      run();
     });
     function bindSettingsSearch() {
       const field = $("#findSetting"), matches = $("#settingMatches"), status = $("#searchStatus");
