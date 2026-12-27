@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0-rc.5](docs/releases/v0.3.0-rc.5.md) · Planning and activity history
+
+- Today shows progress, the current or next session, rating shortcuts, rescheduling and skip controls. Restore skipped items and undo recent edits.
+- Calendar and Timetable support one-time plans, overlap checks and suggestions for free time. Future dates keep the day you selected.
+- Goals show the pace needed to finish. Plan a linked session or log progress from the same card.
+- Search entries across dates and repeat an activity without copying personal notes, files or ratings.
+- Added weekday presets, category-specific units, updated tour guidance and ten offline workflow tests.
+
 ## [0.3.0-rc.4](docs/releases/v0.3.0-rc.4.md) · Accessibility, privacy and Nova
 
 - Added settings search, keyboard chart navigation, named dialogs and stronger focus and accent contrast.

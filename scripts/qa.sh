@@ -27,7 +27,7 @@ trap 'kill "$host" 2>/dev/null || true' EXIT
 curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "${DAYCOMPASS_URL}alive"
 kill -0 "$host"
 failed=0
-for suite in tests/integration/test_{http,transfer}.py smoke.py test_{v02,routines,planner,setup,profiles,accessibility,natural_voice,recovery,privacy,performance}.py; do
+for suite in tests/integration/test_{http,transfer}.py smoke.py test_{v02,routines,planner,daily_flow,setup,profiles,accessibility,natural_voice,recovery,privacy,performance}.py; do
   echo "=== $suite"
   if ! python3 -u "$suite" 2>&1 | tee "test-results/$(basename "$suite").log"; then
     failed=1

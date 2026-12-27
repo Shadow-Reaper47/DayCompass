@@ -16,7 +16,7 @@ if printf '%s\n' "$deps" | grep -Fxq github.com/wailsapp/go-webview2/pkg/webview
 fi
 go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --manifest gui \
   --icon windows/DayCompass.ico --file-description DayCompass --product-name DayCompass \
-  --product-version 0.3.0.4 --file-version 0.3.0.4 --original-filename DayCompass.exe
+  --product-version 0.3.0.5 --file-version 0.3.0.5 --original-filename DayCompass.exe
 trap 'rm -f rsrc_windows_amd64.syso' EXIT
 GOOS=windows GOARCH=amd64 go build -p 4 -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" -o DayCompass.exe .
 sh windows/installer.sh

@@ -31,6 +31,10 @@ def scan(browser, width, scheme, axe):
         click(name)
         check(name)
     click("Today")
+    for name in ("Plan activity", "Find activity", "Rate & log", "Reschedule"):
+        click(name)
+        check(name)
+        click("Close")
     click("Log activity")
     check("Log activity")
     click("Close")
