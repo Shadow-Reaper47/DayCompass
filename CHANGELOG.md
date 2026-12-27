@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4 preview](https://github.com/Shadow-Reaper47/DayCompass/pull/11) · Personalization and trends
+
+### Make Today your own
+
+This preview comes from pull request #11. The RC 5 downloads still use the earlier dashboard. To try the new controls, use a build from the preview branch.
+
+![Today after dark](docs/history/home-night.png) ![Card order and visibility](docs/history/customize-today.png) ![Quick actions](docs/history/quick-actions.png)
+
+- **Arrange your day** Select Customize Today. Drag a handle or use the arrows, hide cards and choose quick buttons. Save a compact, comfortable or detailed layout for each profile. Restore defaults lets you start again.
+- **Set the pace** Settings now previews themes, including AMOLED, accent colors, text sizes, spacing and animation speed. Performance mode turns off the scenery and motion. You can also hide the daily encouragement.
+- **Use the keyboard** Ctrl + K opens Quick actions. Alt + 1 through 6 switches pages. Alt + L opens a log, Alt + P plans a session and Ctrl + Shift + F searches history. Ctrl + Z works while Undo is visible. Shortcuts pause in text fields and dialogs.
+
+### Review a month and talk to Nova
+
+Choose Week, then Explore trends. Compare weekly or monthly totals, filter by category and select any day to see the entries behind the chart.
+
+![Monthly activity](docs/history/trends.png) ![Goal progress](docs/history/goals.png) ![Offline conversation](docs/history/nova.png)
+
+- **Read the numbers** Compare a partial month with the same number of days in the previous month, where available. See the longest streak in the selected period. Goal rings show progress against each target.
+- **Hear Nova** Chat bubbles identify each speaker. A voice indicator shows when Nova is listening, preparing audio or speaking. Stop speaking interrupts the reply. The existing offline voice engine stays in place.
+- **Fixes and verification** The preview fixes an Escape-key issue, low contrast during page transitions and a shortcut naming conflict caught by uninstall tests. All 79 Python tests, 33 planner tests, 32 accessibility scans and three GitHub jobs passed. Physical device testing remains open.
+
+[Preview test results](https://github.com/Shadow-Reaper47/DayCompass/actions/runs/52102310814) · [Keyboard guide](https://github.com/Shadow-Reaper47/DayCompass/blob/15603b0ad9c8134cefb6b1b873c49593601e4c97/docs/PERSONALIZATION.md)
+
 ## [0.3.0-rc.5](docs/releases/v0.3.0-rc.5.md) · Planning and activity history
 
 - Today shows progress, the current or next session, rating shortcuts, rescheduling and skip controls. Restore skipped items and undo recent edits.

@@ -4,7 +4,7 @@
 
 **Plan your day, record what happened and see what helped.**
 
-[Downloads](#downloads) · [First steps](#your-first-day) · [QA report](docs/QUALITY.md) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)
+[Downloads](#downloads) · [First steps](#your-first-day) · [Development history (PDF)](docs/DayCompass-Development-History.pdf) · [QA report](docs/QUALITY.md) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -117,6 +117,7 @@ See [build and testing instructions](docs/BUILD.md) and [third-party notices](wi
 
 | I want to… | Start here |
 | --- | --- |
+| See what changed and why | [Illustrated history (PDF)](docs/DayCompass-Development-History.pdf) · [Original through RC 5](docs/history/through-rc5.pdf) |
 | Review the test results and open risks | [QA report](docs/QUALITY.md) · [Rendering benchmarks](docs/PERFORMANCE.md) · [GitHub Actions](https://github.com/Shadow-Reaper47/DayCompass/actions/workflows/quality.yml) |
 | Build or test locally | [Build guide](docs/BUILD.md) · [Android bundles](docs/ANDROID_BUILD.md) · [Test runner](scripts/qa.sh) |
 | Help improve DayCompass | [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/Shadow-Reaper47/DayCompass/issues/new/choose) · [Security policy](SECURITY.md) |

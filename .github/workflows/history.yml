@@ -1,0 +1,34 @@
+name: Development history
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    name: Check illustrated PDF
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/requirements-history.txt
+      - name: Check guide and update notes
+        env:
+          HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          args=(--check)
+          if [[ -n "$HISTORY_BASE" && ! "$HISTORY_BASE" =~ ^0+$ ]]; then
+            args+=(--base "$HISTORY_BASE")
+          fi
+          python scripts/history.py "${args[@]}"

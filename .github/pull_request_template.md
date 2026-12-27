@@ -6,7 +6,8 @@ What changed and why?
 - [ ] Node planner unit tests
 - [ ] HTTP and browser integration tests
 - [ ] Native checks where relevant
-- [ ] Documentation and changelog reviewed
+- [ ] Documentation reviewed
+- [ ] For app updates, updated CHANGELOG.md and rebuilt the illustrated history with `python3 scripts/history.py`
 
 List exact commands, results and skipped checks. Link CI runs and related issues. Note known failures explicitly.
 
