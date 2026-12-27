@@ -1,8 +1,27 @@
-# DayCompass quality report · 0.3.0-rc.3
+# DayCompass quality report · 0.3.0-rc.4
+
+**27 December 2026 · Accessibility, privacy, Nova and app removal**
+
+[Release notes](releases/v0.3.0-rc.4.md) · [Run the checks](BUILD.md) · [GitHub Actions](https://github.com/Shadow-Reaper47/DayCompass/actions/workflows/quality.yml)
+
+| Area | Evidence from local testing |
+| --- | --- |
+| Keyboard and layout | [Regression suite](../test_accessibility.py) covers skip navigation, dialog names, restoring focus, preserving a typed question and moving through the weekly chart by keyboard after resizing. Chart widths checked at 320, 390, 700, 880, 1000, 1280 and 1600 px. |
+| Automated accessibility | [axe-core 4.10.3](../tests/integration/scan_accessibility.py) reported zero violations across nine states at 360 px dark and 1280 px light. The initial scan flagged five missing page headings and 84 undersized chart buttons on the phone. A visual review caught overlapping weekday labels. Narrow cards now use one row per week. |
+| Lock and reminders | Simulated inactivity shows a warning, resets on input and eventually locks. An activity draft is available after PIN entry. Cancelling a pending PIN change leaves the lock unchanged. Notification titles can be hidden without a PIN. |
+| Optional AI | [Privacy tests](../test_privacy.py) cover consent, cancellation, response size, timeout, untrusted URL rejection and the contents of a mock request. A script digest check runs in local QA and CI. |
+| Nova | [Voice tests](../test_natural_voice.py) check pack integrity, offline trial text, automatic and manual playback, completion and stop controls, removal and fallback. Real local synthesis produced non-silent 24 kHz audio. An additional live check downloaded the GitHub model and verified its digest. |
+| Removal | The [Windows tests](../uninstall_windows_test.go) check installed, portable and missing-helper cases without executing a removal. Simulated Windows and Android bridges verify confirmation, cancellation, backup and preservation of the open journal through the handoff. |
+| Packaging | Extracted the Windows installer payload and compared it to the portable executable. Verified identical HTML, audio samples, engine and license files in the EXE, signed test APK and test bundle. Verified APK signature, alignment, DEX and bridge allowlist. |
+
+The automated scan covers setup, Today, Timetable, Calendar, Week, Goals, Nova, Log activity and expanded Settings. Passing it does not establish WCAG conformance. Check with Narrator and TalkBack, real speakers, Android permissions and hardware keyboards. Test the final OS uninstall confirmations on disposable installations with verified backups. Windows builds are unsigned. Android publishing requires a separate production signing and Play review process.
+
+## RC 3 baseline
+
 
 Local QA passed, including [voice tests](../test_natural_voice.py) for offline preview, corrupt data rejection, local install, 24 kHz speech, restart, stop, removal and device fallback. The installer payload matched the EXE. The EXE, APK and test bundle contain identical voice assets. Physical speaker testing remains open.
 
-# DayCompass quality report · 0.3.0-rc.2
+## RC 2 baseline
 
 **26 December 2026 · Profile deletion**
 

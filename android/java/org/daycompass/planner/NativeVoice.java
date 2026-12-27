@@ -11,6 +11,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.speech.tts.UtteranceProgressListener;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Set;
@@ -21,7 +22,8 @@ final class NativeVoice {
     private final MainActivity activity;
     private TextToSpeech engine;
     private boolean ready;
-    private String pending;
+    private String pending, activeSpeech;
+    private long sequence;
     private SpeechRecognizer recognizer;
     private boolean waitingForPermission;
 
@@ -38,21 +40,39 @@ final class NativeVoice {
                     stopSpeaking();
                     engine.shutdown();
                     engine = null;
-                    activity.notice("Install an offline text-to-speech voice in Android settings.");
-                } else if (pending != null) speak(pending);
+                    activity.dispatch("error", "Install an offline text-to-speech voice in Android settings.");
+                } else {
+                    engine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override public void onStart(String id) {}
+                        @Override public void onDone(String id) { complete(id, true); }
+                        @Override public void onError(String id) { complete(id, false); }
+                    });
+                    if (pending != null) speak(pending);
+                }
             }));
         } else if (ready) {
             pending = null;
-            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nova") == TextToSpeech.ERROR)
-                activity.notice("Could not speak this response.");
+            activeSpeech = "nova-" + (++sequence);
+            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, activeSpeech) == TextToSpeech.ERROR)
+                complete(activeSpeech, false);
         }
+    }
+
+    private void complete(String id, boolean ok) {
+        activity.runOnUiThread(() -> {
+            if (id == null || !id.equals(activeSpeech)) return;
+            activeSpeech = null;
+            activity.dispatch(ok ? "speechEnded" : "error", ok ? "" : "Could not speak this response.");
+        });
     }
 
     private boolean selectLocalVoice() {
         Set<Voice> voices = engine.getVoices();
         if (voices == null) return false;
-        for (Locale locale : new Locale[]{Locale.getDefault(), Locale.ENGLISH}) {
-            for (Voice voice : voices) {
+        ArrayList<Voice> ranked = new ArrayList<>(voices);
+        ranked.sort((a, b) -> Integer.compare(b.getQuality(), a.getQuality()));
+        for (Locale locale : new Locale[]{Locale.ENGLISH, Locale.getDefault()}) {
+            for (Voice voice : ranked) {
                 if (!voice.isNetworkConnectionRequired()
                     && (voice.getFeatures() == null
                         || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
@@ -64,6 +84,7 @@ final class NativeVoice {
     }
 
     void stopSpeaking() {
+        activeSpeech = null;
         pending = null;
         if (engine != null) engine.stop();
     }

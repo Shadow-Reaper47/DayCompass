@@ -92,7 +92,7 @@ func (d *desktop) startVoice(listen bool, text string) {
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
 		cmd.Stdin = strings.NewReader(text)
 		output, err := cmd.Output()
-		var event speechResult
+		event := speechResult{"speechEnded", ""}
 		if err != nil {
 			event = problem
 		} else if listen {

@@ -72,6 +72,7 @@ class Privacy(unittest.TestCase):
         expect(self.page.locator("#advice")).to_have_text("Synthetic suggestion")
         self.assertEqual(len(self.requests),1)
         request=self.requests[0]
+        self.assertNotIn("referer", request.headers)
         body=request.post_data_json
         self.assertEqual(set(body),{"model","messages"})
         self.assertEqual(body["model"],"test-model")
@@ -119,6 +120,14 @@ class Privacy(unittest.TestCase):
         self.delayed_request()
         expect(self.page.locator("#advice")).to_contain_text("Offline guidance remains active")
         self.assertTrue(self.page.evaluate("window.submitted.aborted"))
+
+    def test_large_provider_reply_is_discarded(self):
+        self.response = {"choices":[{"message":{"content":"x" * 270000}}]}
+        self.field("providerConsent").check()
+        self.generate()
+        expect(self.page.locator("#advice")).to_contain_text("Offline guidance remains active")
+        self.assertEqual(len(self.requests), 1)
+        self.assertFalse(self.page.evaluate("!!document.querySelector('#advice').dataset.ready"))
 
     def test_invalid_response_falls_back(self):
         self.response={"unexpected":"response"}

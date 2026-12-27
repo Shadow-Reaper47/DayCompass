@@ -226,6 +226,8 @@ func (d *desktop) receive(message string, _ *edge.ICoreWebView2, args *edge.ICor
 			d.open(d.pending)
 			d.pending = 0
 		}
+	case "uninstall":
+		d.requestRemoval(msg.Text)
 	case "settings":
 		d.apply(msg.preferences)
 	case "notify":

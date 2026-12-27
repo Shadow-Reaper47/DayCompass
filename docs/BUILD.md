@@ -1,10 +1,35 @@
 # Build and verify DayCompass
 
-Run commands from the project root on Linux x86-64. The shared page is **web/index.html**. Android serves it as an app asset. Windows embeds it in a Win32 window using WebView2. Both use local app storage. The Linux host serves only the test page on loopback.
+Run commands from the project root on Linux x86-64. The shared page is **web/index.html**. Android serves it as an app asset. Windows embeds it in a Win32 window using WebView2. Both use local app storage. The Linux test host serves the embedded planner and voice assets on loopback.
 
-## Tools
+## Continue on your own computer
 
-The provided cloud workspace includes Python with pip, Playwright, Chromium at /usr/bin/chromium, Java 21 with the compiler module and keytool, Bash, OpenSSL, zip, unzip, curl, sha256sum and dpkg-deb. The setup script needs a writable /workspace directory. It installs Go 1.26.6 and verifies Android API 36 and build tools 35 archives. The Windows build uses Go modules, go-winres and NSIS. It can unpack checksum-verified Debian NSIS packages into the build cache if makensis is unavailable.
+The app and source are independent of the cloud workspace. On Windows, install the published EXE to use DayCompass. For development, clone the project into a Linux x86-64 environment such as WSL 2. Use a folder under your Linux home directory. Keep real profiles, backup files and signing credentials out of the checkout.
+
+Use Git, Python 3 with pip and venv, Node.js 22+, Chromium, JDK 17 or 21, curl, Bash, zip, unzip, OpenSSL and dpkg-deb. The build uses NSIS if available or verifies Debian packages in a local cache. The first run needs internet access to download dependencies.
+
+```bash
+git clone https://github.com/Shadow-Reaper47/DayCompass.git
+cd DayCompass
+export TOOLS="$HOME/.local/share/daycompass-tools"
+python3 -m venv "$HOME/.venvs/daycompass"
+source "$HOME/.venvs/daycompass/bin/activate"
+python3 -m pip install -r requirements-test.txt
+bash setup.sh
+export PATH="$TOOLS/go/bin:$PATH"
+sh build.sh
+bash android.sh
+bash bundle.sh test
+bash scripts/qa.sh
+```
+
+The browser tests expect Chromium at `/usr/bin/chromium`. GitHub also runs tests automatically on pull requests, or from **Actions → Quality checks → Run workflow**. On later shells, set `TOOLS` and `PATH` again and reactivate the virtual environment. The tools folder is separate from the repository.
+
+**After editing the embedded JavaScript**, review the change, run `python3 scripts/script_policy.py --update` and commit the updated HTML. Verify with `python3 scripts/script_policy.py`. A stale policy prevents the app from loading. The normal Windows and Android builds use the checked-in voice runtime. See [voice build instructions](../voice/README.md) only if changing it.
+
+## Cloud tools
+
+The provided cloud workspace includes Python with pip, Playwright, Chromium at /usr/bin/chromium, Java 21 with the compiler module and keytool, Bash, OpenSSL, zip, unzip, curl, sha256sum and dpkg-deb. The setup script defaults to /workspace/daycompass-tools when TOOLS is unset. It installs Go 1.26.6 and verifies Android API 36 and build tools 35 archives. The Windows build uses Go modules, go-winres and NSIS. It can unpack checksum-verified Debian NSIS packages into the build cache if makensis is unavailable.
 
 ```bash
 bash setup.sh
@@ -39,6 +64,8 @@ python3 test_routines.py
 python3 test_planner.py
 python3 test_setup.py
 python3 test_profiles.py
+python3 test_accessibility.py
+python3 test_natural_voice.py
 python3 test_recovery.py
 python3 test_privacy.py
 python3 test_performance.py
@@ -48,6 +75,16 @@ python3 test_performance.py
 The Python tests use disposable browser profiles. They exercise offline tracking and use simulated bridge and provider responses. The Android build checks its launcher, signature, alignment, DEX checksums, JavaScript bridge and bundled page.
 
 Run `go test -count=1 ./...` on Windows x64 as well. This runs the Win64 callback test and catches crashes during package initialization. From Linux with Wine installed, use `GOOS=windows GOARCH=amd64 go test -c -o /tmp/daycompass.test.exe .` followed by `wine /tmp/daycompass.test.exe -test.v`. The callback test uses a mock WebView2 object. Check the real runtime separately.
+
+### Optional accessibility scan
+
+With the Linux host running, install the pinned scanner in a temporary folder. Tests use fresh profiles.
+
+```bash
+scanner=$(mktemp -d)
+npm install --prefix "$scanner" --ignore-scripts --no-audit --no-fund axe-core@4.10.3
+python3 tests/integration/scan_accessibility.py "$scanner/node_modules/axe-core/axe.min.js"
+```
 
 ## Device checks before a stable release
 

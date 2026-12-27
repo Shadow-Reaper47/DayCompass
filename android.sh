@@ -30,4 +30,4 @@ unzip -p DayCompass.apk assets/index.html | cmp - web/index.html
   /VISIBILITY_RUNTIME Landroid\/webkit\/JavascriptInterface;/ {print method}
 ' | LC_ALL=C sort > "$out/exposed"
 printf '%s\n' listen notificationsEnabled requestNotifications requestUsageAccess save saveAs saveBinary \
-  schedule speak stopListening stopSpeaking unlock usageToday | diff -u - "$out/exposed"
+  schedule speak stopListening stopSpeaking uninstall unlock usageToday | diff -u - "$out/exposed"
